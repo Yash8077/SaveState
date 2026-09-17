@@ -9,7 +9,9 @@ import {
   addToLibraryRow,
   listLibraryPage,
   removeEntryRow,
+  resolveFinishedAt,
   updateEntryRow,
+  utcToday,
 } from "./library.server.ts";
 import type { LibrarySnapshot } from "./types.ts";
 
@@ -142,6 +144,7 @@ describe("library CRUD against PGLite", () => {
       notes: "done",
     });
     assert.equal(patched.status, "beaten");
+    assert.equal(patched.finishedAt, utcToday());
     assert.equal(patched.score, 8);
     assert.equal(patched.hours, 12);
     assert.equal(patched.favorite, true);
@@ -180,5 +183,111 @@ describe("library CRUD against PGLite", () => {
       () => updateEntryRow(sql, "user-b", { id: first.items[0]!.id, score: 1 }),
       /Game not found/,
     );
+  });
+
+  it("stamps today when adding a game as beaten without a date", async () => {
+    const entry = await addToLibraryRow(sql, "user-beaten-add", {
+      catalogId: "igdb_beaten_add",
+      status: "beaten",
+      snapshot,
+    });
+    assert.equal(entry.finishedAt, utcToday());
+  });
+
+  it("keeps a user beaten date and does not restamp later edits", async () => {
+    const entry = await addToLibraryRow(sql, "user-beaten", {
+      catalogId: "igdb_beaten_1",
+      status: "playing",
+      snapshot,
+    });
+    const marked = await updateEntryRow(sql, "user-beaten", {
+      id: entry.id,
+      status: "beaten",
+      finishedAt: "2024-06-02",
+    });
+    assert.equal(marked.finishedAt, "2024-06-02");
+
+    const hoursOnly = await updateEntryRow(sql, "user-beaten", {
+      id: entry.id,
+      hours: 40,
+    });
+    assert.equal(hoursOnly.status, "beaten");
+    assert.equal(hoursOnly.finishedAt, "2024-06-02");
+    assert.equal(hoursOnly.hours, 40);
+  });
+
+  it("does not overwrite an existing beaten date on library upsert", async () => {
+    await addToLibraryRow(sql, "user-beaten-upsert", {
+      catalogId: "igdb_beaten_2",
+      status: "beaten",
+      snapshot,
+      finishedAt: "2023-11-04",
+    });
+    const again = await addToLibraryRow(sql, "user-beaten-upsert", {
+      catalogId: "igdb_beaten_2",
+      status: "beaten",
+      snapshot: { ...snapshot, title: "Kept date" },
+    });
+    assert.equal(again.title, "Kept date");
+    assert.equal(again.finishedAt, "2023-11-04");
+  });
+});
+
+describe("resolveFinishedAt", () => {
+  it("stamps today the first time a game is marked beaten", () => {
+    assert.equal(
+      resolveFinishedAt({
+        nextStatus: "beaten",
+        prevStatus: "playing",
+        prevFinished: null,
+      }),
+      utcToday(),
+    );
+  });
+
+  it("keeps a date the user picked on first beaten", () => {
+    assert.equal(
+      resolveFinishedAt({
+        nextStatus: "beaten",
+        prevStatus: "playing",
+        prevFinished: null,
+        incomingFinished: "2022-12-25",
+      }),
+      "2022-12-25",
+    );
+  });
+
+  it("does not change an existing beaten date on later patches", () => {
+    assert.equal(
+      resolveFinishedAt({
+        nextStatus: "beaten",
+        prevStatus: "beaten",
+        prevFinished: "2022-12-25",
+      }),
+      undefined,
+    );
+  });
+
+  it("lets the user clear a beaten date after the first mark", () => {
+    assert.equal(
+      resolveFinishedAt({
+        nextStatus: "beaten",
+        prevStatus: "beaten",
+        prevFinished: "2022-12-25",
+        incomingFinished: null,
+      }),
+      null,
+    );
+  });
+});
+
+describe("ps5 session date migration", () => {
+  it("stops writing last session onto finished_at", () => {
+    const sql = readFileSync(
+      join(root, "migrations", "0020_beaten_date_not_last_session.sql"),
+      "utf8",
+    );
+    assert.equal(/finished_at\s*=/.test(sql), false);
+    assert.match(sql, /started_at = /);
   });
 });

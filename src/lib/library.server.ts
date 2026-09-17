@@ -70,6 +70,30 @@ function toIsoDate(value: unknown): string | null {
   return match?.[1] ?? null;
 }
 
+export function utcToday(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** Beaten date: user value wins; first mark-as-beaten stamps today; otherwise leave it. */
+export function resolveFinishedAt(input: {
+  nextStatus: Status;
+  prevStatus: Status;
+  prevFinished: string | null;
+  incomingFinished?: string | null;
+}): string | null | undefined {
+  const incoming =
+    input.incomingFinished === undefined
+      ? undefined
+      : toIsoDate(input.incomingFinished);
+  const firstBeaten =
+    input.nextStatus === "beaten" && input.prevStatus !== "beaten";
+
+  if (incoming) return incoming;
+  if (firstBeaten) return toIsoDate(input.prevFinished) ?? utcToday();
+  if (incoming === undefined) return undefined;
+  return null;
+}
+
 export function mapEntry(row: EntryRow): GameEntry {
   const status = STATUSES.includes(row.status as Status)
     ? (row.status as Status)
@@ -228,6 +252,12 @@ export async function addToLibraryRow(
 ): Promise<GameEntry> {
   const s = data.snapshot;
   const status = data.status ?? "playing";
+  const finishedProvided = data.finishedAt !== undefined;
+  const finishedAt = finishedProvided
+    ? toIsoDate(data.finishedAt)
+    : status === "beaten"
+      ? utcToday()
+      : null;
   const rows = await sql.query<EntryRow>(
     `insert into game_entries (
       user_id, catalog_id, title, cover_url, header_url, summary, release_date,
@@ -254,7 +284,10 @@ export async function addToLibraryRow(
       hours = excluded.hours,
       favorite = excluded.favorite,
       started_at = excluded.started_at,
-      finished_at = excluded.finished_at,
+      finished_at = case
+        when $20::boolean then excluded.finished_at
+        else coalesce(game_entries.finished_at, excluded.finished_at)
+      end,
       updated_at = now()
     returning ${ENTRY_SELECT}`,
     [
@@ -276,7 +309,8 @@ export async function addToLibraryRow(
       data.hours ?? null,
       Boolean(data.favorite),
       toIsoDate(data.startedAt),
-      toIsoDate(data.finishedAt),
+      finishedAt,
+      finishedProvided,
     ],
   );
   return mapEntry(rows[0]!);
@@ -288,17 +322,20 @@ export async function addCustomGameRow(
   data: AddCustomGameInput,
 ): Promise<GameEntry> {
   const catalogId = `custom_${crypto.randomUUID()}`;
+  const status = data.status ?? "playing";
+  const finishedAt = status === "beaten" ? utcToday() : null;
   const rows = await sql.query<EntryRow>(
     `insert into game_entries (
-      user_id, catalog_id, title, status, notes, updated_at
-    ) values ($1,$2,$3,$4,$5, now())
+      user_id, catalog_id, title, status, notes, finished_at, updated_at
+    ) values ($1,$2,$3,$4,$5,$6, now())
     returning ${ENTRY_SELECT}`,
     [
       userId,
       catalogId,
       data.title,
-      data.status ?? "playing",
+      status,
       data.notes?.trim() || null,
+      finishedAt,
     ],
   );
   return mapEntry(rows[0]!);
@@ -309,6 +346,23 @@ export async function updateEntryRow(
   userId: string,
   data: UpdateEntryInput,
 ): Promise<GameEntry> {
+  const currentRows = await sql.query<EntryRow>(
+    `select ${ENTRY_SELECT} from game_entries
+     where id = $1 and user_id = $2`,
+    [data.id, userId],
+  );
+  if (!currentRows[0]) {
+    throw Object.assign(new Error("Game not found"), { status: 404 });
+  }
+  const current = mapEntry(currentRows[0]);
+  const nextStatus = data.status ?? current.status;
+  const finished = resolveFinishedAt({
+    nextStatus,
+    prevStatus: current.status,
+    prevFinished: current.finishedAt,
+    incomingFinished: data.finishedAt,
+  });
+
   const sets: string[] = ["updated_at = now()"];
   const params: unknown[] = [];
   const push = (fragment: string, value: unknown) => {
@@ -321,7 +375,7 @@ export async function updateEntryRow(
   if (data.favorite !== undefined) push("favorite = ?", data.favorite);
   if (data.notes !== undefined) push("notes = ?", data.notes);
   if (data.startedAt !== undefined) push("started_at = ?", toIsoDate(data.startedAt));
-  if (data.finishedAt !== undefined) push("finished_at = ?", toIsoDate(data.finishedAt));
+  if (finished !== undefined) push("finished_at = ?", finished);
   params.push(data.id, userId);
   const idIdx = params.length - 1;
   const userIdx = params.length;

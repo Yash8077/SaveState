@@ -186,7 +186,12 @@ class _ListEditorSheetState extends State<ListEditorSheet> {
                 return ChoiceChip(
                   label: Text(s.label),
                   selected: selected,
-                  onSelected: (_) => setState(() => _status = s),
+                  onSelected: (_) => setState(() {
+                    _status = s;
+                    if (s == GameStatus.beaten && _finishedAt == null) {
+                      _finishedAt = isoDate(DateTime.now());
+                    }
+                  }),
                 );
               }).toList(),
             ),

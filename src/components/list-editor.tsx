@@ -20,6 +20,13 @@ function dateValue(raw: string | null | undefined): string {
   return raw.slice(0, 10);
 }
 
+function localIsoDate(d = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 function parseHours(raw: string): number | null {
   const text = raw.trim();
   if (!text) return null;
@@ -107,7 +114,12 @@ export function ListEditor({
             <button
               key={s}
               type="button"
-              onClick={() => setStatus(s)}
+              onClick={() => {
+                setStatus(s);
+                if (s === "beaten" && !finishedAt) {
+                  setFinishedAt(localIsoDate());
+                }
+              }}
               className={cn(
                 "h-9 rounded-full px-3.5 text-sm font-medium",
                 status === s ? "bg-accent text-accent-fg" : "bg-subtle text-muted hover:text-fg",
