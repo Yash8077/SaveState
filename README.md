@@ -1,20 +1,146 @@
-SaveState shared artwork resolution
- 
-Baseline verified: 32666a7a5108cf8a9cded6ff9f479d9aebec6781
+# SaveState
 
-This bundle contains complete replacement files, not patches.
+Your game log. Track what you play, beat, and trophy — on the web and on Android — with real PlayStation session history from the console.
 
-The Flutter artwork path is centralized in models/artwork_resolver.dart. It is synchronous and network-free; it normalizes and orders artwork candidates. CachedNetworkImage continues to provide the actual HTTP/image cache, so the same canonical URL is reused across surfaces.
+Live app: [save-state-jade.vercel.app](https://save-state-jade.vercel.app)
 
-Updated surfaces:
-- Stats
-- Trophies
-- Trophy game details
-- Library/game cards
-- Hero carousel
+---
 
-Game Details was intentionally left unchanged because its existing model-level artwork selection and poster fallback already use the shared normalization helpers and its source was not otherwise modified by this change.
+## What it is
 
-No website/backend change is included because commit 32666a7 already contains the server-side missing-artwork backfill for trophy responses.
+SaveState is a personal game library:
 
-Rebuild the Flutter APK after replacing these files.
+- **Library** — playing, beaten, backlog, hold, dropped, wishlist, scores, notes, dates
+- **Discover / search** — IGDB catalog (Steam IDs resolve to IGDB when they exist)
+- **Stats** — calendar and most-played from actual PS5 sessions
+- **Trophies** — earned cups from the console, catalog names/icons from PSN
+- **Sync & Health** — last seen device, activity vs trophy sync status
+
+There are **two different PlayStation credentials**. Do not mix them.
+
+| Credential | Who issues it | Where it lives | What it is for |
+|---|---|---|---|
+| **PS5 device token** (`ssps5_…`) | SaveState, in the Android app | File on the console | The payload uploading *your* sessions and trophy finds |
+| **PSN NPSSO / refresh token** | Sony | GitHub Actions secrets | Nightly job that fills *trophy names and icons* from PSN |
+
+The device token does **not** expire on a 60-day Sony clock. The NPSSO does.
+
+---
+
+## How the PS5 side works
+
+No PC, Raspberry Pi, FTP bridge, or always-on PS5 service.
+
+1. You create a device in the Android app. SaveState stores only a **hash** of the token.
+2. You put `ENDPOINT`, `DEVICE_ID`, and `TOKEN` in `/data/savestate-sync/config` on the PS5.
+3. You run `savestate-activity.elf` (homebrew payload). It:
+   - reads completed `ApplicationSessionEndBi` rows from `sl2_log.db`
+   - POSTs new sessions to `/api/activity/ingest`
+   - scans trophy screenshot `.ext` files and POSTs finds to `/api/trophies/sync` (same config; the ELF derives that URL from `ENDPOINT`)
+   - advances a local cursor and exits
+4. Re-running is safe. The server dedupes `(device_id, source_rowid)`. Trophies upsert.
+
+Logs on the console:
+
+- `/data/savestate-sync/activity.log`
+- `/data/savestate-sync/trophy-sync.log`
+
+Payload Guest / etaHEN does not show the ELF’s stdout, so those files are the diagnostics.
+
+---
+
+## 1. Generate a PS5 device token
+
+On Android, signed in:
+
+1. **Settings → PS5 Activity** (or **Settings → Sync & Health**, then the PS5 connection).
+2. Tap **Create PS5 connection**.
+3. Copy the three lines **immediately**. The raw token is shown **once**. After that the server only has a hash; it cannot be displayed again.
+
+You will get something like:
+
+```
+ENDPOINT=https://save-state-jade.vercel.app/api/activity/ingest
+DEVICE_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+TOKEN=ssps5_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+Lost the token? Tap **Reissue it**. That deletes the old device row and mints a new one — update the config file on the PS5 to match.
+
+---
+
+## 2. Put it on the PS5
+
+You need a console that can run homebrew payloads (Payload Guest / etaHEN or similar). This repo is not a jailbreak guide.
+
+1. Create the folder `/data/savestate-sync/` if it does not exist.
+2. Create `/data/savestate-sync/config` with **exactly** those three lines. No quotes, no spaces around `=`.
+3. Get `savestate-activity.elf`:
+   - GitHub → Actions → **build-ps5-payload** → Run workflow → download the `savestate-activity-elf` artifact  
+   - or build from `ps5/activity_logger/` with [ps5-payload-dev SDK](https://github.com/ps5-payload-dev/sdk)
+4. Send the ELF to the console and run it **after you have played** (it harvests *completed* sessions).
+5. In the app, **Stats** and **Sync & Health** should show a last-seen time. If not, read `activity.log`.
+
+Optional: add the ELF to whatever autoload you already use so it runs after boot. It still exits when caught up; it is not a daemon.
+
+---
+
+## 3. Generate a PSN token (trophy catalog)
+
+This is **only** for the GitHub Action that downloads official trophy names, descriptions, and icons into SaveState. It is not copied onto the PS5.
+
+NPSSO lasts about **60 days**. After that the Action fails until you mint a new one.
+
+1. In a browser, sign in at [playstation.com](https://www.playstation.com/).
+2. In the **same** browser, open  
+   [https://ca.account.sony.com/api/v1/ssocookie](https://ca.account.sony.com/api/v1/ssocookie)
+3. You should see:
+
+   ```json
+   { "npsso": "<64 character token>" }
+   ```
+
+4. Copy the 64-character value only. Treat it like a password. If the page errors, try another browser (or sign out and back in first).
+
+The Action uses [psn-api](https://github.com/achievements-app/psn-api): NPSSO → access code → access token + refresh token. You can store either the NPSSO or a refresh token; both work. Refresh tokens also die after ~two months — get a fresh NPSSO when they do.
+
+---
+
+## 4. Where to put the PSN token
+
+GitHub repo **Yash8077/SaveState** → **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+|---|---|
+| `PSN_NPSSO` | The 64-character npsso string |
+| `PSN_REFRESH_TOKEN` | Optional. If set, the script tries this first and falls back to NPSSO |
+| `SAVESTATE_URL` | `https://save-state-jade.vercel.app` (no trailing slash) |
+| `CRON_SECRET` | Same value as `CRON_SECRET` on the Vercel project |
+
+The workflow [`.github/workflows/sync-playstation-trophies.yml`](.github/workflows/sync-playstation-trophies.yml) runs daily at 04:30 UTC, or **Actions → Sync PlayStation Trophy Catalog → Run workflow**.
+
+It calls `node scripts/sync-playstation-trophies.mjs`, which:
+
+1. `GET /api/trophies/catalog` with `x-cron-secret` for NPWR ids SaveState does not have yet
+2. Fetches those sets from PSN
+3. `POST /api/trophies/catalog` so the app can show names and cup art
+
+If the secret is stale, that job fails. Renew NPSSO, update `PSN_NPSSO` (and `PSN_REFRESH_TOKEN` if you use it), then run the workflow once by hand.
+
+---
+
+## Android APK
+
+Pushes to `main` that touch `flutter_client/` build via [`.github/workflows/flutter_apk.yml`](.github/workflows/flutter_apk.yml). Manual dispatch is also available. The website is the same backend the APK talks to.
+
+---
+
+## Repo map
+
+| Path | What |
+|---|---|
+| `src/` | Website + API (TanStack Start) |
+| `flutter_client/` | Android app |
+| `ps5/activity_logger/` | Console payload (`savestate-activity.elf`) |
+| `migrations/` | Neon/Postgres schema |
+| `scripts/sync-playstation-trophies.mjs` | PSN catalog job |
