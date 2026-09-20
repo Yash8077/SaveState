@@ -398,7 +398,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
       child: Container(
-        constraints: BoxConstraints(minHeight: wide ? 190 : 210),
+        constraints: BoxConstraints(minHeight: wide ? 150 : 160),
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHigh,
         ),
@@ -429,7 +429,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
               child: wide
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -476,11 +476,11 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
       children: [
         Row(
           children: [
-            Icon(Icons.history_rounded, color: scheme.primary),
+            Icon(Icons.history_rounded, size: 18, color: scheme.primary),
             const SizedBox(width: 8),
             Text(
               'PLAY HISTORY',
-              style: theme.textTheme.labelMedium?.copyWith(
+              style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.4,
                 color: scheme.onSurfaceVariant,
@@ -488,25 +488,27 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Text(
           _duration(seconds),
-          style: theme.textTheme.displaySmall?.copyWith(
+          style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
             color: scheme.primary,
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           'Actual PlayStation session time',
-          style: TextStyle(color: scheme.onSurfaceVariant),
+          style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            _metric('Games', '$games', scheme),
-            _metric('Sessions', '$sessions', scheme),
-            _metric('Days', '$days', scheme),
-          ],
+        const SizedBox(height: 12),
+        Text(
+          '$games ${games == 1 ? 'game' : 'games'} · $sessions ${sessions == 1 ? 'session' : 'sessions'} · $days ${days == 1 ? 'day' : 'days'}',
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: scheme.onSurface,
+          ),
         ),
       ],
     );
@@ -569,46 +571,6 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _metric(
-    String label,
-    String value,
-    ColorScheme scheme,
-  ) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 6),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 11,
-          vertical: 9,
-        ),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest.withOpacity(0.72),
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
