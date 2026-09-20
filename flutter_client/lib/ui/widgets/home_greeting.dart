@@ -64,11 +64,13 @@ class HomeGreeting extends StatelessWidget {
                   TextSpan(
                     text: g.hello,
                     children: [
-                      if (name != null && name.isNotEmpty)
+                      if (name != null && name.isNotEmpty) ...[
+                        const TextSpan(text: ', '),
                         TextSpan(
-                          text: ', $name',
+                          text: name,
                           style: TextStyle(color: cs.primary),
                         ),
+                      ],
                     ],
                   ),
                   maxLines: 1,
