@@ -23,6 +23,11 @@ dependencies:
   share_plus: ^10.1.4
   material3_expressive_loading_indicator: ^0.1.2
   expressive_refresh: ^0.1.2
+  package_info_plus: ^8.1.2
+  path_provider: ^2.1.5
+  permission_handler: ^11.3.1
+  install_plugin: ^2.1.0
+  flutter_markdown: ^0.7.4+3
 
 dev_dependencies:
   flutter_test:

@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'pill_nav.dart';
+import 'update_sheet.dart';
 
 const _destinations = <PillDestination>[
   PillDestination(
@@ -31,7 +33,7 @@ const _destinations = <PillDestination>[
   ),
 ];
 
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   final Widget child;
 
   const AppShell({super.key, required this.child});
@@ -49,6 +51,11 @@ class AppShell extends StatelessWidget {
     return 0;
   }
 
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
   void _onItemTapped(int index, BuildContext context) {
     switch (index) {
       case 0:
@@ -65,8 +72,19 @@ class AppShell extends StatelessWidget {
   }
 
   @override
+  void initState() {
+    super.initState();
+    if (kIsWeb) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      if (!mounted) return;
+      await checkAndShowUpdate(context);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final index = _calculateSelectedIndex(context);
+    final index = AppShell._calculateSelectedIndex(context);
     final wide = MediaQuery.sizeOf(context).width >= 720;
     final systemPadding = MediaQuery.paddingOf(context);
 
@@ -112,7 +130,7 @@ class AppShell extends StatelessWidget {
                     key: ValueKey(
                       GoRouterState.of(context).uri.path,
                     ),
-                    child: child,
+                    child: widget.child,
                   ),
                 ),
               ),

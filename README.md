@@ -133,6 +133,8 @@ If the secret is stale, that job fails. Renew NPSSO, update `PSN_NPSSO` (and `PS
 
 Pushes to `main` that touch `flutter_client/` build via [`.github/workflows/flutter_apk.yml`](.github/workflows/flutter_apk.yml). Manual dispatch is also available. The website is the same backend the APK talks to.
 
+The Android app checks [GitHub Releases](https://github.com/Yash8077/SaveState/releases/latest) about a second after launch. If a newer `apk-N` exists, a sheet (portrait) or centered card (landscape) offers **Download & Install**. Settings → **App update** runs the same check by hand.
+
 ---
 
 ## Repo map

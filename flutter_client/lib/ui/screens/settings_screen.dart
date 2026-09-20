@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -13,6 +14,7 @@ import '../../state/theme_controller.dart';
 import '../widgets/pill_nav.dart';
 import '../widgets/profile_editor.dart';
 import '../widgets/save_state_mark.dart';
+import '../widgets/update_sheet.dart';
 import 'sync_health_page.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -74,6 +76,7 @@ class SettingsScreen extends StatelessWidget {
             hint: 'Name, avatar, and password',
             page: const _AccountPage(),
           ),
+          const _UpdateTile(),
           const SizedBox(height: 24),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -108,6 +111,62 @@ class SettingsScreen extends StatelessWidget {
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => page),
       ),
+    );
+  }
+}
+
+class _UpdateTile extends StatefulWidget {
+  const _UpdateTile();
+
+  @override
+  State<_UpdateTile> createState() => _UpdateTileState();
+}
+
+class _UpdateTileState extends State<_UpdateTile> {
+  String _hint = 'Download the latest APK if one is out';
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PackageInfo.fromPlatform().then((info) {
+      if (!mounted) return;
+      setState(() => _hint = 'Installed ${info.version}');
+    });
+  }
+
+  Future<void> _check() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await checkAndShowUpdate(context, manual: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: cs.primaryContainer,
+        foregroundColor: cs.primary,
+        child: _busy
+            ? SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: cs.primary,
+                ),
+              )
+            : const Icon(Icons.system_update_rounded, size: 20),
+      ),
+      title: const Text('App update'),
+      subtitle: Text(_hint),
+      trailing: const Icon(Icons.download_rounded),
+      onTap: _busy ? null : _check,
     );
   }
 }
