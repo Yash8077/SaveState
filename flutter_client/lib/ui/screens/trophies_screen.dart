@@ -435,45 +435,22 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
               ),
             ),
             const SizedBox(height: 6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '$earned/$total',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${percentage.toStringAsFixed(1)}%',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: scheme.primary.withOpacity(0.8),
-                  ),
-                ),
-              ],
+            Text(
+              '$earned/$total',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: scheme.primary,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
-              'across $games ${games == 1 ? 'game' : 'games'}',
+              '${percentage.toStringAsFixed(1)}% across $games ${games == 1 ? 'game' : 'games'}',
               style: TextStyle(
                 fontSize: 12,
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: LinearProgressIndicator(
-                value: total == 0 ? 0 : percentage / 100,
-                minHeight: 8,
-                backgroundColor: scheme.surfaceContainerHighest,
-              ),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -481,7 +458,8 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
                   TrophyTierCount(
                     type: type,
                     value: '${_int(_summary[type])}',
-                    iconSize: 22,
+                    iconSize: 34,
+                    stacked: true,
                   ),
               ],
             ),
