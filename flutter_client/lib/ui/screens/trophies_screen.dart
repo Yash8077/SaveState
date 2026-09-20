@@ -28,6 +28,8 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
   String _errorMessage = '';
   String _titleQuery = '';
   _TrophySort _sort = _TrophySort.unfinishedFirst;
+  final GlobalKey<PopupMenuButtonState<_TrophySort>> _sortMenuKey =
+      GlobalKey<PopupMenuButtonState<_TrophySort>>();
 
   @override
   void onAuthReady(bool signedIn) {
@@ -180,7 +182,7 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
                             setState(() => _titleQuery = value),
                         textInputAction: TextInputAction.search,
                         decoration: InputDecoration(
-                          hintText: 'Search your trophies',
+                          hintText: 'Search your games',
                           prefixIcon: const Icon(Icons.search_rounded),
                           filled: true,
                           fillColor: scheme.surfaceContainerHigh,
@@ -201,59 +203,89 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
                         color: scheme.surfaceContainerHigh,
                         shape: const CircleBorder(),
                         clipBehavior: Clip.antiAlias,
-                        child: PopupMenuButton<_TrophySort>(
-                          tooltip: 'Sort',
-                          initialValue: _sort,
-                          position: PopupMenuPosition.under,
-                          offset: const Offset(0, 8),
-                          icon: const Icon(Icons.sort_rounded),
-                          color: scheme.surfaceContainerHigh,
-                          surfaceTintColor: Colors.transparent,
-                          elevation: 6,
-                          shadowColor: Colors.black.withOpacity(0.4),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                            side: BorderSide(
-                              color: scheme.outlineVariant.withOpacity(0.3),
-                            ),
-                          ),
-                          padding: EdgeInsets.zero,
-                          onSelected: (value) => setState(() => _sort = value),
-                          itemBuilder: (context) => [
-                            for (final option in _TrophySort.values)
-                              PopupMenuItem(
-                                value: option,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 22,
-                                      child: _sort == option
-                                          ? Icon(
-                                              Icons.check_rounded,
-                                              size: 18,
-                                              color: scheme.primary,
-                                            )
-                                          : null,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      option.label,
-                                      style: TextStyle(
-                                        fontWeight: _sort == option
-                                            ? FontWeight.w600
-                                            : FontWeight.w400,
-                                        color: _sort == option
-                                            ? scheme.primary
-                                            : scheme.onSurface,
-                                      ),
-                                    ),
-                                  ],
+                        child: Stack(
+                          children: [
+                            // Hidden trigger: owns the menu logic, but we open
+                            // it programmatically via the visible IconButton
+                            // below so we control exactly when it opens and
+                            // can unfocus the search field first.
+                            PopupMenuButton<_TrophySort>(
+                              key: _sortMenuKey,
+                              initialValue: _sort,
+                              position: PopupMenuPosition.under,
+                              offset: const Offset(0, 8),
+                              icon: const SizedBox(width: 48, height: 48),
+                              color: scheme.surfaceContainerHigh,
+                              surfaceTintColor: Colors.transparent,
+                              elevation: 6,
+                              shadowColor: Colors.black.withOpacity(0.4),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                                side: BorderSide(
+                                  color: scheme.outlineVariant.withOpacity(0.3),
                                 ),
                               ),
+                              padding: EdgeInsets.zero,
+                              onSelected: (value) =>
+                                  setState(() => _sort = value),
+                              itemBuilder: (context) => [
+                                for (final option in _TrophySort.values)
+                                  PopupMenuItem(
+                                    value: option,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 12,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        SizedBox(
+                                          width: 22,
+                                          child: _sort == option
+                                              ? Icon(
+                                                  Icons.check_rounded,
+                                                  size: 18,
+                                                  color: scheme.primary,
+                                                )
+                                              : null,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          option.icon,
+                                          size: 18,
+                                          color: _sort == option
+                                              ? scheme.primary
+                                              : scheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Text(
+                                          option.label,
+                                          style: TextStyle(
+                                            fontWeight: _sort == option
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
+                                            color: _sort == option
+                                                ? scheme.primary
+                                                : scheme.onSurface,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            Positioned.fill(
+                              child: Tooltip(
+                                message: 'Sort',
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () {
+                                    FocusScope.of(context).unfocus();
+                                    _sortMenuKey.currentState?.showButtonMenu();
+                                  },
+                                  child: const Icon(Icons.sort_rounded),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -820,15 +852,29 @@ extension on _TrophySort {
   String get label {
     switch (this) {
       case _TrophySort.unfinishedFirst:
-        return 'Unfinished first';
+        return 'Closest to Platinum';
       case _TrophySort.completionDesc:
-        return 'Completion high–low';
+        return 'Most complete';
       case _TrophySort.completionAsc:
-        return 'Completion low–high';
+        return 'Least complete';
       case _TrophySort.nameAsc:
         return 'Name A–Z';
       case _TrophySort.nameDesc:
         return 'Name Z–A';
+    }
+  }
+
+  IconData get icon {
+    switch (this) {
+      case _TrophySort.unfinishedFirst:
+        return Icons.emoji_events_outlined;
+      case _TrophySort.completionDesc:
+        return Icons.trending_up_rounded;
+      case _TrophySort.completionAsc:
+        return Icons.trending_down_rounded;
+      case _TrophySort.nameAsc:
+      case _TrophySort.nameDesc:
+        return Icons.sort_by_alpha_rounded;
     }
   }
 }
