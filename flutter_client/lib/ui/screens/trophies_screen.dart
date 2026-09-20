@@ -355,7 +355,7 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 8, 8, 24),
                 children: [
-                  _buildSummary(theme, scheme, wide: false),
+                  _buildSummary(theme, scheme),
                   const SizedBox(height: 12),
                   _landscapeSideCard(theme, scheme, games),
                 ],
@@ -392,7 +392,7 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + floatingPillClearance(context)),
         children: [
-          _buildSummary(theme, scheme, wide: wide),
+          _buildSummary(theme, scheme),
           const SizedBox(height: 16),
           if (filtered.isEmpty)
             hasQuery ? _noMatchesState(theme, scheme) : _emptyState(theme, scheme)
@@ -410,9 +410,8 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
 
   Widget _buildSummary(
     ThemeData theme,
-    ColorScheme scheme, {
-    required bool wide,
-  }) {
+    ColorScheme scheme,
+  ) {
     final earned = _int(_summary['earned']);
     final total = _int(_summary['total']);
     final percentage = _double(_summary['percentage']);
@@ -423,45 +422,67 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
       color: scheme.surfaceContainerHigh,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'OVERALL PROGRESS',
-              style: theme.textTheme.labelMedium?.copyWith(
+              style: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.4,
                 color: scheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  '$earned/$total',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: scheme.primary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${percentage.toStringAsFixed(1)}%',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary.withOpacity(0.8),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
             Text(
-              '$earned/$total',
-              style: theme.textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.primary,
+              'across $games ${games == 1 ? 'game' : 'games'}',
+              style: TextStyle(
+                fontSize: 12,
+                color: scheme.onSurfaceVariant,
               ),
             ),
-            Text(
-              '${percentage.toStringAsFixed(1)}% across $games ${games == 1 ? 'game' : 'games'}',
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(20),
               child: LinearProgressIndicator(
                 value: total == 0 ? 0 : percentage / 100,
-                minHeight: 9,
+                minHeight: 8,
                 backgroundColor: scheme.surfaceContainerHighest,
               ),
             ),
-            const SizedBox(height: 18),
-            _tierRow(
-              wide: wide,
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 for (final type in trophyTiers)
-                  _typeSummary(type, _int(_summary[type])),
+                  TrophyTierCount(
+                    type: type,
+                    value: '${_int(_summary[type])}',
+                    iconSize: 22,
+                  ),
               ],
             ),
           ],
@@ -573,33 +594,6 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _tierRow({required bool wide, required List<Widget> children}) {
-    if (!wide) {
-      return Row(
-        children: [for (final child in children) Expanded(child: child)],
-      );
-    }
-    return Row(
-      children: [
-        for (final child in children)
-          Padding(
-            padding: const EdgeInsets.only(right: 32),
-            child: child,
-          ),
-      ],
-    );
-  }
-
-  Widget _typeSummary(String type, int value) {
-    return Column(
-      children: [
-        TrophyTierIcon(type: type, size: 36),
-        const SizedBox(height: 4),
-        Text('$value', style: const TextStyle(fontWeight: FontWeight.w800)),
-      ],
     );
   }
 
