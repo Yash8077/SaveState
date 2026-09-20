@@ -26,6 +26,8 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
   bool _isLoading = true;
   bool _isAuthError = false;
   String _errorMessage = '';
+  String _titleQuery = '';
+  _TrophySort _sort = _TrophySort.unfinishedFirst;
 
   @override
   void onAuthReady(bool signedIn) {
@@ -86,6 +88,37 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
     return const {};
   }
 
+  List<Map<String, dynamic>> get _filteredGames {
+    final needle = _titleQuery.trim().toLowerCase();
+    final list = _games.where((game) {
+      if (needle.isEmpty) return true;
+      final title = game['title']?.toString().toLowerCase() ?? '';
+      return title.contains(needle);
+    }).toList();
+    list.sort((a, b) {
+      switch (_sort) {
+        case _TrophySort.completionDesc:
+          return _double(b['percentage']).compareTo(_double(a['percentage']));
+        case _TrophySort.completionAsc:
+          return _double(a['percentage']).compareTo(_double(b['percentage']));
+        case _TrophySort.nameAsc:
+          return (a['title']?.toString() ?? '')
+              .toLowerCase()
+              .compareTo((b['title']?.toString() ?? '').toLowerCase());
+        case _TrophySort.nameDesc:
+          return (b['title']?.toString() ?? '')
+              .toLowerCase()
+              .compareTo((a['title']?.toString() ?? '').toLowerCase());
+        case _TrophySort.unfinishedFirst:
+          final aDone = _int(a['earned']) >= _int(a['total']) && _int(a['total']) > 0;
+          final bDone = _int(b['earned']) >= _int(b['total']) && _int(b['total']) > 0;
+          if (aDone != bDone) return aDone ? 1 : -1;
+          return _double(b['percentage']).compareTo(_double(a['percentage']));
+      }
+    });
+    return list;
+  }
+
   int _int(dynamic value) => (value as num?)?.toInt() ?? 0;
   double _double(dynamic value) => (value as num?)?.toDouble() ?? 0;
   Map<String, dynamic> _map(dynamic value) =>
@@ -102,40 +135,133 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
         bottom: false,
         child: FloatingScrollHeader(
           backgroundColor: scheme.surface,
-          header: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Trophies',
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.5,
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Trophies',
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                            ),
                           ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Your trophy journey, game by game',
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const AccountAvatarButton(size: 38),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        onChanged: (value) =>
+                            setState(() => _titleQuery = value),
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'Search your trophies',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          filled: true,
+                          fillColor: scheme.surfaceContainerHigh,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(28),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 16),
                         ),
                       ),
-                      const AccountAvatarButton(size: 38),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Your trophy journey, game by game',
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 14,
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 48,
+                      height: 48,
+                      child: Material(
+                        color: scheme.surfaceContainerHigh,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: PopupMenuButton<_TrophySort>(
+                          tooltip: 'Sort',
+                          initialValue: _sort,
+                          position: PopupMenuPosition.under,
+                          offset: const Offset(0, 8),
+                          icon: const Icon(Icons.sort_rounded),
+                          color: scheme.surfaceContainerHigh,
+                          surfaceTintColor: Colors.transparent,
+                          elevation: 6,
+                          shadowColor: Colors.black.withOpacity(0.4),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                            side: BorderSide(
+                              color: scheme.outlineVariant.withOpacity(0.3),
+                            ),
+                          ),
+                          padding: EdgeInsets.zero,
+                          onSelected: (value) => setState(() => _sort = value),
+                          itemBuilder: (context) => [
+                            for (final option in _TrophySort.values)
+                              PopupMenuItem(
+                                value: option,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 22,
+                                      child: _sort == option
+                                          ? Icon(
+                                              Icons.check_rounded,
+                                              size: 18,
+                                              color: scheme.primary,
+                                            )
+                                          : null,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      option.label,
+                                      style: TextStyle(
+                                        fontWeight: _sort == option
+                                            ? FontWeight.w600
+                                            : FontWeight.w400,
+                                        color: _sort == option
+                                            ? scheme.primary
+                                            : scheme.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
           body: _buildBody(theme, scheme),
         ),
@@ -182,6 +308,8 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
     }
 
     final games = _games;
+    final filtered = _filteredGames;
+    final hasQuery = _titleQuery.trim().isNotEmpty;
     final wide = MediaQuery.sizeOf(context).width >= 720;
     if (wide) {
       return ExpressiveRefreshIndicator(
@@ -202,19 +330,23 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
               ),
             ),
             Expanded(
-              child: games.isEmpty
+              child: filtered.isEmpty
                   ? ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(8, 8, 16, 24),
-                      children: [_emptyState(theme, scheme)],
+                      children: [
+                        hasQuery
+                            ? _noMatchesState(theme, scheme)
+                            : _emptyState(theme, scheme),
+                      ],
                     )
                   : ListView.separated(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(8, 8, 16, 24),
-                      itemCount: games.length,
+                      itemCount: filtered.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (context, index) =>
-                          _gameCard(theme, scheme, games[index]),
+                          _gameCard(theme, scheme, filtered[index]),
                     ),
             ),
           ],
@@ -230,10 +362,10 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
         children: [
           _buildSummary(theme, scheme, wide: wide),
           const SizedBox(height: 16),
-          if (games.isEmpty)
-            _emptyState(theme, scheme)
+          if (filtered.isEmpty)
+            hasQuery ? _noMatchesState(theme, scheme) : _emptyState(theme, scheme)
           else
-            ...games.map(
+            ...filtered.map(
               (game) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: _gameCard(theme, scheme, game),
@@ -600,6 +732,41 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
     );
   }
 
+  Widget _noMatchesState(ThemeData theme, ColorScheme scheme) {
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          children: [
+            Icon(
+              Icons.search_off_rounded,
+              size: 42,
+              color: scheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'No games match “${_titleQuery.trim()}”',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Try a different search or clear it to see all games.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _messageState(
     ThemeData theme,
     ColorScheme scheme,
@@ -644,5 +811,24 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
         ),
       ),
     );
+  }
+}
+
+enum _TrophySort { unfinishedFirst, completionDesc, completionAsc, nameAsc, nameDesc }
+
+extension on _TrophySort {
+  String get label {
+    switch (this) {
+      case _TrophySort.unfinishedFirst:
+        return 'Unfinished first';
+      case _TrophySort.completionDesc:
+        return 'Completion high–low';
+      case _TrophySort.completionAsc:
+        return 'Completion low–high';
+      case _TrophySort.nameAsc:
+        return 'Name A–Z';
+      case _TrophySort.nameDesc:
+        return 'Name Z–A';
+    }
   }
 }
