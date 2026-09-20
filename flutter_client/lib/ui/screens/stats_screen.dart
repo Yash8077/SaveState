@@ -491,7 +491,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
         const SizedBox(height: 6),
         Text(
           _duration(seconds),
-          style: theme.textTheme.headlineSmall?.copyWith(
+          style: theme.textTheme.displaySmall?.copyWith(
             fontWeight: FontWeight.w800,
             color: scheme.primary,
           ),
@@ -502,13 +502,12 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
           style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
-        Text(
-          '$games ${games == 1 ? 'game' : 'games'} · $sessions ${sessions == 1 ? 'session' : 'sessions'} · $days ${days == 1 ? 'day' : 'days'}',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: scheme.onSurface,
-          ),
+        Row(
+          children: [
+            _metric('Games', '$games', scheme),
+            _metric('Sessions', '$sessions', scheme),
+            _metric('Days', '$days', scheme),
+          ],
         ),
       ],
     );
@@ -571,6 +570,46 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _metric(
+    String label,
+    String value,
+    ColorScheme scheme,
+  ) {
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 11,
+          vertical: 7,
+        ),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest.withOpacity(0.72),
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
