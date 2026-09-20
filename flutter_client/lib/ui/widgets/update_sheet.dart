@@ -4,8 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:http/http.dart' as http;
-import 'package:install_plugin/install_plugin.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -162,15 +161,11 @@ class _UpdateCardState extends State<_UpdateCard>
         return;
       }
 
-      final info = await PackageInfo.fromPlatform();
-      final result = await InstallPlugin.installApk(
+      final result = await OpenFilex.open(
         savePath,
-        appId: info.packageName,
+        type: 'application/vnd.android.package-archive',
       );
-      final ok = result is Map
-          ? result['isSuccess'] == true
-          : result == true;
-      if (ok) {
+      if (result.type == ResultType.done) {
         if (!mounted) return;
         await showDialog<void>(
           context: context,
@@ -194,10 +189,9 @@ class _UpdateCardState extends State<_UpdateCard>
           ),
         );
       } else {
-        final reason = result is Map
-            ? (result['errorMessage'] ?? 'Installation failed')
-            : 'Installation failed';
-        throw Exception(reason);
+        throw Exception(result.message.isEmpty
+            ? 'Could not open the installer'
+            : result.message);
       }
     } catch (error) {
       if (!mounted) return;
