@@ -659,10 +659,12 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                 final seconds = (game['seconds'] as num?)?.toInt() ?? 0;
                 return SizedBox(
                   width: 138,
-                  child: InkWell(
-                    onTap: () => _openGame(game),
-                    borderRadius: BorderRadius.circular(18),
-                    child: Ink(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      onTap: () => _openGame(game),
+                      borderRadius: BorderRadius.circular(18),
+                      child: Ink(
                       decoration: BoxDecoration(
                         color: scheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(18),
@@ -749,6 +751,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                         ),
                       ),
                     ),
+                  ),
                   ),
                 );
               },
@@ -993,10 +996,12 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
               final rows = byDay[key] ?? const [];
               final cover = rows.isNotEmpty ? _cover(rows.first) : null;
 
-              return InkWell(
-                onTap: () => setState(() => _selectedDate = key),
-                borderRadius: BorderRadius.circular(11),
-                child: Ink(
+              return Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () => setState(() => _selectedDate = key),
+                  borderRadius: BorderRadius.circular(11),
+                  child: Ink(
                   decoration: BoxDecoration(
                     color: selected
                         ? scheme.primaryContainer.withOpacity(0.78)
@@ -1068,6 +1073,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                     ],
                   ),
                 ),
+              ),
               );
             },
           ),
@@ -1218,10 +1224,12 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             ...rows.map(
               (row) => Padding(
                 padding: EdgeInsets.only(bottom: mobile ? 9 : 7),
-                child: InkWell(
-                  onTap: () => _openGame(row),
-                  borderRadius: BorderRadius.circular(15),
-                  child: Ink(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    onTap: () => _openGame(row),
+                    borderRadius: BorderRadius.circular(15),
+                    child: Ink(
                     padding: EdgeInsets.all(mobile ? 9 : 7),
                     decoration: BoxDecoration(
                       color: scheme.surfaceContainer,
@@ -1275,6 +1283,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                       ],
                     ),
                   ),
+                ),
                 ),
               ),
             ),
