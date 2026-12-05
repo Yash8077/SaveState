@@ -47,5 +47,5 @@ jobs:
         with:
           name: db-backup-${{ github.run_id }}
           path: savestate-*.dump.gpg
-          retention-days: 30
+          retention-days: 90
           if-no-files-found: error
