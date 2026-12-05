@@ -1,0 +1,177 @@
+name: DB restore / verify
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "verify = test restore in a throwaway Postgres | restore = write into NEON_RESTORE_URL"
+        type: choice
+        options: [verify, restore]
+        default: verify
+      target:
+        description: "restore mode only: which database to restore into"
+        type: choice
+        options: [scratch, production]
+        default: scratch
+      run_id:
+        description: "Backup run ID (blank = latest successful backup)"
+        required: false
+        default: ""
+      confirm:
+        description: "restore mode only: type RESTORE to confirm"
+        required: false
+        default: ""
+  schedule:
+    - cron: "0 21 1 * *"   # 1st of each month, 21:00 UTC = 02:30 IST: automatic verify
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PG_VERSION: "18"            # keep in sync with db-backup.yml
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  # ---------------------------------------------------------------
+  # VERIFY: restore the backup into a disposable Postgres on the
+  # runner and check it. Touches nothing of yours. Runs monthly.
+  # ---------------------------------------------------------------
+  verify:
+    if: github.event_name == 'schedule' || inputs.mode == 'verify'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      LOCAL_URL: postgresql://postgres:test@localhost:5432/postgres
+    steps:
+      - name: Install matching Postgres client
+        run: |
+          sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          wget -qO- https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /etc/apt/trusted.gpg.d/pgdg.asc > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-${PG_VERSION}
+
+      - name: Download backup artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID_INPUT: ${{ inputs.run_id }}
+        run: |
+          RUN_ID="${RUN_ID_INPUT:-$(gh run list --workflow db-backup.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')}"
+          [ -n "$RUN_ID" ] || { echo "::error::No successful backup run found"; exit 1; }
+          echo "Using backup run $RUN_ID"
+          gh run download "$RUN_ID" -n "db-backup-$RUN_ID" -D backup
+
+      - name: Decrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase "$BACKUP_PASSPHRASE" \
+            -o backup.dump --decrypt backup/*.gpg
+          ls -lh backup.dump
+
+      - name: Restore into throwaway Postgres
+        run: |
+          # Errors from Neon-specific extensions are tolerated here;
+          # the sanity checks below decide pass or fail.
+          /usr/lib/postgresql/${PG_VERSION}/bin/pg_restore \
+            --no-owner --no-acl -d "$LOCAL_URL" backup.dump 2> restore.log || true
+          echo "Last pg_restore messages:"; tail -n 20 restore.log
+
+      - name: Sanity checks
+        run: |
+          PSQL=/usr/lib/postgresql/${PG_VERSION}/bin/psql
+          q() { "$PSQL" "$LOCAL_URL" -Atc "$1"; }
+          fail=0
+
+          tables=$(q "select count(*) from information_schema.tables where table_schema='public'")
+          echo "public tables: $tables"
+          [ "$tables" -ge 17 ] || { echo "::error::expected at least 17 tables"; fail=1; }
+
+          for t in '"user"' game_entries ps5_activity_events game_trophies ps5_trophy_sync_state _migrations; do
+            echo "$t rows: $(q "select count(*) from $t")"
+          done
+
+          users=$(q 'select count(*) from "user"')
+          [ "$users" -ge 1 ] || { echo "::error::user table is empty"; fail=1; }
+
+          exit $fail
+
+  # ---------------------------------------------------------------
+  # REFUSE: someone picked restore without typing RESTORE.
+  # ---------------------------------------------------------------
+  refuse:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'restore' && inputs.confirm != 'RESTORE'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::Restore mode needs RESTORE typed in the confirm field."
+          exit 1
+
+  # ---------------------------------------------------------------
+  # RESTORE: write the backup into the chosen target database.
+  # The target picks a GitHub environment, and each environment holds
+  # its own NEON_RESTORE_URL secret:
+  #   db-restore-scratch     -> scratch branch (no approval needed)
+  #   db-restore-production  -> production (required reviewer)
+  # All-or-nothing: if anything fails, the target is left unchanged.
+  # ---------------------------------------------------------------
+  restore:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'restore' && inputs.confirm == 'RESTORE'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target == 'production' && 'db-restore-production' || 'db-restore-scratch' }}
+    steps:
+      - name: Install matching Postgres client
+        run: |
+          sudo sh -c 'echo "deb https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          wget -qO- https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo tee /etc/apt/trusted.gpg.d/pgdg.asc > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-${PG_VERSION}
+
+      - name: Download backup artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID_INPUT: ${{ inputs.run_id }}
+        run: |
+          RUN_ID="${RUN_ID_INPUT:-$(gh run list --workflow db-backup.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')}"
+          [ -n "$RUN_ID" ] || { echo "::error::No successful backup run found"; exit 1; }
+          echo "Using backup run $RUN_ID"
+          gh run download "$RUN_ID" -n "db-backup-$RUN_ID" -D backup
+
+      - name: Decrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase "$BACKUP_PASSPHRASE" \
+            -o backup.dump --decrypt backup/*.gpg
+
+      - name: Restore into target database
+        env:
+          TARGET_URL: ${{ secrets.NEON_RESTORE_URL }}
+        run: |
+          [ -n "$TARGET_URL" ] || { echo "::error::NEON_RESTORE_URL is not set for this environment"; exit 1; }
+          echo "Restoring into target: ${{ inputs.target }}"
+          /usr/lib/postgresql/${PG_VERSION}/bin/pg_restore \
+            --clean --if-exists --no-owner --no-acl \
+            --single-transaction --exit-on-error \
+            -d "$TARGET_URL" backup.dump
+
+      - name: Row counts after restore
+        env:
+          TARGET_URL: ${{ secrets.NEON_RESTORE_URL }}
+        run: |
+          PSQL=/usr/lib/postgresql/${PG_VERSION}/bin/psql
+          for t in '"user"' game_entries ps5_activity_events game_trophies ps5_trophy_sync_state _migrations; do
+            echo "$t rows: $("$PSQL" "$TARGET_URL" -Atc "select count(*) from $t")"
+          done
