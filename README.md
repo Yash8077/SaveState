@@ -14,14 +14,14 @@ SaveState is a personal game library:
 - **Discover / search** — IGDB catalog (Steam IDs resolve to IGDB when they exist)
 - **Stats** — calendar and most-played from actual PS5 sessions
 - **Trophies** — earned cups from the console, catalog names/icons from PSN
-- **Sync & Health** — last seen device, activity vs trophy sync status
+- **Sync & Health** — last seen device, activity vs trophy sync status, and an on-demand PSN catalog sync
 
 There are **two different PlayStation credentials**. Do not mix them.
 
 | Credential | Who issues it | Where it lives | What it is for |
 |---|---|---|---|
 | **PS5 device token** (`ssps5_…`) | SaveState, in the Android app | File on the console | The payload uploading *your* sessions and trophy finds |
-| **PSN NPSSO / refresh token** | Sony | GitHub Actions secrets | Nightly job that fills *trophy names and icons* from PSN |
+| **PSN NPSSO / refresh token** | Sony | GitHub Actions secrets | Catalog job that fills *trophy names and icons* from PSN, nightly or on demand |
 
 The device token does **not** expire on a 60-day Sony clock. The NPSSO does.
 
@@ -117,15 +117,7 @@ GitHub repo **Yash8077/SaveState** → **Settings → Secrets and variables → 
 | `SAVESTATE_URL` | `https://save-state-jade.vercel.app` (no trailing slash) |
 | `CRON_SECRET` | Same value as `CRON_SECRET` on the Vercel project |
 
-The workflow [`.github/workflows/sync-playstation-trophies.yml`](.github/workflows/sync-playstation-trophies.yml) runs daily at 04:30 UTC, or **Actions → Sync PlayStation Trophy Catalog → Run workflow**.
-
-Settings → **Sync & Health** also has **Sync trophy catalog** on the website and in the Android app. That button calls `POST /api/trophies/catalog-run`, which starts the same workflow. It needs one more server secret, not an Actions secret:
-
-| Where | Name | Value |
-|---|---|---|
-| Vercel project → Settings → Environment Variables | `GITHUB_DISPATCH_TOKEN` | Fine-grained PAT for `Yash8077/SaveState` with **Actions: Read and write** |
-
-Create the token at GitHub → Settings → Developer settings → Fine-grained tokens. Resource owner `Yash8077`, only the SaveState repo, Actions read and write. Paste it into Vercel for Production (and Preview if you use it), then redeploy. The app never sees the token. If a run is already queued or in progress, the button stays disabled.
+The workflow [`.github/workflows/sync-playstation-trophies.yml`](.github/workflows/sync-playstation-trophies.yml) runs daily at 04:30 UTC. You can also start that same job yourself. See [On-demand trophy catalog sync](#on-demand-trophy-catalog-sync).
 
 It calls `node scripts/sync-playstation-trophies.mjs`, which:
 
@@ -134,6 +126,38 @@ It calls `node scripts/sync-playstation-trophies.mjs`, which:
 3. `POST /api/trophies/catalog` so the app can show names and cup art
 
 If the secret is stale, that job fails. Renew NPSSO, update `PSN_NPSSO` (and `PSN_REFRESH_TOKEN` if you use it), then run the workflow once by hand.
+
+---
+
+## On-demand trophy catalog sync
+
+This fetches official trophy names, descriptions, and icons for games SaveState has not cached yet. It does **not** upload your earned trophies. The PS5 payload still does that.
+
+Two ways to start the same workflow:
+
+| Where | How |
+|---|---|
+| Website or Android | Settings → **Sync & Health** → **Sync trophy catalog** |
+| GitHub | **Actions → Sync PlayStation Trophy Catalog → Run workflow** on `main` |
+
+The in-app button calls `POST /api/trophies/catalog-run`. The server asks GitHub to run the workflow. The app never sees a GitHub token. While a run is queued or in progress, the button stays disabled and the card shows Queued or Running. **View on GitHub** opens that run.
+
+A green run can still do nothing. If every known game already has a catalog, the log says `No uncached trophy catalogs to sync.` and exits before it talks to Sony. That is expected. A new game has to show up from the console first.
+
+The GitHub page works with no extra secret. The in-app button needs one Vercel variable:
+
+| Where | Name | Value |
+|---|---|---|
+| Vercel project → Settings → Environment Variables | `GITHUB_DISPATCH_TOKEN` | Fine-grained PAT for `Yash8077/SaveState` |
+
+Create it at GitHub → Settings → Developer settings → Fine-grained tokens.
+
+- Resource owner `Yash8077`, only the SaveState repo
+- **Actions:** Read and write
+- **Contents:** Read-only
+- Expiration: **No expiration**, or the longest date if that option is missing
+
+Paste it into Vercel for Production (and Preview if you use it), then redeploy. A new variable does not apply to a deploy that is already running. This is not the NPSSO and it is not an Actions secret. GitHub revokes it only if it sits unused for a year. Pressing the button counts as use.
 
 ---
 
