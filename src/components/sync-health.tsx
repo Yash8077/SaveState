@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Activity, HeartPulse, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getBearerToken } from "@/lib/auth/client";
 
 type SyncStatus = "never_synced" | "syncing" | "synced" | "failed";
 
@@ -59,6 +60,131 @@ function overall(data: SyncPayload): SyncStatus {
   if (statuses.includes("syncing")) return "syncing";
   if (statuses.includes("synced")) return "synced";
   return "never_synced";
+}
+
+type CatalogRunStatus =
+  | "unconfigured"
+  | "none"
+  | "queued"
+  | "in_progress"
+  | "success"
+  | "failure"
+  | "cancelled";
+
+type CatalogRun = {
+  configured: boolean;
+  status: CatalogRunStatus;
+  htmlUrl: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  runNumber: number | null;
+};
+
+async function authedJson(path: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  const token = getBearerToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const res = await fetch(path, { ...init, headers, credentials: "include" });
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) {
+    const message =
+      data && typeof data === "object" && "error" in data && typeof data.error === "string"
+        ? data.error
+        : "Could not reach the catalog workflow";
+    throw new Error(message);
+  }
+  return data;
+}
+
+async function getCatalogRun(signal?: AbortSignal) {
+  return (await authedJson("/api/trophies/catalog-run", { signal })) as CatalogRun;
+}
+
+function startCatalogRun() {
+  return authedJson("/api/trophies/catalog-run", { method: "POST" });
+}
+
+function catalogLabel(status: CatalogRunStatus) {
+  if (status === "unconfigured") return "Token missing";
+  if (status === "none") return "Never run";
+  if (status === "queued") return "Queued";
+  if (status === "in_progress") return "Running";
+  if (status === "success") return "Succeeded";
+  if (status === "failure") return "Failed";
+  return "Cancelled";
+}
+
+function CatalogRunCard() {
+  const query = useQuery({
+    queryKey: ["psn-catalog-run"],
+    queryFn: ({ signal }) => getCatalogRun(signal),
+    staleTime: 15_000,
+    refetchInterval: (current) => {
+      const status = current.state.data?.status;
+      return status === "queued" || status === "in_progress" ? 8_000 : false;
+    },
+  });
+  const run = useMutation({
+    mutationFn: startCatalogRun,
+    onSuccess: () => {
+      void query.refetch();
+    },
+  });
+  const data = query.data;
+  const running =
+    run.isPending || data?.status === "queued" || data?.status === "in_progress";
+
+  return (
+    <section className="rounded-[1.75rem] bg-elevated p-5">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-full bg-accent/15 text-accent">
+          <Trophy className="size-5" />
+        </span>
+        <h3 className="min-w-0 flex-1 text-base font-semibold">PSN catalog</h3>
+        {data ? (
+          <span className="inline-flex rounded-full bg-subtle px-2.5 py-1 text-xs font-semibold text-muted">
+            {catalogLabel(data.status)}
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-4 text-sm text-muted">
+        Names and icons for games that are not cached yet. The nightly job still runs at 04:30 UTC.
+      </p>
+      <p className="mt-2 text-sm text-muted">
+        Last run {data ? when(data.updatedAt ?? data.createdAt) : query.isPending ? "…" : "Unknown"}
+        {data?.runNumber ? ` · #${data.runNumber}` : ""}
+      </p>
+      {data?.htmlUrl ? (
+        <a
+          href={data.htmlUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 inline-flex text-sm font-medium text-accent"
+        >
+          View on GitHub
+        </a>
+      ) : null}
+      {data?.status === "unconfigured" ? (
+        <p className="mt-3 text-sm text-muted">
+          Add GITHUB_DISPATCH_TOKEN on Vercel, then redeploy.
+        </p>
+      ) : null}
+      {run.error ? (
+        <p className="mt-3 rounded-2xl bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          {run.error instanceof Error ? run.error.message : "Could not start the sync."}
+        </p>
+      ) : null}
+      <button
+        type="button"
+        disabled={running}
+        onClick={() => run.mutate()}
+        className="mt-4 inline-flex h-10 items-center rounded-full bg-accent px-4 text-sm font-medium text-accent-fg disabled:opacity-50"
+      >
+        {running ? "Syncing…" : "Sync trophy catalog"}
+      </button>
+    </section>
+  );
 }
 
 function Pill({ status }: { status: SyncStatus }) {
@@ -200,6 +326,7 @@ export function SyncHealthPane() {
       <div className="space-y-4">
         <Tile title="PS5 Activity" icon={Activity} data={data.activity} />
         <Tile title="Trophies" icon={Trophy} data={data.trophies} />
+        <CatalogRunCard />
       </div>
     </div>
   );

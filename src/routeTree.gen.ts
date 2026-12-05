@@ -32,7 +32,6 @@ import { Route as ApiCatalogArtRouteImport } from './routes/api/catalog.art'
 import { Route as ApiCatalogBecauseRouteImport } from './routes/api/catalog.because'
 import { Route as ApiCatalogFeaturedRouteImport } from './routes/api/catalog.featured'
 import { Route as ApiCatalogGameRouteImport } from './routes/api/catalog.game'
-import { Route as ApiCatalogGameRelatedRouteImport } from './routes/api/catalog.game.related'
 import { Route as ApiCatalogSearchRouteImport } from './routes/api/catalog.search'
 import { Route as ApiCronPlaystationTitlesRouteImport } from './routes/api/cron/playstation-titles'
 import { Route as ApiGoogleNativeRouteImport } from './routes/api/google.native'
@@ -41,9 +40,11 @@ import { Route as ApiLibraryIdRouteImport } from './routes/api/library.$id'
 import { Route as ApiProfilePasswordRouteImport } from './routes/api/profile.password'
 import { Route as ApiSyncStatusRouteImport } from './routes/api/sync/status'
 import { Route as ApiTrophiesCatalogRouteImport } from './routes/api/trophies/catalog'
+import { Route as ApiTrophiesCatalogRunRouteImport } from './routes/api/trophies/catalog-run'
 import { Route as ApiTrophiesGameRouteImport } from './routes/api/trophies/game'
 import { Route as ApiTrophiesListRouteImport } from './routes/api/trophies/list'
 import { Route as ApiTrophiesSyncRouteImport } from './routes/api/trophies/sync'
+import { Route as ApiCatalogGameRelatedRouteImport } from './routes/api/catalog.game.related'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -160,11 +161,6 @@ const ApiCatalogGameRoute = ApiCatalogGameRouteImport.update({
   path: '/api/catalog/game',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiCatalogGameRelatedRoute = ApiCatalogGameRelatedRouteImport.update({
-  id: '/api/catalog/game/related',
-  path: '/api/catalog/game/related',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiCatalogSearchRoute = ApiCatalogSearchRouteImport.update({
   id: '/api/catalog/search',
   path: '/api/catalog/search',
@@ -206,6 +202,11 @@ const ApiTrophiesCatalogRoute = ApiTrophiesCatalogRouteImport.update({
   path: '/api/trophies/catalog',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTrophiesCatalogRunRoute = ApiTrophiesCatalogRunRouteImport.update({
+  id: '/api/trophies/catalog-run',
+  path: '/api/trophies/catalog-run',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTrophiesGameRoute = ApiTrophiesGameRouteImport.update({
   id: '/api/trophies/game',
   path: '/api/trophies/game',
@@ -220,6 +221,11 @@ const ApiTrophiesSyncRoute = ApiTrophiesSyncRouteImport.update({
   id: '/api/trophies/sync',
   path: '/api/trophies/sync',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCatalogGameRelatedRoute = ApiCatalogGameRelatedRouteImport.update({
+  id: '/related',
+  path: '/related',
+  getParentRoute: () => ApiCatalogGameRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -245,8 +251,7 @@ export interface FileRoutesByFullPath {
   '/api/catalog/art': typeof ApiCatalogArtRoute
   '/api/catalog/because': typeof ApiCatalogBecauseRoute
   '/api/catalog/featured': typeof ApiCatalogFeaturedRoute
-  '/api/catalog/game': typeof ApiCatalogGameRoute
-  '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
+  '/api/catalog/game': typeof ApiCatalogGameRouteWithChildren
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/cron/playstation-titles': typeof ApiCronPlaystationTitlesRoute
   '/api/google/native': typeof ApiGoogleNativeRoute
@@ -255,9 +260,11 @@ export interface FileRoutesByFullPath {
   '/api/profile/password': typeof ApiProfilePasswordRoute
   '/api/sync/status': typeof ApiSyncStatusRoute
   '/api/trophies/catalog': typeof ApiTrophiesCatalogRoute
+  '/api/trophies/catalog-run': typeof ApiTrophiesCatalogRunRoute
   '/api/trophies/game': typeof ApiTrophiesGameRoute
   '/api/trophies/list': typeof ApiTrophiesListRoute
   '/api/trophies/sync': typeof ApiTrophiesSyncRoute
+  '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -282,8 +289,7 @@ export interface FileRoutesByTo {
   '/api/catalog/art': typeof ApiCatalogArtRoute
   '/api/catalog/because': typeof ApiCatalogBecauseRoute
   '/api/catalog/featured': typeof ApiCatalogFeaturedRoute
-  '/api/catalog/game': typeof ApiCatalogGameRoute
-  '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
+  '/api/catalog/game': typeof ApiCatalogGameRouteWithChildren
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/cron/playstation-titles': typeof ApiCronPlaystationTitlesRoute
   '/api/google/native': typeof ApiGoogleNativeRoute
@@ -292,9 +298,11 @@ export interface FileRoutesByTo {
   '/api/profile/password': typeof ApiProfilePasswordRoute
   '/api/sync/status': typeof ApiSyncStatusRoute
   '/api/trophies/catalog': typeof ApiTrophiesCatalogRoute
+  '/api/trophies/catalog-run': typeof ApiTrophiesCatalogRunRoute
   '/api/trophies/game': typeof ApiTrophiesGameRoute
   '/api/trophies/list': typeof ApiTrophiesListRoute
   '/api/trophies/sync': typeof ApiTrophiesSyncRoute
+  '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -320,8 +328,7 @@ export interface FileRoutesById {
   '/api/catalog/art': typeof ApiCatalogArtRoute
   '/api/catalog/because': typeof ApiCatalogBecauseRoute
   '/api/catalog/featured': typeof ApiCatalogFeaturedRoute
-  '/api/catalog/game': typeof ApiCatalogGameRoute
-  '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
+  '/api/catalog/game': typeof ApiCatalogGameRouteWithChildren
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/cron/playstation-titles': typeof ApiCronPlaystationTitlesRoute
   '/api/google/native': typeof ApiGoogleNativeRoute
@@ -330,9 +337,11 @@ export interface FileRoutesById {
   '/api/profile/password': typeof ApiProfilePasswordRoute
   '/api/sync/status': typeof ApiSyncStatusRoute
   '/api/trophies/catalog': typeof ApiTrophiesCatalogRoute
+  '/api/trophies/catalog-run': typeof ApiTrophiesCatalogRunRoute
   '/api/trophies/game': typeof ApiTrophiesGameRoute
   '/api/trophies/list': typeof ApiTrophiesListRoute
   '/api/trophies/sync': typeof ApiTrophiesSyncRoute
+  '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -360,7 +369,6 @@ export interface FileRouteTypes {
     | '/api/catalog/because'
     | '/api/catalog/featured'
     | '/api/catalog/game'
-    | '/api/catalog/game/related'
     | '/api/catalog/search'
     | '/api/cron/playstation-titles'
     | '/api/google/native'
@@ -369,9 +377,11 @@ export interface FileRouteTypes {
     | '/api/profile/password'
     | '/api/sync/status'
     | '/api/trophies/catalog'
+    | '/api/trophies/catalog-run'
     | '/api/trophies/game'
     | '/api/trophies/list'
     | '/api/trophies/sync'
+    | '/api/catalog/game/related'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -397,7 +407,6 @@ export interface FileRouteTypes {
     | '/api/catalog/because'
     | '/api/catalog/featured'
     | '/api/catalog/game'
-    | '/api/catalog/game/related'
     | '/api/catalog/search'
     | '/api/cron/playstation-titles'
     | '/api/google/native'
@@ -406,9 +415,11 @@ export interface FileRouteTypes {
     | '/api/profile/password'
     | '/api/sync/status'
     | '/api/trophies/catalog'
+    | '/api/trophies/catalog-run'
     | '/api/trophies/game'
     | '/api/trophies/list'
     | '/api/trophies/sync'
+    | '/api/catalog/game/related'
   id:
     | '__root__'
     | '/'
@@ -434,7 +445,6 @@ export interface FileRouteTypes {
     | '/api/catalog/because'
     | '/api/catalog/featured'
     | '/api/catalog/game'
-    | '/api/catalog/game/related'
     | '/api/catalog/search'
     | '/api/cron/playstation-titles'
     | '/api/google/native'
@@ -443,9 +453,11 @@ export interface FileRouteTypes {
     | '/api/profile/password'
     | '/api/sync/status'
     | '/api/trophies/catalog'
+    | '/api/trophies/catalog-run'
     | '/api/trophies/game'
     | '/api/trophies/list'
     | '/api/trophies/sync'
+    | '/api/catalog/game/related'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -468,14 +480,14 @@ export interface RootRouteChildren {
   ApiCatalogArtRoute: typeof ApiCatalogArtRoute
   ApiCatalogBecauseRoute: typeof ApiCatalogBecauseRoute
   ApiCatalogFeaturedRoute: typeof ApiCatalogFeaturedRoute
-  ApiCatalogGameRoute: typeof ApiCatalogGameRoute
-  ApiCatalogGameRelatedRoute: typeof ApiCatalogGameRelatedRoute
+  ApiCatalogGameRoute: typeof ApiCatalogGameRouteWithChildren
   ApiCatalogSearchRoute: typeof ApiCatalogSearchRoute
   ApiCronPlaystationTitlesRoute: typeof ApiCronPlaystationTitlesRoute
   ApiGoogleNativeRoute: typeof ApiGoogleNativeRoute
   ApiGoogleStartRoute: typeof ApiGoogleStartRoute
   ApiSyncStatusRoute: typeof ApiSyncStatusRoute
   ApiTrophiesCatalogRoute: typeof ApiTrophiesCatalogRoute
+  ApiTrophiesCatalogRunRoute: typeof ApiTrophiesCatalogRunRoute
   ApiTrophiesGameRoute: typeof ApiTrophiesGameRoute
   ApiTrophiesListRoute: typeof ApiTrophiesListRoute
   ApiTrophiesSyncRoute: typeof ApiTrophiesSyncRoute
@@ -644,13 +656,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCatalogGameRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/catalog/game/related': {
-      id: '/api/catalog/game/related'
-      path: '/api/catalog/game/related'
-      fullPath: '/api/catalog/game/related'
-      preLoaderRoute: typeof ApiCatalogGameRelatedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/catalog/search': {
       id: '/api/catalog/search'
       path: '/api/catalog/search'
@@ -707,6 +712,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTrophiesCatalogRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/trophies/catalog-run': {
+      id: '/api/trophies/catalog-run'
+      path: '/api/trophies/catalog-run'
+      fullPath: '/api/trophies/catalog-run'
+      preLoaderRoute: typeof ApiTrophiesCatalogRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/trophies/game': {
       id: '/api/trophies/game'
       path: '/api/trophies/game'
@@ -727,6 +739,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/trophies/sync'
       preLoaderRoute: typeof ApiTrophiesSyncRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/catalog/game/related': {
+      id: '/api/catalog/game/related'
+      path: '/related'
+      fullPath: '/api/catalog/game/related'
+      preLoaderRoute: typeof ApiCatalogGameRelatedRouteImport
+      parentRoute: typeof ApiCatalogGameRoute
     }
   }
 }
@@ -781,6 +800,18 @@ const ApiProfileRouteWithChildren = ApiProfileRoute._addFileChildren(
   ApiProfileRouteChildren,
 )
 
+interface ApiCatalogGameRouteChildren {
+  ApiCatalogGameRelatedRoute: typeof ApiCatalogGameRelatedRoute
+}
+
+const ApiCatalogGameRouteChildren: ApiCatalogGameRouteChildren = {
+  ApiCatalogGameRelatedRoute: ApiCatalogGameRelatedRoute,
+}
+
+const ApiCatalogGameRouteWithChildren = ApiCatalogGameRoute._addFileChildren(
+  ApiCatalogGameRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DiscoverRoute: DiscoverRoute,
@@ -801,14 +832,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCatalogArtRoute: ApiCatalogArtRoute,
   ApiCatalogBecauseRoute: ApiCatalogBecauseRoute,
   ApiCatalogFeaturedRoute: ApiCatalogFeaturedRoute,
-  ApiCatalogGameRoute: ApiCatalogGameRoute,
-  ApiCatalogGameRelatedRoute: ApiCatalogGameRelatedRoute,
+  ApiCatalogGameRoute: ApiCatalogGameRouteWithChildren,
   ApiCatalogSearchRoute: ApiCatalogSearchRoute,
   ApiCronPlaystationTitlesRoute: ApiCronPlaystationTitlesRoute,
   ApiGoogleNativeRoute: ApiGoogleNativeRoute,
   ApiGoogleStartRoute: ApiGoogleStartRoute,
   ApiSyncStatusRoute: ApiSyncStatusRoute,
   ApiTrophiesCatalogRoute: ApiTrophiesCatalogRoute,
+  ApiTrophiesCatalogRunRoute: ApiTrophiesCatalogRunRoute,
   ApiTrophiesGameRoute: ApiTrophiesGameRoute,
   ApiTrophiesListRoute: ApiTrophiesListRoute,
   ApiTrophiesSyncRoute: ApiTrophiesSyncRoute,

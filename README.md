@@ -119,6 +119,14 @@ GitHub repo **Yash8077/SaveState** → **Settings → Secrets and variables → 
 
 The workflow [`.github/workflows/sync-playstation-trophies.yml`](.github/workflows/sync-playstation-trophies.yml) runs daily at 04:30 UTC, or **Actions → Sync PlayStation Trophy Catalog → Run workflow**.
 
+Settings → **Sync & Health** also has **Sync trophy catalog** on the website and in the Android app. That button calls `POST /api/trophies/catalog-run`, which starts the same workflow. It needs one more server secret, not an Actions secret:
+
+| Where | Name | Value |
+|---|---|---|
+| Vercel project → Settings → Environment Variables | `GITHUB_DISPATCH_TOKEN` | Fine-grained PAT for `Yash8077/SaveState` with **Actions: Read and write** |
+
+Create the token at GitHub → Settings → Developer settings → Fine-grained tokens. Resource owner `Yash8077`, only the SaveState repo, Actions read and write. Paste it into Vercel for Production (and Preview if you use it), then redeploy. The app never sees the token. If a run is already queued or in progress, the button stays disabled.
+
 It calls `node scripts/sync-playstation-trophies.mjs`, which:
 
 1. `GET /api/trophies/catalog` with `x-cron-secret` for NPWR ids SaveState does not have yet

@@ -53,4 +53,58 @@ extension SyncHealthApi on ApiClient {
 
     return Map<String, dynamic>.from(decoded);
   }
+
+  Future<Map<String, dynamic>> getCatalogRun() {
+    return _catalogJson('GET');
+  }
+
+  Future<void> startCatalogRun() async {
+    await _catalogJson('POST');
+  }
+
+  Future<Map<String, dynamic>> _catalogJson(String method) async {
+    final token = sessionToken;
+    if (token == null || token.isEmpty) {
+      throw ApiException(401, 'Sign in to sync the trophy catalog.');
+    }
+
+    late final http.Response response;
+    try {
+      final uri = Uri.parse('${ApiClient.origin}/api/trophies/catalog-run');
+      final headers = {
+        'Accept': 'application/json',
+        'Origin': ApiClient.origin,
+        'Authorization': 'Bearer $token',
+      };
+      final call = method == 'POST'
+          ? http.post(uri, headers: headers)
+          : http.get(uri, headers: headers);
+      response = await call.timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      throw ApiException(0, 'Request timed out');
+    }
+
+    dynamic decoded;
+    if (response.body.isNotEmpty) {
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (_) {
+        decoded = null;
+      }
+    }
+
+    if (response.statusCode >= 400) {
+      var message = 'HTTP ${response.statusCode}';
+      if (decoded is Map && decoded['error'] is String) {
+        message = decoded['error'] as String;
+      }
+      throw ApiException(response.statusCode, message);
+    }
+
+    if (method == 'POST') return const {};
+    if (decoded is! Map) {
+      throw ApiException(500, 'Invalid catalog run response.');
+    }
+    return Map<String, dynamic>.from(decoded);
+  }
 }

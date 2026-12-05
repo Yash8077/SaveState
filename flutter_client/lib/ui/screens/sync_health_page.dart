@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:expressive_refresh/expressive_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -18,8 +20,18 @@ class SyncHealthPage extends StatefulWidget {
 class _SyncHealthPageState extends State<SyncHealthPage> {
   bool _loading = true;
   bool _refreshing = false;
+  bool _startingCatalog = false;
   String? _error;
+  String? _catalogError;
   Map<String, dynamic>? _data;
+  Map<String, dynamic>? _catalog;
+  Timer? _catalogPoll;
+
+  @override
+  void dispose() {
+    _catalogPoll?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -46,8 +58,21 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
       }
 
       final data = await context.read<ApiClient>().getSyncStatus();
+      Map<String, dynamic>? catalog;
+      try {
+        catalog = await context.read<ApiClient>().getCatalogRun();
+      } on ApiException catch (e) {
+        if (mounted) setState(() => _catalogError = e.message);
+      }
       if (mounted) {
-        setState(() => _data = data);
+        setState(() {
+          _data = data;
+          if (catalog != null) {
+            _catalog = catalog;
+            _catalogError = null;
+          }
+        });
+        _syncCatalogPoll();
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -62,6 +87,49 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
     }
   }
 
+  void _syncCatalogPoll() {
+    final status = _catalog?['status']?.toString();
+    final running = status == 'queued' || status == 'in_progress';
+    if (running && _catalogPoll == null) {
+      _catalogPoll = Timer.periodic(const Duration(seconds: 8), (_) {
+        _refreshCatalog();
+      });
+    } else if (!running) {
+      _catalogPoll?.cancel();
+      _catalogPoll = null;
+    }
+  }
+
+  Future<void> _refreshCatalog() async {
+    if (!mounted) return;
+    try {
+      final catalog = await context.read<ApiClient>().getCatalogRun();
+      if (!mounted) return;
+      setState(() {
+        _catalog = catalog;
+        _catalogError = null;
+      });
+      _syncCatalogPoll();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _catalogError = e.message);
+    }
+  }
+
+  Future<void> _startCatalog() async {
+    setState(() {
+      _startingCatalog = true;
+      _catalogError = null;
+    });
+    try {
+      await context.read<ApiClient>().startCatalogRun();
+      await _refreshCatalog();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _catalogError = e.message);
+    } finally {
+      if (mounted) setState(() => _startingCatalog = false);
+    }
+  }
+
   String _statusLabel(Object? raw) {
     switch (raw?.toString()) {
       case 'synced':
@@ -72,6 +140,25 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
         return 'Failed';
       default:
         return 'Never synced';
+    }
+  }
+
+  String _catalogLabel(Object? raw) {
+    switch (raw?.toString()) {
+      case 'unconfigured':
+        return 'Token missing';
+      case 'queued':
+        return 'Queued';
+      case 'in_progress':
+        return 'Running';
+      case 'success':
+        return 'Succeeded';
+      case 'failure':
+        return 'Failed';
+      case 'cancelled':
+        return 'Cancelled';
+      default:
+        return 'Never run';
     }
   }
 
@@ -306,6 +393,95 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
     );
   }
 
+  Widget _catalogCard(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final status = _catalog?['status']?.toString();
+    final running =
+        _startingCatalog || status == 'queued' || status == 'in_progress';
+    final whenRaw = _catalog?['updatedAt'] ?? _catalog?['createdAt'];
+    final runNumber = _catalog?['runNumber'];
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: cs.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: cs.primaryContainer,
+                  foregroundColor: cs.onPrimaryContainer,
+                  child: const Icon(Icons.emoji_events_outlined, size: 20),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'PSN catalog',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                if (_catalog != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      _catalogLabel(status),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Names and icons for games that are not cached yet. The nightly job still runs at 04:30 UTC.',
+              style: TextStyle(color: cs.onSurfaceVariant, height: 1.35),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Last run ${_when(whenRaw)}${runNumber == null ? '' : ' · #$runNumber'}',
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
+            if (status == 'unconfigured') ...[
+              const SizedBox(height: 8),
+              Text(
+                'Add GITHUB_DISPATCH_TOKEN on Vercel, then redeploy.',
+                style: TextStyle(color: cs.onSurfaceVariant),
+              ),
+            ],
+            if (_catalogError != null && _catalogError!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: cs.errorContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  _catalogError!,
+                  style: TextStyle(color: cs.onErrorContainer, height: 1.35),
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: running ? null : _startCatalog,
+              child: Text(running ? 'Syncing…' : 'Sync trophy catalog'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _count(BuildContext context, String label, Object? value) {
     final cs = Theme.of(context).colorScheme;
     return Column(
@@ -419,6 +595,8 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
                                   activityTile,
                                   const SizedBox(height: 12),
                                   trophyTile,
+                                  const SizedBox(height: 12),
+                                  _catalogCard(context),
                                 ],
                               ),
                             ),
@@ -440,6 +618,8 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
                             activityTile,
                             const SizedBox(height: 12),
                             trophyTile,
+                            const SizedBox(height: 12),
+                            _catalogCard(context),
                           ],
                         ),
                 ),
