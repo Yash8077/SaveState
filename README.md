@@ -177,4 +177,5 @@ The Android app checks [GitHub Releases](https://github.com/Yash8077/SaveState/r
 | `flutter_client/` | Android app |
 | `ps5/activity_logger/` | Console payload (`savestate-activity.elf`) |
 | `migrations/` | Neon/Postgres schema |
+| `docs/db-backup-restore.md` | Nightly encrypted backups, verify, and restore |
 | `scripts/sync-playstation-trophies.mjs` | PSN catalog job |
