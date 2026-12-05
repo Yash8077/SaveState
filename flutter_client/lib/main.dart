@@ -6,6 +6,7 @@ import 'services/api_client.dart';
 import 'state/auth_controller.dart';
 import 'state/catalog_controller.dart';
 import 'state/home_layout_controller.dart';
+import 'state/psn_auth_controller.dart';
 import 'state/theme_controller.dart';
 import 'router.dart';
 
@@ -17,8 +18,9 @@ Future<void> main() async {
   final theme = ThemeController();
   final catalog = CatalogController();
   final homeLayout = HomeLayoutController();
+  final psnAuth = PsnAuthController(api);
   unawaited(api.getFeaturedRails());
-  unawaited(auth.load());
+  unawaited(auth.load().then((_) => psnAuth.refresh()));
   runApp(
     MultiProvider(
       providers: [
@@ -27,6 +29,7 @@ Future<void> main() async {
         ChangeNotifierProvider<ThemeController>.value(value: theme),
         ChangeNotifierProvider<CatalogController>.value(value: catalog),
         ChangeNotifierProvider<HomeLayoutController>.value(value: homeLayout),
+        ChangeNotifierProvider<PsnAuthController>.value(value: psnAuth),
       ],
       child: SaveStateApp(
         auth: auth,

@@ -89,7 +89,7 @@ Optional: add the ELF to whatever autoload you already use so it runs after boot
 
 This is **only** for the GitHub Action that downloads official trophy names, descriptions, and icons into SaveState. It is not copied onto the PS5.
 
-NPSSO lasts about **60 days**. After that the Action fails until you mint a new one.
+NPSSO lasts about **60 days**. After that the Action fails until you mint a new one. After you update the secrets, the expiry countdown restarts on the next run. Press **Sync trophy catalog** on Sync & Health, or run the workflow by hand, to see it immediately.
 
 1. In a browser, sign in at [playstation.com](https://www.playstation.com/).
 2. In the **same** browser, open  

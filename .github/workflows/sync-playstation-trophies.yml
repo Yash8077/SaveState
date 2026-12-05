@@ -5,6 +5,10 @@ on:
     - cron: "30 4 * * *"
   workflow_dispatch:
 
+concurrency:
+  group: psn-trophy-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest

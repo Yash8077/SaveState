@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Activity, HeartPulse, Trophy } from "lucide-react";
+import { Activity, HeartPulse, KeyRound, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getBearerToken } from "@/lib/auth/client";
+import { readPsnAuth, type PsnAuthView } from "@/lib/psn-banner";
 
 type SyncStatus = "never_synced" | "syncing" | "synced" | "failed";
 
@@ -21,6 +22,7 @@ type SyncPayload = {
   device: { name: string; lastSeenAt: string | null } | null;
   activity: SyncSlice;
   trophies: SyncSlice;
+  psnAuth?: PsnAuthView;
 };
 
 async function getSyncStatus(signal?: AbortSignal) {
@@ -29,7 +31,8 @@ async function getSyncStatus(signal?: AbortSignal) {
     headers: { Accept: "application/json" },
   });
   if (!res.ok) throw new Error("Could not load sync health");
-  return (await res.json()) as SyncPayload;
+  const body = (await res.json()) as SyncPayload;
+  return { ...body, psnAuth: readPsnAuth(body.psnAuth) };
 }
 
 function label(status: SyncStatus) {
@@ -187,6 +190,60 @@ function CatalogRunCard() {
   );
 }
 
+function psnStateLabel(state: PsnAuthView["state"]) {
+  if (state === "ok") return "OK";
+  if (state === "warn4") return "4 days";
+  if (state === "warn1") return "1 day";
+  if (state === "expired") return "Expired";
+  return "Unknown";
+}
+
+function expiryDate(raw: string | null) {
+  if (!raw) return "—";
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  return date.toLocaleDateString();
+}
+
+function daysLeftLabel(days: number | null) {
+  if (days == null) return "—";
+  if (days <= 0) return "0";
+  return String(Math.ceil(days));
+}
+
+function PsnSessionCard({ data }: { data: PsnAuthView }) {
+  const expired = data.state === "expired";
+  const warn = data.state === "warn4" || data.state === "warn1";
+  return (
+    <section className="rounded-[1.75rem] bg-elevated p-5">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 place-items-center rounded-full bg-accent/15 text-accent">
+          <KeyRound className="size-5" />
+        </span>
+        <h3 className="min-w-0 flex-1 text-base font-semibold">PSN session</h3>
+        <span
+          className={cn(
+            "inline-flex rounded-full px-2.5 py-1 text-xs font-semibold",
+            expired && "bg-red-500/15 text-red-400",
+            warn && "bg-hold/15 text-hold",
+            !expired && !warn && "bg-subtle text-muted",
+          )}
+        >
+          {psnStateLabel(data.state)}
+        </span>
+      </div>
+      <p className="mt-4 text-sm text-muted">Expires {expiryDate(data.expiresAt)}</p>
+      <p className="text-sm text-muted">Days left {daysLeftLabel(data.daysLeft)}</p>
+      <p className="text-sm text-muted">Last checked {when(data.lastCheckedAt)}</p>
+      {data.lastError ? (
+        <p className="mt-4 rounded-2xl bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          {data.lastError}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 function Pill({ status }: { status: SyncStatus }) {
   return (
     <span
@@ -326,6 +383,7 @@ export function SyncHealthPane() {
       <div className="space-y-4">
         <Tile title="PS5 Activity" icon={Activity} data={data.activity} />
         <Tile title="Trophies" icon={Trophy} data={data.trophies} />
+        <PsnSessionCard data={data.psnAuth ?? readPsnAuth(null)} />
         <CatalogRunCard />
       </div>
     </div>

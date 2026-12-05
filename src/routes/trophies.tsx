@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
+import { PsnSessionBanner } from "@/components/psn-session-banner";
 import { RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import {
@@ -112,6 +113,8 @@ function TrophiesPage() {
           <p className="mt-1 text-sm text-muted">Your recovered PlayStation trophy progress.</p>
         </div>
       </header>
+
+      <PsnSessionBanner />
 
       <div className="min-[720px]:grid min-[720px]:grid-cols-[22rem_minmax(0,1fr)] min-[720px]:items-start min-[720px]:gap-6">
         <div className="space-y-4 min-[720px]:sticky min-[720px]:top-4">

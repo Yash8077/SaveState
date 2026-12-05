@@ -4,6 +4,7 @@ import 'package:expressive_refresh/expressive_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/psn_auth.dart';
 import '../../services/api_client.dart';
 import '../../services/sync_health_api.dart';
 import '../../state/auth_controller.dart';
@@ -393,6 +394,106 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
     );
   }
 
+  Widget _psnSessionCard(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final session = PsnAuthStatus.fromJson(_data?['psnAuth']);
+    final days = session.daysLeft;
+    final daysLabel = days == null
+        ? '—'
+        : days <= 0
+            ? '0'
+            : days.ceil().toString();
+    final expiry = _expiryDate(session.expiresAt);
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: cs.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: cs.primaryContainer,
+                  foregroundColor: cs.onPrimaryContainer,
+                  child: const Icon(Icons.key_rounded, size: 20),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'PSN session',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    _psnStateLabel(session.state),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text('Expires $expiry', style: TextStyle(color: cs.onSurfaceVariant)),
+            Text('Days left $daysLabel', style: TextStyle(color: cs.onSurfaceVariant)),
+            Text(
+              'Last checked ${_when(session.lastCheckedAt)}',
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
+            if (session.lastError != null && session.lastError!.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: cs.errorContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  session.lastError!,
+                  style: TextStyle(color: cs.onErrorContainer, height: 1.35),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _psnStateLabel(String state) {
+    switch (state) {
+      case 'ok':
+        return 'OK';
+      case 'warn4':
+        return '4 days';
+      case 'warn1':
+        return '1 day';
+      case 'expired':
+        return 'Expired';
+      default:
+        return 'Unknown';
+    }
+  }
+
+  String _expiryDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '—';
+    final date = DateTime.tryParse(raw)?.toLocal();
+    if (date == null) return raw;
+    final d = date.day.toString().padLeft(2, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    return '$d/$m/${date.year}';
+  }
+
   Widget _catalogCard(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final status = _catalog?['status']?.toString();
@@ -596,6 +697,8 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
                                   const SizedBox(height: 12),
                                   trophyTile,
                                   const SizedBox(height: 12),
+                                  _psnSessionCard(context),
+                                  const SizedBox(height: 12),
                                   _catalogCard(context),
                                 ],
                               ),
@@ -618,6 +721,8 @@ class _SyncHealthPageState extends State<SyncHealthPage> {
                             activityTile,
                             const SizedBox(height: 12),
                             trophyTile,
+                            const SizedBox(height: 12),
+                            _psnSessionCard(context),
                             const SizedBox(height: 12),
                             _catalogCard(context),
                           ],

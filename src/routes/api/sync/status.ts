@@ -1,6 +1,39 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { classifyPsnAuth, type PsnAuthRow } from "@/lib/psn-auth";
 
 type SyncStatus = "never_synced" | "syncing" | "synced" | "failed";
+
+async function loadPsnAuth(
+  sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>,
+) {
+  const rows = await sql<{
+    status: "ok" | "failed";
+    expires_at: string | null;
+    last_ok_at: string | null;
+    last_checked_at: string | null;
+    last_error: string | null;
+  }>`
+    select
+      status,
+      expires_at::text as expires_at,
+      last_ok_at::text as last_ok_at,
+      last_checked_at::text as last_checked_at,
+      last_error
+    from psn_catalog_auth
+    where id = true
+  `;
+  const row = rows[0];
+  const mapped: PsnAuthRow | null = row
+    ? {
+        status: row.status,
+        expiresAt: row.expires_at,
+        lastOkAt: row.last_ok_at,
+        lastCheckedAt: row.last_checked_at,
+        lastError: row.last_error,
+      }
+    : null;
+  return classifyPsnAuth(mapped, new Date());
+}
 
 export const Route = createFileRoute("/api/sync/status")({
   server: {
@@ -13,6 +46,7 @@ export const Route = createFileRoute("/api/sync/status")({
           const userId = await requireApiUser(request);
           const { getSql } = await import("@/lib/db");
           const sql = await getSql();
+          const psnAuth = await loadPsnAuth(sql);
 
           const devices = await sql<{
             id: string;
@@ -63,6 +97,7 @@ export const Route = createFileRoute("/api/sync/status")({
                 syncingSets: 0,
                 pendingSets: 0,
               },
+              psnAuth,
             });
           }
 
@@ -166,6 +201,7 @@ export const Route = createFileRoute("/api/sync/status")({
                 lastError: row.last_error,
               })),
             },
+            psnAuth,
           });
         } catch (err) {
           return apiErrorResponse(err);

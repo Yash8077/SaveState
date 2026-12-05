@@ -43,6 +43,7 @@ import { Route as ApiTrophiesCatalogRouteImport } from './routes/api/trophies/ca
 import { Route as ApiTrophiesCatalogRunRouteImport } from './routes/api/trophies/catalog-run'
 import { Route as ApiTrophiesGameRouteImport } from './routes/api/trophies/game'
 import { Route as ApiTrophiesListRouteImport } from './routes/api/trophies/list'
+import { Route as ApiTrophiesPsnAuthRouteImport } from './routes/api/trophies/psn-auth'
 import { Route as ApiTrophiesSyncRouteImport } from './routes/api/trophies/sync'
 import { Route as ApiCatalogGameRelatedRouteImport } from './routes/api/catalog.game.related'
 
@@ -217,6 +218,11 @@ const ApiTrophiesListRoute = ApiTrophiesListRouteImport.update({
   path: '/api/trophies/list',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTrophiesPsnAuthRoute = ApiTrophiesPsnAuthRouteImport.update({
+  id: '/api/trophies/psn-auth',
+  path: '/api/trophies/psn-auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTrophiesSyncRoute = ApiTrophiesSyncRouteImport.update({
   id: '/api/trophies/sync',
   path: '/api/trophies/sync',
@@ -263,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/api/trophies/catalog-run': typeof ApiTrophiesCatalogRunRoute
   '/api/trophies/game': typeof ApiTrophiesGameRoute
   '/api/trophies/list': typeof ApiTrophiesListRoute
+  '/api/trophies/psn-auth': typeof ApiTrophiesPsnAuthRoute
   '/api/trophies/sync': typeof ApiTrophiesSyncRoute
   '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
 }
@@ -301,6 +308,7 @@ export interface FileRoutesByTo {
   '/api/trophies/catalog-run': typeof ApiTrophiesCatalogRunRoute
   '/api/trophies/game': typeof ApiTrophiesGameRoute
   '/api/trophies/list': typeof ApiTrophiesListRoute
+  '/api/trophies/psn-auth': typeof ApiTrophiesPsnAuthRoute
   '/api/trophies/sync': typeof ApiTrophiesSyncRoute
   '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
 }
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/api/trophies/catalog-run': typeof ApiTrophiesCatalogRunRoute
   '/api/trophies/game': typeof ApiTrophiesGameRoute
   '/api/trophies/list': typeof ApiTrophiesListRoute
+  '/api/trophies/psn-auth': typeof ApiTrophiesPsnAuthRoute
   '/api/trophies/sync': typeof ApiTrophiesSyncRoute
   '/api/catalog/game/related': typeof ApiCatalogGameRelatedRoute
 }
@@ -380,6 +389,7 @@ export interface FileRouteTypes {
     | '/api/trophies/catalog-run'
     | '/api/trophies/game'
     | '/api/trophies/list'
+    | '/api/trophies/psn-auth'
     | '/api/trophies/sync'
     | '/api/catalog/game/related'
   fileRoutesByTo: FileRoutesByTo
@@ -418,6 +428,7 @@ export interface FileRouteTypes {
     | '/api/trophies/catalog-run'
     | '/api/trophies/game'
     | '/api/trophies/list'
+    | '/api/trophies/psn-auth'
     | '/api/trophies/sync'
     | '/api/catalog/game/related'
   id:
@@ -456,6 +467,7 @@ export interface FileRouteTypes {
     | '/api/trophies/catalog-run'
     | '/api/trophies/game'
     | '/api/trophies/list'
+    | '/api/trophies/psn-auth'
     | '/api/trophies/sync'
     | '/api/catalog/game/related'
   fileRoutesById: FileRoutesById
@@ -490,6 +502,7 @@ export interface RootRouteChildren {
   ApiTrophiesCatalogRunRoute: typeof ApiTrophiesCatalogRunRoute
   ApiTrophiesGameRoute: typeof ApiTrophiesGameRoute
   ApiTrophiesListRoute: typeof ApiTrophiesListRoute
+  ApiTrophiesPsnAuthRoute: typeof ApiTrophiesPsnAuthRoute
   ApiTrophiesSyncRoute: typeof ApiTrophiesSyncRoute
 }
 
@@ -733,6 +746,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTrophiesListRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/trophies/psn-auth': {
+      id: '/api/trophies/psn-auth'
+      path: '/api/trophies/psn-auth'
+      fullPath: '/api/trophies/psn-auth'
+      preLoaderRoute: typeof ApiTrophiesPsnAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/trophies/sync': {
       id: '/api/trophies/sync'
       path: '/api/trophies/sync'
@@ -842,6 +862,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTrophiesCatalogRunRoute: ApiTrophiesCatalogRunRoute,
   ApiTrophiesGameRoute: ApiTrophiesGameRoute,
   ApiTrophiesListRoute: ApiTrophiesListRoute,
+  ApiTrophiesPsnAuthRoute: ApiTrophiesPsnAuthRoute,
   ApiTrophiesSyncRoute: ApiTrophiesSyncRoute,
 }
 export const routeTree = rootRouteImport

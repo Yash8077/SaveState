@@ -14,6 +14,7 @@ import { homeSectionTitle, mergeHomeLayout, type HomeSectionPref } from "@/lib/h
 import { tintForCatalog } from "@/lib/tints";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { formatHours } from "@/lib/utils";
+import { PsnSessionBanner } from "@/components/psn-session-banner";
 import type { FeaturedRail, GameEntry } from "@/lib/types";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -112,6 +113,7 @@ function Home() {
           </Link>
         </div>
       ) : null}
+      <PsnSessionBanner />
       {sections.map((section) =>
         renderHomeSection(section, {
           signedIn,

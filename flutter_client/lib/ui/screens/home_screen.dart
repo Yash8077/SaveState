@@ -7,11 +7,13 @@ import '../../models/types.dart';
 import '../../services/api_client.dart';
 import '../../state/auth_controller.dart';
 import '../../state/home_layout_controller.dart';
+import '../../state/psn_auth_controller.dart';
 import '../auth_ready_load.dart';
 import '../widgets/floating_scroll_header.dart';
 import '../widgets/game_rail.dart';
 import '../widgets/home_greeting.dart';
 import '../widgets/pill_nav.dart';
+import '../widgets/psn_session_banner.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -29,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> with AuthReadyLoad {
 
   @override
   void onAuthReady(bool signedIn) {
+    if (signedIn) context.read<PsnAuthController>().refresh();
     _loadData();
   }
 
@@ -187,7 +190,9 @@ class _HomeScreenState extends State<HomeScreen> with AuthReadyLoad {
     final recommended = (_because?.games ?? [])
         .where((g) => !owned.contains(g.id))
         .toList();
-    final out = <Widget>[];
+    final out = <Widget>[
+      const PsnSessionBanner(),
+    ];
     if (!signedIn) {
       out.add(
         Padding(

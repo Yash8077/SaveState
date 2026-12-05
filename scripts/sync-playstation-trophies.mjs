@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import {
   exchangeAccessCodeForAuthTokens,
   exchangeNpssoForAccessCode,
@@ -30,6 +31,58 @@ async function getAuthorization() {
 
   const accessCode = await exchangeNpssoForAccessCode(npsso);
   return exchangeAccessCodeForAuthTokens(accessCode);
+}
+
+function credentialFingerprint() {
+  return createHmac("sha256", cronSecret)
+    .update(`${npsso}|${refreshToken}`)
+    .digest("hex")
+    .slice(0, 12);
+}
+
+function publicError(error) {
+  const raw =
+    error instanceof Error ? error.message : "PSN authorization failed";
+  return raw
+    .replace(/[A-Za-z0-9_+/=-]{20,}/g, "[redacted]")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+}
+
+async function reportPsnAuth(status, error) {
+  const body = { status, fingerprint: credentialFingerprint() };
+  if (error) body.error = error;
+  try {
+    const response = await fetch(`${baseUrl}/api/trophies/psn-auth`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-cron-secret": cronSecret,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      console.error(`PSN session report was not saved (${response.status})`);
+    }
+  } catch {
+    console.error("PSN session report was not saved");
+  }
+}
+
+function logRefresh(authorization) {
+  const returned =
+    typeof authorization?.refreshToken === "string"
+      ? authorization.refreshToken
+      : "";
+  let refresh = "missing";
+  if (returned && refreshToken && returned !== refreshToken) refresh = "rotated";
+  else if (returned && refreshToken) refresh = "unchanged";
+  else if (returned) refresh = "issued";
+  const expiresIn = authorization?.refreshTokenExpiresIn;
+  console.log(
+    `PSN refresh token ${refresh}; refreshTokenExpiresIn=${expiresIn ?? "unknown"}`,
+  );
 }
 
 async function postCatalog(
@@ -72,6 +125,18 @@ if (!targetsResponse.ok) {
 
 const { npCommunicationIds = [] } = await targetsResponse.json();
 
+let authorization;
+try {
+  authorization = await getAuthorization();
+} catch (error) {
+  await reportPsnAuth("failed", publicError(error));
+  console.error("PSN authorization failed");
+  process.exit(1);
+}
+
+logRefresh(authorization);
+await reportPsnAuth("ok");
+
 if (!npCommunicationIds.length) {
   console.log("No uncached trophy catalogs to sync.");
   process.exit(0);
@@ -80,8 +145,6 @@ if (!npCommunicationIds.length) {
 console.log(
   `Found ${npCommunicationIds.length} uncached trophy catalog target(s).`,
 );
-
-const authorization = await getAuthorization();
 
 for (const target of npCommunicationIds) {
   const service = target.platform === "ps5" ? "trophy2" : "trophy";

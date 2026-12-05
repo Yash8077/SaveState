@@ -38,3 +38,12 @@ export const trophyCatalogInput = z.object({
 
 export type TrophySyncInput = z.infer<typeof trophySyncInput>;
 export type TrophyCatalogInput = z.infer<typeof trophyCatalogInput>;
+
+export const psnAuthReportInput = z.object({
+  status: z.enum(["ok", "failed"]),
+  fingerprint: z.string().trim().regex(/^[0-9a-f]{8,32}$/i),
+  error: z.string().max(300).optional(),
+});
+
+export type PsnAuthReportInput = z.infer<typeof psnAuthReportInput>;
+

@@ -7,11 +7,13 @@ import 'package:provider/provider.dart';
 import '../../models/artwork_resolver.dart';
 import '../../models/types.dart';
 import '../../services/api_client.dart';
+import '../../state/psn_auth_controller.dart';
 import '../auth_ready_load.dart';
 import '../widgets/account_sheet.dart';
 import '../widgets/floating_scroll_header.dart';
 import '../widgets/m3_progress.dart';
 import '../widgets/pill_nav.dart';
+import '../widgets/psn_session_banner.dart';
 import '../widgets/trophy_tier.dart';
 
 class TrophiesScreen extends StatefulWidget {
@@ -34,6 +36,7 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
   @override
   void onAuthReady(bool signedIn) {
     if (signedIn) {
+      context.read<PsnAuthController>().refresh();
       _fetch();
       return;
     }
@@ -355,6 +358,9 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 8, 8, 24),
                 children: [
+                  const PsnSessionBanner(
+                    padding: EdgeInsets.only(bottom: 12),
+                  ),
                   _buildSummary(theme, scheme),
                   const SizedBox(height: 12),
                   _landscapeSideCard(theme, scheme, games),
@@ -392,6 +398,7 @@ class _TrophiesScreenState extends State<TrophiesScreen> with AuthReadyLoad {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + floatingPillClearance(context)),
         children: [
+          const PsnSessionBanner(padding: EdgeInsets.only(bottom: 12)),
           _buildSummary(theme, scheme),
           const SizedBox(height: 16),
           if (filtered.isEmpty)
