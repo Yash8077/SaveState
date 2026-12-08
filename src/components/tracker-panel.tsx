@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Link2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { DateField } from "@/components/date-field";
@@ -14,6 +14,7 @@ export function TrackerPanel({
   entry,
   saving,
   onSave,
+  onRelink,
   onRemove,
 }: {
   entry: GameEntry;
@@ -24,6 +25,7 @@ export function TrackerPanel({
     startedAt?: string | null;
     finishedAt?: string | null;
   }) => Promise<void> | void;
+  onRelink?: () => void;
   onRemove: () => Promise<void> | void;
 }) {
   const [notes, setNotes] = useState(entry.notes ?? "");
@@ -101,14 +103,22 @@ export function TrackerPanel({
         />
       </label>
 
-      <div className="mt-5 flex items-center justify-between">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-faint">
           {saving ? "Saving…" : ps5Tracked ? "PS5 synced" : "Synced to your account"}
         </p>
-        <Button variant="danger" size="sm" onClick={() => void onRemove()}>
-          <Trash2 className="size-3.5" />
-          Remove
-        </Button>
+        <div className="flex items-center gap-2">
+          {onRelink ? (
+            <Button variant="secondary" size="sm" onClick={onRelink}>
+              <Link2 className="size-3.5" />
+              Change game
+            </Button>
+          ) : null}
+          <Button variant="danger" size="sm" onClick={() => void onRemove()}>
+            <Trash2 className="size-3.5" />
+            Remove
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -18,4 +18,16 @@ export const ingestPs5ActivityInput = z.object({
   events: z.array(activityEventInput).min(1).max(500),
 });
 
+export const linkPs5TitleInput = z.object({
+  platform: z.enum(["ps4", "ps5"]),
+  titleId: z.string().trim().min(1).max(64),
+  titleName: z.string().trim().max(200).nullable().optional(),
+  previousCatalogId: z.string().trim().min(1).max(300).nullable().optional(),
+  catalogId: z.string().trim().min(1).max(300),
+  title: z.string().trim().min(1).max(300),
+  coverUrl: z.string().nullable().optional(),
+  headerUrl: z.string().nullable().optional(),
+});
+
 export type ActivityEventInput = z.infer<typeof activityEventInput>;
+export type LinkPs5TitleInput = z.infer<typeof linkPs5TitleInput>;

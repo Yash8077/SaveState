@@ -6,6 +6,7 @@ import { Poster } from "@/components/poster";
 import { StatusBadge } from "@/components/status-badge";
 import { TrackerPanel } from "@/components/tracker-panel";
 import { ListEditor, type ListEditorValue } from "@/components/list-editor";
+import { GameLinkPicker } from "@/components/game-link-picker";
 import { GameCard, GameRail } from "@/components/game-card";
 import { ScreenshotLightbox, ScreenshotThumb } from "@/components/screenshot-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +26,7 @@ import {
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { seedRelated } from "@/lib/catalog-seed";
 import { flattenRelated, hasRelatedGames, RELATED_RAIL_IDS, SEQUEL_DLC_RAIL_IDS } from "@/lib/related";
-import { STATUS_LABEL, type CatalogDetails, type Status } from "@/lib/types";
+import { STATUS_LABEL, type CatalogDetails, type CatalogGame, type Status } from "@/lib/types";
 import { cn, pickPortraitCover, ratingLabel } from "@/lib/utils";
 
 export const Route = createFileRoute("/game/$catalogId")({ component: GamePage });
@@ -34,12 +35,14 @@ function GamePage() {
   const { catalogId } = Route.useParams();
   const { user, isPending } = useCurrentUserState();
   const library = useLibrary();
-  const { add, update, remove } = useLibraryMutations();
+  const { add, update, relink, remove } = useLibraryMutations();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const isCustom = catalogId.startsWith("custom_");
   const preview = qc.getQueryData<{ title?: string; coverUrl?: string | null; headerUrl?: string | null; capsuleUrl?: string | null }>(["catalog-preview", catalogId]);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [relinkOpen, setRelinkOpen] = useState(false);
+  const [relinkError, setRelinkError] = useState<string | null>(null);
   const [favoriteHint, setFavoriteHint] = useState(false);
   const [shotIndex, setShotIndex] = useState<number | null>(null);
 
@@ -135,7 +138,48 @@ function GamePage() {
     openEditor({ favorite: true });
   }
 
-  const busy = add.isPending || update.isPending || remove.isPending;
+  const busy = add.isPending || update.isPending || relink.isPending || remove.isPending;
+
+  async function relinkSelectedGame(picked: CatalogGame) {
+    if (!entry) return;
+    setRelinkError(null);
+    let nextDetails: CatalogDetails | null = null;
+    try {
+      nextDetails = await getCatalogGame(picked.id);
+    } catch {
+      nextDetails = null;
+    }
+    const nextSnapshot = snapshotFromDetails({
+      title: nextDetails?.title ?? picked.title,
+      coverUrl: nextDetails?.coverUrl ?? picked.coverUrl,
+      headerUrl: nextDetails?.headerUrl ?? picked.headerUrl,
+      summary: nextDetails?.summary ?? null,
+      releaseDate: nextDetails?.releaseDate ?? null,
+      platforms: nextDetails?.platforms ?? picked.platforms,
+      genres: nextDetails?.genres ?? [],
+      metacritic: nextDetails?.metacritic ?? picked.metacritic,
+      developers: nextDetails?.developers ?? [],
+      publishers: nextDetails?.publishers ?? [],
+      screenshots: nextDetails?.screenshots ?? [],
+    });
+    try {
+      const updated = await relink.mutateAsync({
+        id: entry.id,
+        catalogId: picked.id,
+        snapshot: nextSnapshot,
+      });
+      setRelinkOpen(false);
+      if (updated.catalogId !== catalogId) {
+        void navigate({
+          to: "/game/$catalogId",
+          params: { catalogId: updated.catalogId },
+          replace: true,
+        });
+      }
+    } catch (err) {
+      setRelinkError(err instanceof Error ? err.message : "Could not change linked game");
+    }
+  }
 
   return (
     <article className="page-in -mx-3 -mt-2 sm:-mx-5">
@@ -209,7 +253,7 @@ function GamePage() {
             </dl>
             {screenshots.length > 0 ? <section className="hidden expanded:block"><h2 className="mb-3 text-base font-medium">Screenshots</h2><div className="rail-scroll">{screenshots.map((src, i) => <ScreenshotThumb key={src} src={src} index={i} onOpen={setShotIndex} />)}</div></section> : null}
           </div>
-          {entry ? <TrackerPanel entry={entry} saving={update.isPending} onSave={async (patch) => { await update.mutateAsync({ id: entry.id, ...patch }); }} onRemove={async () => { await remove.mutateAsync(entry.id); void navigate({ to: "/library" }); }} /> : null}
+          {entry ? <TrackerPanel entry={entry} saving={update.isPending || relink.isPending} onSave={async (patch) => { await update.mutateAsync({ id: entry.id, ...patch }); }} onRelink={() => { setRelinkError(null); setRelinkOpen(true); }} onRemove={async () => { await remove.mutateAsync(entry.id); void navigate({ to: "/library" }); }} /> : null}
         </div>
 
         {screenshots.length > 0 ? <section className="pb-4 expanded:hidden"><h2 className="mb-3 text-base font-medium">Screenshots</h2><div className="rail-scroll">{screenshots.map((src, i) => <ScreenshotThumb key={src} src={src} index={i} onOpen={setShotIndex} />)}</div></section> : null}
@@ -219,6 +263,21 @@ function GamePage() {
       {shotIndex != null && screenshots[shotIndex] ? <ScreenshotLightbox shots={screenshots} index={shotIndex} onIndex={setShotIndex} onClose={() => setShotIndex(null)} /> : null}
 
       {editorOpen ? <ListEditor key={entry ? `edit-${entry.id}` : `add-${favoriteHint}`} title={title ?? "Game"} initial={entry ? { status: entry.status, score: entry.score, hours: entry.hours, favorite: entry.favorite, startedAt: entry.startedAt, finishedAt: entry.finishedAt } : { status: "playing", favorite: favoriteHint }} saving={busy} onClose={() => setEditorOpen(false)} onSave={saveEditor} onRemove={entry ? async () => { await remove.mutateAsync(entry.id); setEditorOpen(false); } : undefined} /> : null}
+
+      {relinkOpen && entry ? (
+        <GameLinkPicker
+          entryTitle={entry.title}
+          subtitle="Library entry"
+          currentCatalogId={entry.catalogId}
+          currentLinkedTitle={entry.title}
+          saving={relink.isPending}
+          error={relinkError}
+          onSelect={relinkSelectedGame}
+          onClose={() => {
+            if (!relink.isPending) setRelinkOpen(false);
+          }}
+        />
+      ) : null}
     </article>
   );
 }

@@ -1,13 +1,14 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import type { Sql } from "./db";
-import type { ActivityEventInput } from "./activity-schema";
-import { searchIgdb } from "./igdb.server";
+import type { Sql } from "./db.ts";
+import type { ActivityEventInput, LinkPs5TitleInput } from "./activity-schema.ts";
+import { searchIgdb } from "./igdb.server.ts";
 import {
   compactTitle,
   normalizeTitle,
   pickTitleMatch,
   TITLE_MATCH_MIN_SIMILARITY,
-} from "./normalize-title";
+} from "./normalize-title.ts";
+import { normalizePlayStationTitleId } from "./playstation-titles.server.ts";
 
 const TOKEN_PREFIX = "ssps5_";
 
@@ -61,12 +62,17 @@ export async function authenticatePs5Device(
 }
 
 async function syncPs5PlaytimeToLibrary(sql: Sql, userId: string): Promise<void> {
-  const totals = await sql.query<{ name: string; seconds: number | string }>(
+  const totals = await sql.query<{
+    name: string;
+    linked_catalog_id: string | null;
+    seconds: number | string;
+  }>(
     `select t.name as name,
+            max(ptl.catalog_id) as linked_catalog_id,
             sum(e.total_fg_time)::bigint as seconds
        from ps5_activity_events e
        join lateral (
-         select t.name
+         select t.name, t.platform
            from playstation_titles t
           where t.platform = ${platformExpression()}
             and t.title_id = e.title_id
@@ -82,14 +88,20 @@ async function syncPs5PlaytimeToLibrary(sql: Sql, userId: string): Promise<void>
           end
           limit 1
        ) t on true
+       left join ps5_title_links ptl
+         on ptl.user_id = $1
+        and ptl.platform = t.platform
+        and ptl.title_id = e.title_id
       where e.user_id = $1
-      group by t.name`,
+      group by t.platform, e.title_id, t.name`,
     [userId],
   );
   const entries = await loadLibraryTitles(sql, userId);
   const secondsByEntry = new Map<number, number>();
   for (const row of totals) {
-    const entry = findLibraryTitle(entries, row.name);
+    const entry = row.linked_catalog_id
+      ? entries.find((candidate) => candidate.catalog_id === row.linked_catalog_id)
+      : findLibraryTitle(entries, row.name);
     if (!entry) continue;
     secondsByEntry.set(
       entry.id,
@@ -99,8 +111,8 @@ async function syncPs5PlaytimeToLibrary(sql: Sql, userId: string): Promise<void>
   for (const [id, seconds] of secondsByEntry) {
     await sql.query(
       `update game_entries
-          set playtime_seconds = $1,
-              hours = round($1 / 3600.0, 1),
+          set playtime_seconds = $1::bigint,
+              hours = round($1::bigint / 3600.0, 1),
               playtime_source = 'ps5',
               updated_at = now()
         where id = $2 and user_id = $3`,
@@ -165,6 +177,7 @@ export type ActivityDashboard = {
     platform: "ps4" | "ps5";
     libraryGameId: number | null;
     catalogId: string | null;
+    linkedTitle: string | null;
     coverUrl: string | null;
     headerUrl: string | null;
   }>;
@@ -177,6 +190,7 @@ export type ActivityDashboard = {
     platform: "ps4" | "ps5";
     libraryGameId: number | null;
     catalogId: string | null;
+    linkedTitle: string | null;
     coverUrl: string | null;
     headerUrl: string | null;
   }>;
@@ -188,6 +202,7 @@ export type ActivityDashboard = {
     sessions: number;
     platform: "ps4" | "ps5";
     catalogId: string | null;
+    linkedTitle: string | null;
     coverUrl: string | null;
     headerUrl: string | null;
   }>;
@@ -201,17 +216,32 @@ function platformExpression(): string {
   end`;
 }
 
+function ps5TitleLinkJoin(alias: string): string {
+  return `left join ps5_title_links ptl
+         on ptl.user_id = $1
+        and ptl.platform = ${alias}.platform
+        and ptl.title_id = e.title_id`;
+}
+
 function libraryGameJoin(alias: string): string {
   return `left join lateral (
     select ge.id,
            ge.catalog_id,
+           ge.title,
            ge.cover_url,
            ge.header_url
       from game_entries ge
      where ge.user_id = $1
-       and regexp_replace(lower(ge.title), '[^a-z0-9]+', '', 'g') =
-           regexp_replace(lower(${alias}.name), '[^a-z0-9]+', '', 'g')
-     order by ge.updated_at desc
+       and (
+         (ptl.catalog_id is not null and ge.catalog_id = ptl.catalog_id)
+         or (
+           ptl.catalog_id is null
+           and regexp_replace(lower(ge.title), '[^a-z0-9]+', '', 'g') =
+               regexp_replace(lower(${alias}.name), '[^a-z0-9]+', '', 'g')
+         )
+       )
+     order by case when ptl.catalog_id is not null and ge.catalog_id = ptl.catalog_id then 0 else 1 end,
+              ge.updated_at desc
      limit 1
   ) lib on true`;
 }
@@ -229,6 +259,7 @@ type LinkableActivity = {
   titleName: string | null;
   platform: "ps4" | "ps5";
   catalogId: string | null;
+  linkedTitle: string | null;
   coverUrl: string | null;
   headerUrl: string | null;
   libraryGameId?: number | null;
@@ -269,6 +300,7 @@ function findLibraryTitle(
 
 function applyLibraryTitle(row: LinkableActivity, entry: LibraryTitle) {
   row.catalogId = entry.catalog_id;
+  row.linkedTitle = entry.title;
   row.coverUrl = entry.cover_url;
   row.headerUrl = entry.header_url;
   if ("libraryGameId" in row) row.libraryGameId = entry.id;
@@ -379,6 +411,7 @@ async function linkActivityRows(
       if (linked) applyLibraryTitle(row, linked);
       else {
         row.catalogId = match.id;
+        row.linkedTitle = match.title;
         row.coverUrl = match.coverUrl;
         row.headerUrl = match.headerUrl;
       }
@@ -397,6 +430,79 @@ async function linkActivityRows(
       }
     }
   }
+}
+
+export async function setPs5TitleLink(
+  sql: Sql,
+  userId: string,
+  input: LinkPs5TitleInput,
+) {
+  const titleId = normalizePlayStationTitleId(input.titleId);
+  const catalogId = input.catalogId.trim();
+  const title = input.title.trim();
+  const coverUrl = input.coverUrl ?? null;
+  const headerUrl = input.headerUrl ?? null;
+
+  const previous = await sql.query<{ catalog_id: string }>(
+    `select catalog_id
+       from ps5_title_links
+      where user_id = $1 and platform = $2 and title_id = $3
+      limit 1`,
+    [userId, input.platform, titleId],
+  );
+  const prevCatalogId = previous[0]?.catalog_id ?? null;
+
+  await sql.query(
+    `insert into ps5_title_links (
+       user_id, platform, title_id, catalog_id, title, cover_url, header_url, updated_at
+     ) values ($1, $2, $3, $4, $5, $6, $7, now())
+     on conflict (user_id, platform, title_id)
+     do update set catalog_id = excluded.catalog_id,
+                   title = excluded.title,
+                   cover_url = excluded.cover_url,
+                   header_url = excluded.header_url,
+                   updated_at = now()`,
+    [userId, input.platform, titleId, catalogId, title, coverUrl, headerUrl],
+  );
+
+  for (const oldId of new Set(
+    [prevCatalogId, input.previousCatalogId ?? null].filter(
+      (id): id is string => Boolean(id) && id !== catalogId,
+    ),
+  )) {
+    await sql.query(
+      `delete from catalog_trophy_identities
+        where catalog_id = $1 and platform = $2 and title_id = $3`,
+      [oldId, input.platform, titleId],
+    );
+  }
+
+  await rememberTitleIdentity(sql, catalogId, {
+    titleId,
+    titleName: input.titleName ?? title,
+    platform: input.platform,
+    catalogId,
+    linkedTitle: title,
+    coverUrl,
+    headerUrl,
+  });
+
+  if (input.titleName) {
+    const cacheKey = compactTitle(input.titleName);
+    if (cacheKey) catalogMatchCache.delete(cacheKey);
+  }
+
+  await syncPs5PlaytimeToLibrary(sql, userId);
+
+  return {
+    ok: true as const,
+    platform: input.platform,
+    titleId,
+    catalogId,
+    title,
+    coverUrl,
+    headerUrl,
+  };
 }
 
 export async function getActivityDashboard(
@@ -449,9 +555,10 @@ export async function getActivityDashboard(
             e.total_fg_time as seconds,
             t.platform,
             lib.id as "libraryGameId",
-            lib.catalog_id as "catalogId",
-            lib.cover_url as "coverUrl",
-            lib.header_url as "headerUrl"
+            coalesce(ptl.catalog_id, lib.catalog_id) as "catalogId",
+            coalesce(ptl.title, lib.title) as "linkedTitle",
+            coalesce(lib.cover_url, ptl.cover_url) as "coverUrl",
+            coalesce(lib.header_url, ptl.header_url) as "headerUrl"
        from ps5_activity_events e
        join lateral (
          select t.name, t.platform
@@ -464,6 +571,7 @@ export async function getActivityDashboard(
             when 'UP' then 3 when 'JP' then 4 when 'HP' then 5 else 6 end
           limit 1
        ) t on true
+       ${ps5TitleLinkJoin("t")}
        ${libraryGameJoin("t")}
       where e.user_id = $1
       order by e.created_date desc, e.id desc
@@ -479,9 +587,10 @@ export async function getActivityDashboard(
             max(e.created_date) as "lastPlayed",
             max(t.platform) as platform,
             max(lib.id) as "libraryGameId",
-            max(lib.catalog_id) as "catalogId",
-            max(lib.cover_url) as "coverUrl",
-            max(lib.header_url) as "headerUrl"
+            coalesce(max(ptl.catalog_id), max(lib.catalog_id)) as "catalogId",
+            coalesce(max(ptl.title), max(lib.title)) as "linkedTitle",
+            coalesce(max(lib.cover_url), max(ptl.cover_url)) as "coverUrl",
+            coalesce(max(lib.header_url), max(ptl.header_url)) as "headerUrl"
        from ps5_activity_events e
        join lateral (
          select t.name, t.platform
@@ -494,6 +603,7 @@ export async function getActivityDashboard(
             when 'UP' then 3 when 'JP' then 4 when 'HP' then 5 else 6 end
           limit 1
        ) t on true
+       ${ps5TitleLinkJoin("t")}
        ${libraryGameJoin("t")}
       where e.user_id = $1
       group by e.title_id
@@ -510,9 +620,10 @@ export async function getActivityDashboard(
             sum(e.total_fg_time)::bigint as seconds,
             count(*)::bigint as sessions,
             max(t.platform) as platform,
-            max(lib.catalog_id) as "catalogId",
-            max(lib.cover_url) as "coverUrl",
-            max(lib.header_url) as "headerUrl"
+            coalesce(max(ptl.catalog_id), max(lib.catalog_id)) as "catalogId",
+            coalesce(max(ptl.title), max(lib.title)) as "linkedTitle",
+            coalesce(max(lib.cover_url), max(ptl.cover_url)) as "coverUrl",
+            coalesce(max(lib.header_url), max(ptl.header_url)) as "headerUrl"
        from ps5_activity_events e
        join lateral (
          select t.name, t.platform
@@ -525,6 +636,7 @@ export async function getActivityDashboard(
             when 'UP' then 3 when 'JP' then 4 when 'HP' then 5 else 6 end
           limit 1
        ) t on true
+       ${ps5TitleLinkJoin("t")}
        ${libraryGameJoin("t")}
       where e.user_id = $1
         ${monthFilter}

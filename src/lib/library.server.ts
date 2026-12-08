@@ -2,6 +2,7 @@ import type { Sql } from "./db.ts";
 import type {
   AddCustomGameInput,
   AddToLibraryInput,
+  RelinkEntryInput,
   UpdateEntryInput,
 } from "./library-schema.ts";
 import type { BackupEntry } from "./library-backup.ts";
@@ -12,7 +13,12 @@ import {
   type Status,
 } from "./types.ts";
 
-export type { AddCustomGameInput, AddToLibraryInput, UpdateEntryInput };
+export type {
+  AddCustomGameInput,
+  AddToLibraryInput,
+  RelinkEntryInput,
+  UpdateEntryInput,
+};
 
 type EntryRow = {
   id: number;
@@ -389,6 +395,74 @@ export async function updateEntryRow(
     throw Object.assign(new Error("Game not found"), { status: 404 });
   }
   return mapEntry(rows[0]);
+}
+
+export async function relinkEntryRow(
+  sql: Sql,
+  userId: string,
+  data: RelinkEntryInput,
+): Promise<{ entry: GameEntry; previousCatalogId: string }> {
+  const currentRows = await sql.query<EntryRow>(
+    `select ${ENTRY_SELECT} from game_entries
+     where id = $1 and user_id = $2`,
+    [data.id, userId],
+  );
+  if (!currentRows[0]) {
+    throw Object.assign(new Error("Game not found"), { status: 404 });
+  }
+  const previousCatalogId = currentRows[0].catalog_id;
+  if (previousCatalogId !== data.catalogId) {
+    const conflict = await sql.query<{ id: number }>(
+      `select id from game_entries
+       where user_id = $1 and catalog_id = $2 and id <> $3
+       limit 1`,
+      [userId, data.catalogId, data.id],
+    );
+    if (conflict[0]) {
+      throw Object.assign(new Error("That game is already in your library"), {
+        status: 409,
+      });
+    }
+  }
+  const s = data.snapshot;
+  const rows = await sql.query<EntryRow>(
+    `update game_entries
+        set catalog_id = $1,
+            title = $2,
+            cover_url = $3,
+            header_url = $4,
+            summary = $5,
+            release_date = $6,
+            platforms = $7::jsonb,
+            genres = $8::jsonb,
+            metacritic = $9,
+            developers = $10::jsonb,
+            publishers = $11::jsonb,
+            screenshots = $12::jsonb,
+            updated_at = now()
+      where id = $13 and user_id = $14
+      returning ${ENTRY_SELECT}`,
+    [
+      data.catalogId,
+      s.title,
+      s.coverUrl,
+      s.headerUrl,
+      s.summary,
+      s.releaseDate,
+      jsonbBind(s.platforms),
+      jsonbBind(s.genres),
+      s.metacritic,
+      jsonbBind(s.developers),
+      jsonbBind(s.publishers),
+      jsonbBind(s.screenshots),
+      data.id,
+      userId,
+    ],
+  );
+  if (!rows[0]) {
+    throw Object.assign(new Error("Game not found"), { status: 404 });
+  }
+  return { entry: mapEntry(rows[0]), previousCatalogId };
 }
 
 export async function removeEntryRow(

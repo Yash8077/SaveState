@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link2 } from "lucide-react";
+import { toast } from "sonner";
 import { RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useLibrary } from "@/hooks/use-library";
-import { getActivity, type WebActivity, type WebActivityGame } from "@/lib/web-activity";
+import {
+  getActivity,
+  linkActivityGame,
+  type WebActivity,
+  type WebActivityGame,
+} from "@/lib/web-activity";
+import type { CatalogGame } from "@/lib/types";
+import { GameLinkPicker } from "@/components/game-link-picker";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/stats")({ component: StatsPage });
@@ -55,21 +64,56 @@ function openGame(game: { catalogId: string | null; titleName: string | null }) 
     : `/discover?q=${encodeURIComponent(game.titleName ?? "")}`;
 }
 
-function ArtCard({ game, rank }: { game: WebActivityGame; rank: number }) {
+type LinkTarget = {
+  platform: "ps4" | "ps5";
+  titleId: string;
+  titleName: string;
+  catalogId: string | null;
+  linkedTitle: string | null;
+};
+
+function ArtCard({
+  game,
+  rank,
+  onEditLink,
+}: {
+  game: WebActivityGame;
+  rank: number;
+  onEditLink: (target: LinkTarget) => void;
+}) {
   return (
-    <button
-      type="button"
-      onClick={() => openGame(game)}
-      className="group relative aspect-[4/5] min-w-36 overflow-hidden rounded-2xl bg-subtle text-left shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:min-w-40"
-    >
-      {game.coverUrl ? <img src={game.coverUrl} alt="" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="absolute inset-0 bg-gradient-to-br from-accent/30 to-subtle" />}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-      <div className="absolute left-3 top-3 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur">#{rank}</div>
-      <div className="absolute inset-x-0 bottom-0 p-3">
-        <p className="line-clamp-2 text-sm font-semibold text-white">{game.titleName}</p>
-        <div className="mt-2 flex items-center justify-between text-xs text-white/80"><span className="font-semibold">{duration(game.seconds)}</span><span>{game.sessions} sessions</span></div>
-      </div>
-    </button>
+    <div className="group relative aspect-[4/5] min-w-36 overflow-hidden rounded-2xl bg-subtle shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:min-w-40">
+      <button
+        type="button"
+        onClick={() => openGame(game)}
+        className="relative block size-full text-left"
+      >
+        {game.coverUrl ? <img src={game.coverUrl} alt="" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="absolute inset-0 bg-gradient-to-br from-accent/30 to-subtle" />}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+        <div className="absolute left-3 top-3 rounded-full bg-black/55 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur">#{rank}</div>
+        <div className="absolute inset-x-0 bottom-0 p-3">
+          <p className="line-clamp-2 text-sm font-semibold text-white">{game.titleName}</p>
+          <div className="mt-2 flex items-center justify-between text-xs text-white/80"><span className="font-semibold">{duration(game.seconds)}</span><span>{game.sessions} sessions</span></div>
+        </div>
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          onEditLink({
+            platform: game.platform,
+            titleId: game.titleId,
+            titleName: game.titleName,
+            catalogId: game.catalogId,
+            linkedTitle: game.linkedTitle,
+          })
+        }
+        aria-label={`Change linked game for ${game.titleName}`}
+        title={game.catalogId ? "Change linked game" : "Link to catalog game"}
+        className="absolute right-2.5 top-2.5 z-10 grid size-8 place-items-center rounded-full bg-black/60 text-white/85 backdrop-blur transition hover:bg-accent hover:text-accent-fg"
+      >
+        <Link2 className="size-3.5" />
+      </button>
+    </div>
   );
 }
 
@@ -130,7 +174,17 @@ function Calendar({
   );
 }
 
-function DayGames({ rows, selectedDate, loading }: { rows: WebActivity['daily']; selectedDate: string; loading: boolean }) {
+function DayGames({
+  rows,
+  selectedDate,
+  loading,
+  onEditLink,
+}: {
+  rows: WebActivity['daily'];
+  selectedDate: string;
+  loading: boolean;
+  onEditLink: (target: LinkTarget) => void;
+}) {
   const selectedRows = rows.filter((row) => row.date === selectedDate).sort((a, b) => b.seconds - a.seconds);
   const total = selectedRows.reduce((sum, row) => sum + row.seconds, 0);
   return (
@@ -149,11 +203,30 @@ function DayGames({ rows, selectedDate, loading }: { rows: WebActivity['daily'];
       ) : (
       <div className="min-h-0 space-y-2 overflow-y-auto pr-1 lg:max-h-[320px]">
         {selectedRows.length ? selectedRows.map((row) => (
-          <button key={`${row.date}-${row.titleId}`} type="button" onClick={() => openGame(row)} className="group flex w-full items-center gap-3 rounded-2xl bg-subtle p-2.5 text-left transition hover:bg-border">
-            {row.coverUrl ? <img src={row.coverUrl} alt="" referrerPolicy="no-referrer" className="size-12 shrink-0 rounded-xl object-cover" /> : <div className="size-12 shrink-0 rounded-xl bg-accent/10" />}
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.titleName}</p><p className="mt-1 text-[11px] text-muted">{row.sessions} session{row.sessions === 1 ? '' : 's'}</p></div>
-            <div className="shrink-0 text-right"><p className="text-sm font-semibold">{duration(row.seconds)}</p><p className="mt-1 text-[10px] font-medium text-accent">Open →</p></div>
-          </button>
+          <div key={`${row.date}-${row.titleId}`} className="group flex w-full items-center gap-2 rounded-2xl bg-subtle p-2.5 transition hover:bg-border">
+            <button type="button" onClick={() => openGame(row)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+              {row.coverUrl ? <img src={row.coverUrl} alt="" referrerPolicy="no-referrer" className="size-12 shrink-0 rounded-xl object-cover" /> : <div className="size-12 shrink-0 rounded-xl bg-accent/10" />}
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{row.titleName}</p><p className="mt-1 text-[11px] text-muted">{row.sessions} session{row.sessions === 1 ? '' : 's'}</p></div>
+              <div className="shrink-0 text-right"><p className="text-sm font-semibold">{duration(row.seconds)}</p><p className="mt-1 text-[10px] font-medium text-accent">Open →</p></div>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onEditLink({
+                  platform: row.platform,
+                  titleId: row.titleId,
+                  titleName: row.titleName,
+                  catalogId: row.catalogId,
+                  linkedTitle: row.linkedTitle,
+                })
+              }
+              aria-label={`Change linked game for ${row.titleName}`}
+              title={row.catalogId ? "Change linked game" : "Link to catalog game"}
+              className="grid size-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-elevated hover:text-fg"
+            >
+              <Link2 className="size-4" />
+            </button>
+          </div>
         )) : <div className="rounded-2xl bg-subtle p-6 text-center"><p className="text-sm font-medium">Nothing tracked</p><p className="mt-1 text-xs text-muted">Pick a day with activity to see the games you played.</p></div>}
       </div>
       )}
@@ -161,10 +234,11 @@ function DayGames({ rows, selectedDate, loading }: { rows: WebActivity['daily'];
   );
 }
 
-function Timeline({ monthCursor, setMonthCursor, month, byDay, selectedDate, setSelectedDate, daily, loading }: {
+function Timeline({ monthCursor, setMonthCursor, month, byDay, selectedDate, setSelectedDate, daily, loading, onEditLink }: {
   monthCursor: Date; setMonthCursor: (date: Date) => void; month: string;
   byDay: Map<string, { seconds: number; sessions: number; top: WebActivityGame | null }>;
   selectedDate: string; setSelectedDate: (date: string) => void; daily: WebActivity['daily']; loading: boolean;
+  onEditLink: (target: LinkTarget) => void;
 }) {
   return (
     <section className="rounded-[2rem] bg-elevated p-4 sm:p-6">
@@ -180,7 +254,7 @@ function Timeline({ monthCursor, setMonthCursor, month, byDay, selectedDate, set
       </div>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.05fr)_minmax(280px,0.95fr)] lg:items-stretch">
         <div className="rounded-3xl bg-subtle/70 p-3 sm:p-4"><Calendar monthCursor={monthCursor} month={month} byDay={byDay} selectedDate={selectedDate} onSelect={setSelectedDate} /></div>
-        <div className="rounded-3xl bg-subtle/45 p-4 sm:p-5"><DayGames rows={daily} selectedDate={selectedDate} loading={loading} /></div>
+        <div className="rounded-3xl bg-subtle/45 p-4 sm:p-5"><DayGames rows={daily} selectedDate={selectedDate} loading={loading} onEditLink={onEditLink} /></div>
       </div>
     </section>
   );
@@ -189,11 +263,43 @@ function Timeline({ monthCursor, setMonthCursor, month, byDay, selectedDate, set
 function StatsPage() {
   const { user, isPending } = useCurrentUserState();
   const library = useLibrary();
+  const qc = useQueryClient();
   const [monthCursor, setMonthCursor] = useState(() => new Date());
   const [selectedDate, setSelectedDate] = useState<string>(() => dateKey(new Date()));
+  const [linkTarget, setLinkTarget] = useState<LinkTarget | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
   const month = monthKey(monthCursor);
   const summaryActivity = useQuery({ queryKey: ["play-history-summary"], queryFn: ({ signal }) => getActivity(signal), enabled: Boolean(user), staleTime: 2 * 60_000 });
   const monthActivity = useQuery({ queryKey: ["play-history-month", month], queryFn: ({ signal }) => getActivity(signal, month), enabled: Boolean(user), staleTime: 2 * 60_000 });
+
+  const linkMutation = useMutation({
+    mutationFn: async (picked: CatalogGame) => {
+      if (!linkTarget) throw new Error("No entry selected");
+      return linkActivityGame({
+        platform: linkTarget.platform,
+        titleId: linkTarget.titleId,
+        titleName: linkTarget.titleName,
+        previousCatalogId: linkTarget.catalogId,
+        catalogId: picked.id,
+        title: picked.title,
+        coverUrl: picked.coverUrl,
+        headerUrl: picked.headerUrl,
+      });
+    },
+    onSuccess: (result) => {
+      setLinkError(null);
+      setLinkTarget(null);
+      void qc.invalidateQueries({ queryKey: ["play-history-summary"] });
+      void qc.invalidateQueries({ queryKey: ["play-history-month"] });
+      void qc.invalidateQueries({ queryKey: ["library"] });
+      void qc.invalidateQueries({ queryKey: ["trophy-progress"] });
+      void qc.invalidateQueries({ queryKey: ["game-trophy-progress"] });
+      toast.success(`Linked to ${result.title}`);
+    },
+    onError: (err) => {
+      setLinkError(err instanceof Error ? err.message : "Could not link game");
+    },
+  });
 
   useEffect(() => {
     if (!selectedDate.startsWith(month)) setSelectedDate(month === monthKey(new Date()) ? dateKey(new Date()) : `${month}-01`);
@@ -218,7 +324,7 @@ function StatsPage() {
       existing.top = game ? { ...game, seconds: row.seconds } : {
         titleId: row.titleId, titleName: row.titleName, seconds: row.seconds, sessions: row.sessions,
         lastPlayed: row.date, platform: row.platform, libraryGameId: null, catalogId: row.catalogId,
-        coverUrl: row.coverUrl, headerUrl: row.headerUrl,
+        linkedTitle: row.linkedTitle, coverUrl: row.coverUrl, headerUrl: row.headerUrl,
       };
     }
     byDay.set(row.date, existing);
@@ -238,13 +344,28 @@ function StatsPage() {
       <section className="relative overflow-hidden rounded-[2rem] bg-elevated p-5 sm:p-7">
         {games[0]?.headerUrl ? <img src={games[0].headerUrl} alt="" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover opacity-20 blur-[1px]" /> : null}
         <div className="absolute inset-0 bg-gradient-to-r from-elevated via-elevated/90 to-elevated/55" />
-        <div className="relative grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-faint">All-time</p><p className="mt-2 text-5xl font-semibold tracking-[-0.04em] text-accent sm:text-6xl">{duration(totals.seconds)}</p><p className="mt-2 text-sm text-muted">{totals.games} games · {totals.sessions} sessions · {totals.days} active days</p></div>{games[0] ? <button type="button" onClick={() => openGame(games[0])} className="group flex items-center gap-3 rounded-2xl bg-black/20 p-2 text-left backdrop-blur-sm">{games[0].coverUrl ? <img src={games[0].coverUrl} alt="" className="h-20 w-14 rounded-xl object-cover shadow-lg" /> : null}<div className="pr-3"><p className="text-[10px] uppercase tracking-[0.16em] text-white/60">Most played</p><p className="mt-1 max-w-44 text-sm font-semibold text-white">{games[0].titleName}</p><p className="mt-1 text-xs text-white/65">{duration(games[0].seconds)}</p></div></button> : null}</div>
+        <div className="relative grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end"><div><p className="text-xs font-medium uppercase tracking-[0.18em] text-faint">All-time</p><p className="mt-2 text-5xl font-semibold tracking-[-0.04em] text-accent sm:text-6xl">{duration(totals.seconds)}</p><p className="mt-2 text-sm text-muted">{totals.games} games · {totals.sessions} sessions · {totals.days} active days</p></div>{games[0] ? <div className="flex items-center gap-2 rounded-2xl bg-black/20 p-2 backdrop-blur-sm"><button type="button" onClick={() => openGame(games[0])} className="group flex items-center gap-3 text-left">{games[0].coverUrl ? <img src={games[0].coverUrl} alt="" className="h-20 w-14 rounded-xl object-cover shadow-lg" /> : null}<div className="pr-2"><p className="text-[10px] uppercase tracking-[0.16em] text-white/60">Most played</p><p className="mt-1 max-w-44 text-sm font-semibold text-white">{games[0].titleName}</p><p className="mt-1 text-xs text-white/65">{duration(games[0].seconds)}</p></div></button><button type="button" onClick={() => { setLinkError(null); setLinkTarget({ platform: games[0].platform, titleId: games[0].titleId, titleName: games[0].titleName, catalogId: games[0].catalogId, linkedTitle: games[0].linkedTitle }); }} aria-label={`Change linked game for ${games[0].titleName}`} title={games[0].catalogId ? "Change linked game" : "Link to catalog game"} className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-accent hover:text-accent-fg"><Link2 className="size-4" /></button></div> : null}</div>
       </section>
-      <section><div className="mb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-faint">Your rotation</p><h2 className="mt-1 text-lg font-medium">Most played</h2></div>{games.length ? <div className="rail-scroll gap-3">{games.slice(0, 8).map((game, index) => <ArtCard key={game.titleId} game={game} rank={index + 1} />)}</div> : <div className="rounded-2xl bg-subtle p-8 text-center text-sm text-muted">Run the SaveState PS5 activity logger after a session to build this timeline.</div>}</section>
-      <Timeline monthCursor={monthCursor} setMonthCursor={setMonthCursor} month={month} byDay={byDay} selectedDate={selectedDate} setSelectedDate={setSelectedDate} daily={daily} loading={monthActivity.isFetching} />
+      <section><div className="mb-3"><p className="text-xs font-medium uppercase tracking-[0.18em] text-faint">Your rotation</p><h2 className="mt-1 text-lg font-medium">Most played</h2></div>{games.length ? <div className="rail-scroll gap-3">{games.slice(0, 8).map((game, index) => <ArtCard key={game.titleId} game={game} rank={index + 1} onEditLink={(target) => { setLinkError(null); setLinkTarget(target); }} />)}</div> : <div className="rounded-2xl bg-subtle p-8 text-center text-sm text-muted">Run the SaveState PS5 activity logger after a session to build this timeline.</div>}</section>
+      <Timeline monthCursor={monthCursor} setMonthCursor={setMonthCursor} month={month} byDay={byDay} selectedDate={selectedDate} setSelectedDate={setSelectedDate} daily={daily} loading={monthActivity.isFetching} onEditLink={(target) => { setLinkError(null); setLinkTarget(target); }} />
       <section className="grid gap-4 sm:grid-cols-4"><Metric label="Games" value={String(libraryEntries.length)} /><Metric label="Beaten" value={String(beaten)} /><Metric label="Avg. score" value={averageScore} /><Metric label="Tracked playtime" value={duration(totals.seconds)} /></section>
       {summaryActivity.error ? <p className="text-center text-xs text-muted">Activity summary is temporarily unavailable.</p> : null}
       {monthActivity.error ? <p className="text-center text-xs text-muted">This month's calendar data is temporarily unavailable.</p> : null}
+      {linkTarget ? (
+        <GameLinkPicker
+          key={`${linkTarget.platform}-${linkTarget.titleId}`}
+          entryTitle={linkTarget.titleName}
+          subtitle={`${linkTarget.platform.toUpperCase()} · ${linkTarget.titleId}`}
+          currentCatalogId={linkTarget.catalogId}
+          currentLinkedTitle={linkTarget.linkedTitle}
+          saving={linkMutation.isPending}
+          error={linkError}
+          onSelect={(picked) => linkMutation.mutateAsync(picked).then(() => undefined)}
+          onClose={() => {
+            if (!linkMutation.isPending) setLinkTarget(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

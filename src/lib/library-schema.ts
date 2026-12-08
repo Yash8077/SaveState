@@ -45,6 +45,12 @@ export const updateEntryInput = z.object({
   finishedAt: z.string().nullable().optional(),
 });
 
+export const relinkEntryInput = z.object({
+  id: z.number().int(),
+  catalogId: z.string().trim().min(1).max(300),
+  snapshot: snapshotSchema,
+});
+
 export const listLibraryInput = z.object({
   cursor: z.string().nullable().optional(),
   limit: z.number().int().min(1).max(100).optional(),
@@ -53,3 +59,4 @@ export const listLibraryInput = z.object({
 export type AddToLibraryInput = z.infer<typeof addToLibraryInput>;
 export type AddCustomGameInput = z.infer<typeof addCustomGameInput>;
 export type UpdateEntryInput = z.infer<typeof updateEntryInput>;
+export type RelinkEntryInput = z.infer<typeof relinkEntryInput>;

@@ -9,6 +9,7 @@ import {
   addCustomGame,
   addToLibrary,
   listLibrary,
+  relinkEntry,
   removeEntry,
   updateEntry,
 } from "@/lib/api";
@@ -91,6 +92,23 @@ export function useLibraryMutations() {
     onError: (err) => toast.error(err.message || "Could not save"),
   });
 
+  const relink = useMutation({
+    mutationFn: (input: {
+      id: number;
+      catalogId: string;
+      snapshot: LibrarySnapshot;
+    }) => relinkEntry({ data: input }),
+    onSuccess: () => {
+      void invalidate();
+      void qc.invalidateQueries({ queryKey: ["play-history-summary"] });
+      void qc.invalidateQueries({ queryKey: ["play-history-month"] });
+      void qc.invalidateQueries({ queryKey: ["trophy-progress"] });
+      void qc.invalidateQueries({ queryKey: ["game-trophy-progress"] });
+      toast.success("Linked game updated");
+    },
+    onError: (err) => toast.error(err.message || "Could not update linked game"),
+  });
+
   const remove = useMutation({
     mutationFn: (id: number) => removeEntry({ data: { id } }),
     onSuccess: () => {
@@ -100,5 +118,5 @@ export function useLibraryMutations() {
     onError: (err) => toast.error(err.message || "Could not remove"),
   });
 
-  return { add, custom, update, remove };
+  return { add, custom, update, relink, remove };
 }

@@ -8,6 +8,7 @@ import {
   addCustomGameRow,
   addToLibraryRow,
   listLibraryPage,
+  relinkEntryRow,
   removeEntryRow,
   resolveFinishedAt,
   updateEntryRow,
@@ -214,6 +215,47 @@ describe("library CRUD against PGLite", () => {
     assert.equal(hoursOnly.status, "beaten");
     assert.equal(hoursOnly.finishedAt, "2024-06-02");
     assert.equal(hoursOnly.hours, 40);
+  });
+
+  it("relinks an entry to a new catalog game while keeping log fields", async () => {
+    const created = await addCustomGameRow(sql, "user-relink", {
+      title: "TEKKEN™8",
+      status: "playing",
+      notes: "Ranked grind",
+    });
+    await updateEntryRow(sql, "user-relink", {
+      id: created.id,
+      score: 9,
+      hours: 12.5,
+      favorite: true,
+    });
+    const relinked = await relinkEntryRow(sql, "user-relink", {
+      id: created.id,
+      catalogId: "igdb_25000",
+      snapshot: { ...snapshot, title: "Tekken 8" },
+    });
+    assert.equal(relinked.previousCatalogId, created.catalogId);
+    assert.equal(relinked.entry.catalogId, "igdb_25000");
+    assert.equal(relinked.entry.title, "Tekken 8");
+    assert.equal(relinked.entry.score, 9);
+    assert.equal(relinked.entry.hours, 12.5);
+    assert.equal(relinked.entry.favorite, true);
+    assert.equal(relinked.entry.notes, "Ranked grind");
+
+    await addToLibraryRow(sql, "user-relink", {
+      catalogId: "igdb_99999",
+      status: "backlog",
+      snapshot: { ...snapshot, title: "Other Game" },
+    });
+    await assert.rejects(
+      () =>
+        relinkEntryRow(sql, "user-relink", {
+          id: created.id,
+          catalogId: "igdb_99999",
+          snapshot: { ...snapshot, title: "Other Game" },
+        }),
+      (err: Error & { status?: number }) => err.status === 409,
+    );
   });
 
   it("does not overwrite an existing beaten date on library upsert", async () => {

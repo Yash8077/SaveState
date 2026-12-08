@@ -27,6 +27,7 @@ import { Route as GameCatalogIdRouteImport } from './routes/game.$catalogId'
 import { Route as TrophiesCatalogIdRouteImport } from './routes/trophies.$catalogId'
 import { Route as ApiActivityDeviceRouteImport } from './routes/api/activity/device'
 import { Route as ApiActivityIngestRouteImport } from './routes/api/activity/ingest'
+import { Route as ApiActivityLinkRouteImport } from './routes/api/activity/link'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCatalogArtRouteImport } from './routes/api/catalog.art'
 import { Route as ApiCatalogBecauseRouteImport } from './routes/api/catalog.because'
@@ -135,6 +136,11 @@ const ApiActivityDeviceRoute = ApiActivityDeviceRouteImport.update({
 const ApiActivityIngestRoute = ApiActivityIngestRouteImport.update({
   id: '/ingest',
   path: '/ingest',
+  getParentRoute: () => ApiActivityRoute,
+} as any)
+const ApiActivityLinkRoute = ApiActivityLinkRouteImport.update({
+  id: '/link',
+  path: '/link',
   getParentRoute: () => ApiActivityRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -253,6 +259,7 @@ export interface FileRoutesByFullPath {
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
   '/api/activity/ingest': typeof ApiActivityIngestRoute
+  '/api/activity/link': typeof ApiActivityLinkRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalog/art': typeof ApiCatalogArtRoute
   '/api/catalog/because': typeof ApiCatalogBecauseRoute
@@ -292,6 +299,7 @@ export interface FileRoutesByTo {
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
   '/api/activity/ingest': typeof ApiActivityIngestRoute
+  '/api/activity/link': typeof ApiActivityLinkRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalog/art': typeof ApiCatalogArtRoute
   '/api/catalog/because': typeof ApiCatalogBecauseRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
   '/api/activity/ingest': typeof ApiActivityIngestRoute
+  '/api/activity/link': typeof ApiActivityLinkRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/catalog/art': typeof ApiCatalogArtRoute
   '/api/catalog/because': typeof ApiCatalogBecauseRoute
@@ -373,6 +382,7 @@ export interface FileRouteTypes {
     | '/trophies/$catalogId'
     | '/api/activity/device'
     | '/api/activity/ingest'
+    | '/api/activity/link'
     | '/api/auth/$'
     | '/api/catalog/art'
     | '/api/catalog/because'
@@ -412,6 +422,7 @@ export interface FileRouteTypes {
     | '/trophies/$catalogId'
     | '/api/activity/device'
     | '/api/activity/ingest'
+    | '/api/activity/link'
     | '/api/auth/$'
     | '/api/catalog/art'
     | '/api/catalog/because'
@@ -451,6 +462,7 @@ export interface FileRouteTypes {
     | '/trophies/$catalogId'
     | '/api/activity/device'
     | '/api/activity/ingest'
+    | '/api/activity/link'
     | '/api/auth/$'
     | '/api/catalog/art'
     | '/api/catalog/because'
@@ -634,6 +646,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiActivityIngestRouteImport
       parentRoute: typeof ApiActivityRoute
     }
+    '/api/activity/link': {
+      id: '/api/activity/link'
+      path: '/link'
+      fullPath: '/api/activity/link'
+      preLoaderRoute: typeof ApiActivityLinkRouteImport
+      parentRoute: typeof ApiActivityRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -785,11 +804,13 @@ const TrophiesRouteWithChildren = TrophiesRoute._addFileChildren(
 interface ApiActivityRouteChildren {
   ApiActivityDeviceRoute: typeof ApiActivityDeviceRoute
   ApiActivityIngestRoute: typeof ApiActivityIngestRoute
+  ApiActivityLinkRoute: typeof ApiActivityLinkRoute
 }
 
 const ApiActivityRouteChildren: ApiActivityRouteChildren = {
   ApiActivityDeviceRoute: ApiActivityDeviceRoute,
   ApiActivityIngestRoute: ApiActivityIngestRoute,
+  ApiActivityLinkRoute: ApiActivityLinkRoute,
 }
 
 const ApiActivityRouteWithChildren = ApiActivityRoute._addFileChildren(
@@ -868,12 +889,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
