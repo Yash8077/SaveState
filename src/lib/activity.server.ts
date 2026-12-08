@@ -1,6 +1,13 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { Sql } from "./db";
 import type { ActivityEventInput } from "./activity-schema";
+import { searchIgdb } from "./igdb.server";
+import {
+  compactTitle,
+  normalizeTitle,
+  pickTitleMatch,
+  TITLE_MATCH_MIN_SIMILARITY,
+} from "./normalize-title";
 
 const TOKEN_PREFIX = "ssps5_";
 
@@ -54,47 +61,52 @@ export async function authenticatePs5Device(
 }
 
 async function syncPs5PlaytimeToLibrary(sql: Sql, userId: string): Promise<void> {
-  await sql.query(
-    `with totals as (
-       select ge.id,
-              sum(e.total_fg_time)::bigint as seconds
-         from game_entries ge
-         join ps5_activity_events e
-           on e.user_id = ge.user_id
-         join lateral (
-           select t.name
-             from playstation_titles t
-            where t.platform = case
-              when e.title_id like 'PPSA%' then 'ps5'
-              when e.title_id like 'CUSA%' then 'ps4'
-              else ''
-            end
-              and t.title_id = e.title_id
-              and t.is_game = true
-            order by case t.region
-              when 'IN' then 0
-              when 'AS' then 1
-              when 'EP' then 2
-              when 'UP' then 3
-              when 'JP' then 4
-              when 'HP' then 5
-              else 6
-            end
-            limit 1
-         ) t on regexp_replace(lower(ge.title), '[^a-z0-9]+', '', 'g') =
-                regexp_replace(lower(t.name), '[^a-z0-9]+', '', 'g')
-        where ge.user_id = $1
-        group by ge.id
-     )
-     update game_entries ge
-        set playtime_seconds = totals.seconds,
-            hours = round(totals.seconds / 3600.0, 1),
-            playtime_source = 'ps5',
-            updated_at = now()
-       from totals
-      where ge.id = totals.id`,
+  const totals = await sql.query<{ name: string; seconds: number | string }>(
+    `select t.name as name,
+            sum(e.total_fg_time)::bigint as seconds
+       from ps5_activity_events e
+       join lateral (
+         select t.name
+           from playstation_titles t
+          where t.platform = ${platformExpression()}
+            and t.title_id = e.title_id
+            and t.is_game = true
+          order by case t.region
+            when 'IN' then 0
+            when 'AS' then 1
+            when 'EP' then 2
+            when 'UP' then 3
+            when 'JP' then 4
+            when 'HP' then 5
+            else 6
+          end
+          limit 1
+       ) t on true
+      where e.user_id = $1
+      group by t.name`,
     [userId],
   );
+  const entries = await loadLibraryTitles(sql, userId);
+  const secondsByEntry = new Map<number, number>();
+  for (const row of totals) {
+    const entry = findLibraryTitle(entries, row.name);
+    if (!entry) continue;
+    secondsByEntry.set(
+      entry.id,
+      (secondsByEntry.get(entry.id) ?? 0) + Number(row.seconds),
+    );
+  }
+  for (const [id, seconds] of secondsByEntry) {
+    await sql.query(
+      `update game_entries
+          set playtime_seconds = $1,
+              hours = round($1 / 3600.0, 1),
+              playtime_source = 'ps5',
+              updated_at = now()
+        where id = $2 and user_id = $3`,
+      [seconds, id, userId],
+    );
+  }
 }
 
 export async function ingestPs5Activity(
@@ -202,6 +214,189 @@ function libraryGameJoin(alias: string): string {
      order by ge.updated_at desc
      limit 1
   ) lib on true`;
+}
+
+type LibraryTitle = {
+  id: number;
+  catalog_id: string;
+  title: string;
+  cover_url: string | null;
+  header_url: string | null;
+};
+
+type LinkableActivity = {
+  titleId: string;
+  titleName: string | null;
+  platform: "ps4" | "ps5";
+  catalogId: string | null;
+  coverUrl: string | null;
+  headerUrl: string | null;
+  libraryGameId?: number | null;
+};
+
+const catalogMatchCache = new Map<
+  string,
+  {
+    at: number;
+    match: {
+      id: string;
+      title: string;
+      coverUrl: string | null;
+      headerUrl: string | null;
+    } | null;
+  }
+>();
+const CATALOG_MATCH_TTL_MS = 6 * 60 * 60 * 1000;
+
+async function loadLibraryTitles(sql: Sql, userId: string): Promise<LibraryTitle[]> {
+  return sql.query<LibraryTitle>(
+    `select id, catalog_id, title, cover_url, header_url
+       from game_entries
+      where user_id = $1
+      order by updated_at desc, id desc`,
+    [userId],
+  );
+}
+
+function findLibraryTitle(
+  entries: LibraryTitle[],
+  ps5Name: string,
+): LibraryTitle | undefined {
+  const key = compactTitle(ps5Name);
+  if (!key) return undefined;
+  return entries.find((entry) => compactTitle(entry.title) === key);
+}
+
+function applyLibraryTitle(row: LinkableActivity, entry: LibraryTitle) {
+  row.catalogId = entry.catalog_id;
+  row.coverUrl = entry.cover_url;
+  row.headerUrl = entry.header_url;
+  if ("libraryGameId" in row) row.libraryGameId = entry.id;
+}
+
+async function searchCatalogTitle(title: string) {
+  const key = compactTitle(title);
+  const cached = key ? catalogMatchCache.get(key) : undefined;
+  if (cached && Date.now() - cached.at < CATALOG_MATCH_TTL_MS) return cached.match;
+  let match: {
+    id: string;
+    title: string;
+    coverUrl: string | null;
+    headerUrl: string | null;
+  } | null = null;
+  try {
+    const needle = normalizeTitle(title);
+    const hits = needle ? await searchIgdb(needle) : [];
+    const picked = pickTitleMatch(title, hits);
+    if (!picked) {
+      console.info(
+        `PS5 title left unlinked: ${JSON.stringify(title)} (no catalog name scored >= ${TITLE_MATCH_MIN_SIMILARITY})`,
+      );
+    } else {
+      match = {
+        id: picked.hit.id,
+        title: picked.hit.title,
+        coverUrl: picked.hit.coverUrl,
+        headerUrl: picked.hit.headerUrl,
+      };
+    }
+  } catch {
+    console.info(
+      `PS5 title left unlinked: ${JSON.stringify(title)} (catalog search failed)`,
+    );
+  }
+  if (key) catalogMatchCache.set(key, { at: Date.now(), match });
+  return match;
+}
+
+async function rememberTitleIdentity(
+  sql: Sql,
+  catalogId: string,
+  row: LinkableActivity,
+) {
+  await sql.query(
+    `insert into catalog_trophy_identities (
+       catalog_id, platform, title_id, resolver_version, updated_at
+     ) values ($1, $2, $3, 2, now())
+     on conflict (catalog_id, platform, title_id)
+     do update set resolver_version = excluded.resolver_version,
+                   updated_at = now()`,
+    [catalogId, row.platform, row.titleId],
+  );
+}
+
+async function linkActivityRows(
+  sql: Sql,
+  userId: string,
+  rows: LinkableActivity[],
+) {
+  const entries = await loadLibraryTitles(sql, userId);
+  const pending = new Map<string, LinkableActivity[]>();
+  for (const row of rows) {
+    if (row.catalogId || !row.titleName) continue;
+    const known = findLibraryTitle(entries, row.titleName);
+    if (known?.catalog_id.startsWith("igdb_")) {
+      applyLibraryTitle(row, known);
+      continue;
+    }
+    const bucket = pending.get(row.titleName) ?? [];
+    bucket.push(row);
+    pending.set(row.titleName, bucket);
+  }
+
+  let searches = 0;
+  for (const [titleName, bucket] of pending) {
+    if (searches >= 12) {
+      console.info(
+        `PS5 title left unlinked: ${JSON.stringify(titleName)} (catalog search cap)`,
+      );
+      continue;
+    }
+    searches += 1;
+    const match = await searchCatalogTitle(titleName);
+    if (!match) continue;
+    const raw = findLibraryTitle(entries, titleName);
+    const owner = entries.find((entry) => entry.catalog_id === match.id);
+    let linked = owner;
+    if (raw && !raw.catalog_id.startsWith("igdb_") && !owner) {
+      await sql.query(
+        `update game_entries
+            set catalog_id = $1,
+                title = $2,
+                cover_url = $3,
+                header_url = $4,
+                updated_at = now()
+          where id = $5 and user_id = $6`,
+        [match.id, match.title, match.coverUrl, match.headerUrl, raw.id, userId],
+      );
+      raw.catalog_id = match.id;
+      raw.title = match.title;
+      raw.cover_url = match.coverUrl;
+      raw.header_url = match.headerUrl;
+      linked = raw;
+    }
+    for (const row of bucket) {
+      if (linked) applyLibraryTitle(row, linked);
+      else {
+        row.catalogId = match.id;
+        row.coverUrl = match.coverUrl;
+        row.headerUrl = match.headerUrl;
+      }
+    }
+    const seen = new Set<string>();
+    for (const row of bucket) {
+      const key = `${row.platform}:${row.titleId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      try {
+        await rememberTitleIdentity(sql, match.id, row);
+      } catch {
+        console.info(
+          `PS5 title identity was not saved for ${JSON.stringify(row.titleId)}`,
+        );
+      }
+    }
+  }
 }
 
 export async function getActivityDashboard(
@@ -340,6 +535,26 @@ export async function getActivityDashboard(
   );
 
   const t = totals[0] ?? { seconds: 0, sessions: 0, games: 0, days: 0 };
+  const recentRows = recent.map((row) => ({
+    ...row,
+    seconds: Number(row.seconds),
+  })) as ActivityDashboard["recent"];
+  const gameRows = games.map((row) => ({
+    ...row,
+    seconds: Number(row.seconds),
+    sessions: Number(row.sessions),
+  })) as ActivityDashboard["games"];
+  const dailyRows = daily.map((row) => ({
+    ...row,
+    seconds: Number(row.seconds),
+    sessions: Number(row.sessions),
+  })) as ActivityDashboard["daily"];
+
+  try {
+    await linkActivityRows(sql, userId, [...recentRows, ...gameRows, ...dailyRows]);
+  } catch {
+    console.info("PS5 title linking failed");
+  }
 
   return {
     totals: {
@@ -348,19 +563,8 @@ export async function getActivityDashboard(
       games: Number(t.games),
       days: Number(t.days),
     },
-    recent: recent.map((row) => ({
-      ...row,
-      seconds: Number(row.seconds),
-    })) as ActivityDashboard["recent"],
-    games: games.map((row) => ({
-      ...row,
-      seconds: Number(row.seconds),
-      sessions: Number(row.sessions),
-    })) as ActivityDashboard["games"],
-    daily: daily.map((row) => ({
-      ...row,
-      seconds: Number(row.seconds),
-      sessions: Number(row.sessions),
-    })) as ActivityDashboard["daily"],
+    recent: recentRows,
+    games: gameRows,
+    daily: dailyRows,
   };
 }
