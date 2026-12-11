@@ -1,0 +1,243 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "profile": {
+    "name": "Alex",
+    "joinedYear": 2021,
+    "avatarAsset": "/avatars/avatar_14.png"
+  },
+  "totals": {
+    "hours": 1428,
+    "gamesPlayed": 38,
+    "newGamesTried": 11
+  },
+  "topGames": [
+    {
+      "rank": 1,
+      "title": "FINAL FANTASY XIV Online",
+      "hours": 312,
+      "pctOfTotal": 22,
+      "sessions": 96,
+      "coverUrl": null,
+      "trophies": 54
+    },
+    {
+      "rank": 2,
+      "title": "Metaphor: ReFantazio",
+      "hours": 214,
+      "pctOfTotal": 15,
+      "sessions": 62,
+      "coverUrl": null,
+      "trophies": 98
+    },
+    {
+      "rank": 3,
+      "title": "Like a Dragon: Infinite Wealth",
+      "hours": 168,
+      "pctOfTotal": 12,
+      "sessions": 48,
+      "coverUrl": null,
+      "trophies": 112
+    },
+    {
+      "rank": 4,
+      "title": "Balatro",
+      "hours": 134,
+      "pctOfTotal": 9,
+      "sessions": 74,
+      "coverUrl": null,
+      "trophies": 36
+    },
+    {
+      "rank": 5,
+      "title": "Elden Ring",
+      "hours": 118,
+      "pctOfTotal": 8,
+      "sessions": 39,
+      "coverUrl": null,
+      "trophies": 42
+    }
+  ],
+  "genres": [
+    { "name": "RPG", "pct": 44 },
+    { "name": "Action-Adventure", "pct": 26 },
+    { "name": "Strategy & Card", "pct": 18 },
+    { "name": "Platformer", "pct": 12 }
+  ],
+  "rhythm": {
+    "daysPlayed": 264,
+    "longestStreak": 47,
+    "weekdayHours": [162, 174, 158, 188, 224, 278, 244],
+    "biggestDay": {
+      "date": "2026-11-14",
+      "hours": 11,
+      "game": "Metaphor: ReFantazio"
+    },
+    "mostReturnedGame": {
+      "title": "FINAL FANTASY XIV Online",
+      "daysPlayed": 134
+    }
+  },
+  "months": [
+    {
+      "month": 1,
+      "hours": 112,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Persona 3 Reload", "hours": 64, "coverUrl": null },
+      "trophies": { "total": 78, "platinum": 1, "gold": 7, "silver": 18, "bronze": 52 }
+    },
+    {
+      "month": 2,
+      "hours": 96,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Like a Dragon: Infinite Wealth", "hours": 58, "coverUrl": null },
+      "trophies": { "total": 64, "platinum": 1, "gold": 6, "silver": 15, "bronze": 42 }
+    },
+    {
+      "month": 3,
+      "hours": 118,
+      "gamesPlayed": 4,
+      "topGame": { "title": "FINAL FANTASY VII REBIRTH", "hours": 72, "coverUrl": null },
+      "trophies": { "total": 82, "platinum": 1, "gold": 8, "silver": 19, "bronze": 54 }
+    },
+    {
+      "month": 4,
+      "hours": 104,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Elden Ring", "hours": 51, "coverUrl": null },
+      "trophies": { "total": 58, "platinum": 1, "gold": 5, "silver": 14, "bronze": 38 }
+    },
+    {
+      "month": 5,
+      "hours": 126,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Hades II", "hours": 61, "coverUrl": null },
+      "trophies": { "total": 84, "platinum": 2, "gold": 8, "silver": 20, "bronze": 54 }
+    },
+    {
+      "month": 6,
+      "hours": 132,
+      "gamesPlayed": 5,
+      "topGame": { "title": "Balatro", "hours": 54, "coverUrl": null },
+      "trophies": { "total": 76, "platinum": 1, "gold": 7, "silver": 17, "bronze": 51 }
+    },
+    {
+      "month": 7,
+      "hours": 110,
+      "gamesPlayed": 4,
+      "topGame": { "title": "FINAL FANTASY XIV Online", "hours": 68, "coverUrl": null },
+      "trophies": { "total": 54, "platinum": 1, "gold": 4, "silver": 12, "bronze": 37 }
+    },
+    {
+      "month": 8,
+      "hours": 118,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Black Myth: Wukong", "hours": 74, "coverUrl": null },
+      "trophies": { "total": 88, "platinum": 2, "gold": 8, "silver": 21, "bronze": 57 }
+    },
+    {
+      "month": 9,
+      "hours": 102,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Astro Bot", "hours": 49, "coverUrl": null },
+      "trophies": { "total": 79, "platinum": 2, "gold": 8, "silver": 18, "bronze": 51 }
+    },
+    {
+      "month": 10,
+      "hours": 128,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Metaphor: ReFantazio", "hours": 82, "coverUrl": null },
+      "trophies": { "total": 94, "platinum": 2, "gold": 9, "silver": 22, "bronze": 61 }
+    },
+    {
+      "month": 11,
+      "hours": 156,
+      "gamesPlayed": 5,
+      "topGame": { "title": "Metaphor: ReFantazio", "hours": 98, "coverUrl": null },
+      "trophies": { "total": 108, "platinum": 1, "gold": 9, "silver": 24, "bronze": 74 }
+    },
+    {
+      "month": 12,
+      "hours": 126,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Marvel's Spider-Man 2", "hours": 62, "coverUrl": null },
+      "trophies": { "total": 77, "platinum": 1, "gold": 7, "silver": 18, "bronze": 51 }
+    }
+  ],
+  "hallOfFame": [
+    { "year": 2025, "title": "Balatro", "coverUrl": null },
+    { "year": 2024, "title": "Monster Hunter: World", "coverUrl": null },
+    { "year": 2023, "title": "Hades", "coverUrl": null },
+    { "year": 2022, "title": "Elden Ring", "coverUrl": null },
+    { "year": 2021, "title": "Yakuza: Like a Dragon", "coverUrl": null }
+  ],
+  "trophies": {
+    "available": true,
+    "total": 942,
+    "level": 412,
+    "growthPct": 14,
+    "tiers": {
+      "platinum": 16,
+      "gold": 86,
+      "silver": 218,
+      "bronze": 622
+    },
+    "milestones": [
+      {
+        "num": 1,
+        "date": "18 Jan",
+        "game": "Persona 3 Reload",
+        "tier": "bronze",
+        "title": "Awakened Power",
+        "desc": "Entered Tartarus for the first time."
+      },
+      {
+        "num": 250,
+        "date": "29 Mar",
+        "game": "FINAL FANTASY VII REBIRTH",
+        "tier": "silver",
+        "title": "Seven-Star Cetra",
+        "desc": "Cleared every protorelic region trial."
+      },
+      {
+        "num": 500,
+        "date": "16 Jun",
+        "game": "Balatro",
+        "tier": "gold",
+        "title": "Completionist+",
+        "desc": "Cleared every deck on Gold Stake."
+      },
+      {
+        "num": 750,
+        "date": "12 Sep",
+        "game": "Astro Bot",
+        "tier": "platinum",
+        "title": "Star-Spangled Hero",
+        "desc": "Rescued all 300 bots across every nebula."
+      },
+      {
+        "num": 900,
+        "date": "14 Nov",
+        "game": "Metaphor: ReFantazio",
+        "tier": "gold",
+        "title": "King's True Champion",
+        "desc": "Maxed every Royal Archetype lineage."
+      },
+      {
+        "num": 942,
+        "date": "19 Dec",
+        "game": "Like a Dragon: Infinite Wealth",
+        "tier": "platinum",
+        "title": "Aloha Legend",
+        "desc": "Completed Dondoko Island and Honolulu story."
+      }
+    ],
+    "milestoneCount": 12,
+    "biggestHaulGame": "Like a Dragon: Infinite Wealth"
+  },
+  "yearTheme": {
+    "word": "ODYSSEY",
+    "glitchPattern": 1,
+    "accentOrder": [0, 1, 2]
+  }
+}

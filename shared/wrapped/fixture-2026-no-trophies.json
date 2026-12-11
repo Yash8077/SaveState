@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "profile": {
+    "name": "Sam",
+    "joinedYear": 2023,
+    "avatarAsset": "/avatars/avatar_7.png"
+  },
+  "totals": {
+    "hours": 864,
+    "gamesPlayed": 24,
+    "newGamesTried": 9
+  },
+  "topGames": [
+    {
+      "rank": 1,
+      "title": "Hades II",
+      "hours": 216,
+      "pctOfTotal": 25,
+      "sessions": 84,
+      "coverUrl": null,
+      "trophies": null
+    },
+    {
+      "rank": 2,
+      "title": "Slay the Spire",
+      "hours": 148,
+      "pctOfTotal": 17,
+      "sessions": 66,
+      "coverUrl": null,
+      "trophies": null
+    },
+    {
+      "rank": 3,
+      "title": "Outer Wilds",
+      "hours": 102,
+      "pctOfTotal": 12,
+      "sessions": 34,
+      "coverUrl": null,
+      "trophies": null
+    },
+    {
+      "rank": 4,
+      "title": "Hollow Knight",
+      "hours": 92,
+      "pctOfTotal": 11,
+      "sessions": 31,
+      "coverUrl": null,
+      "trophies": null
+    },
+    {
+      "rank": 5,
+      "title": "Celeste",
+      "hours": 76,
+      "pctOfTotal": 9,
+      "sessions": 42,
+      "coverUrl": null,
+      "trophies": null
+    }
+  ],
+  "genres": [
+    { "name": "Action Roguelike", "pct": 38 },
+    { "name": "Metroidvania", "pct": 28 },
+    { "name": "Deckbuilder", "pct": 21 },
+    { "name": "Puzzle Adventure", "pct": 13 }
+  ],
+  "rhythm": {
+    "daysPlayed": 218,
+    "longestStreak": 31,
+    "weekdayHours": [98, 106, 94, 114, 136, 172, 144],
+    "biggestDay": {
+      "date": "2026-08-22",
+      "hours": 9,
+      "game": "Hades II"
+    },
+    "mostReturnedGame": {
+      "title": "Hades II",
+      "daysPlayed": 108
+    }
+  },
+  "months": [
+    {
+      "month": 1,
+      "hours": 64,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Celeste", "hours": 32, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 2,
+      "hours": 58,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Hollow Knight", "hours": 28, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 3,
+      "hours": 72,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Outer Wilds", "hours": 44, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 4,
+      "hours": 66,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Slay the Spire", "hours": 38, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 5,
+      "hours": 74,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Hades II", "hours": 46, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 6,
+      "hours": 82,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Hades II", "hours": 52, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 7,
+      "hours": 76,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Slay the Spire", "hours": 41, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 8,
+      "hours": 96,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Hades II", "hours": 64, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 9,
+      "hours": 70,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Outer Wilds", "hours": 34, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 10,
+      "hours": 68,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Hollow Knight", "hours": 36, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 11,
+      "hours": 74,
+      "gamesPlayed": 4,
+      "topGame": { "title": "Hades II", "hours": 38, "coverUrl": null },
+      "trophies": null
+    },
+    {
+      "month": 12,
+      "hours": 64,
+      "gamesPlayed": 3,
+      "topGame": { "title": "Celeste", "hours": 29, "coverUrl": null },
+      "trophies": null
+    }
+  ],
+  "hallOfFame": [
+    { "year": 2025, "title": "Balatro", "coverUrl": null },
+    { "year": 2024, "title": "Celeste", "coverUrl": null },
+    { "year": 2023, "title": "Hades", "coverUrl": null }
+  ],
+  "trophies": null,
+  "yearTheme": {
+    "word": "HORIZON",
+    "glitchPattern": 2,
+    "accentOrder": [1, 2, 0]
+  }
+}

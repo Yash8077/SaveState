@@ -1,597 +1,475 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
-class WrappedTopGame {
-  final int rank;
-  final String title;
-  final int hours;
-  final int sessions;
-  final int trophiesEarned;
-  final int sharePercent;
-  final String coverUrl;
-  final String headerUrl;
-  final Color accent;
+import 'package:flutter/services.dart';
 
-  const WrappedTopGame({
-    required this.rank,
-    required this.title,
-    required this.hours,
-    required this.sessions,
-    required this.trophiesEarned,
-    required this.sharePercent,
-    required this.coverUrl,
-    required this.headerUrl,
-    required this.accent,
-  });
-}
-
-class WrappedGenre {
-  final String id;
-  final String name;
-  final int percent;
-  final Color color;
-
-  const WrappedGenre({
-    required this.id,
-    required this.name,
-    required this.percent,
-    required this.color,
-  });
-}
-
-class WrappedRecommendation {
-  final String tag;
-  final String title;
-  final String coverUrl;
-
-  const WrappedRecommendation({
-    required this.tag,
-    required this.title,
-    required this.coverUrl,
-  });
-}
-
-class WrappedMonthSummary {
-  final String month;
-  final String topGameTitle;
-  final int topGameHours;
-  final String topGameCoverUrl;
-  final String topGameHeaderUrl;
-  final int totalHours;
-  final int gamesPlayed;
-  final int trophiesEarned;
+class WrappedTrophyCounts {
+  final int total;
   final int platinum;
   final int gold;
   final int silver;
   final int bronze;
 
-  const WrappedMonthSummary({
-    required this.month,
-    required this.topGameTitle,
-    required this.topGameHours,
-    required this.topGameCoverUrl,
-    required this.topGameHeaderUrl,
-    required this.totalHours,
-    required this.gamesPlayed,
-    required this.trophiesEarned,
+  const WrappedTrophyCounts({
+    required this.total,
     required this.platinum,
     required this.gold,
     required this.silver,
     required this.bronze,
   });
+
+  factory WrappedTrophyCounts.fromJson(Map<String, dynamic> json) {
+    return WrappedTrophyCounts(
+      total: _asInt(json['total']),
+      platinum: _asInt(json['platinum']),
+      gold: _asInt(json['gold']),
+      silver: _asInt(json['silver']),
+      bronze: _asInt(json['bronze']),
+    );
+  }
 }
 
-class WrappedMilestone {
-  final String badge;
-  final String date;
-  final String gameTitle;
-  final String trophyName;
-  final String trophyDetail;
-  final String tier;
-  final String coverUrl;
+class WrappedTopGame {
+  final int rank;
+  final String title;
+  final int hours;
+  final int pctOfTotal;
+  final int sessions;
+  final String? coverUrl;
+  final int? trophies;
 
-  const WrappedMilestone({
-    required this.badge,
+  const WrappedTopGame({
+    required this.rank,
+    required this.title,
+    required this.hours,
+    required this.pctOfTotal,
+    required this.sessions,
+    required this.coverUrl,
+    required this.trophies,
+  });
+
+  factory WrappedTopGame.fromJson(Map<String, dynamic> json, int fallbackRank) {
+    return WrappedTopGame(
+      rank: _asInt(json['rank'], fallbackRank),
+      title: _asStr(json['title']),
+      hours: _asInt(json['hours']),
+      pctOfTotal: _asInt(json['pctOfTotal']),
+      sessions: _asInt(json['sessions']),
+      coverUrl: _asNullableUrl(json['coverUrl']),
+      trophies: json['trophies'] is num ? (json['trophies'] as num).round() : null,
+    );
+  }
+}
+
+class WrappedGenre {
+  final String name;
+  final int pct;
+
+  const WrappedGenre({required this.name, required this.pct});
+
+  factory WrappedGenre.fromJson(Map<String, dynamic> json) {
+    return WrappedGenre(
+      name: _asStr(json['name']),
+      pct: _asInt(json['pct']),
+    );
+  }
+}
+
+class WrappedBiggestDay {
+  final String date;
+  final int hours;
+  final String game;
+
+  const WrappedBiggestDay({
     required this.date,
-    required this.gameTitle,
-    required this.trophyName,
-    required this.trophyDetail,
-    required this.tier,
+    required this.hours,
+    required this.game,
+  });
+
+  factory WrappedBiggestDay.fromJson(Map<String, dynamic> json) {
+    return WrappedBiggestDay(
+      date: _asStr(json['date']),
+      hours: _asInt(json['hours']),
+      game: _asStr(json['game']),
+    );
+  }
+}
+
+class WrappedMostReturned {
+  final String title;
+  final int daysPlayed;
+
+  const WrappedMostReturned({required this.title, required this.daysPlayed});
+
+  factory WrappedMostReturned.fromJson(Map<String, dynamic> json) {
+    return WrappedMostReturned(
+      title: _asStr(json['title']),
+      daysPlayed: _asInt(json['daysPlayed']),
+    );
+  }
+}
+
+class WrappedRhythm {
+  final int daysPlayed;
+  final int longestStreak;
+  final List<int> weekdayHours;
+  final WrappedBiggestDay biggestDay;
+  final WrappedMostReturned mostReturnedGame;
+
+  const WrappedRhythm({
+    required this.daysPlayed,
+    required this.longestStreak,
+    required this.weekdayHours,
+    required this.biggestDay,
+    required this.mostReturnedGame,
+  });
+
+  factory WrappedRhythm.fromJson(Map<String, dynamic> json) {
+    final rawDays = json['weekdayHours'];
+    final days = List<int>.generate(
+      7,
+      (i) => rawDays is List && i < rawDays.length ? _asInt(rawDays[i]) : 0,
+    );
+    return WrappedRhythm(
+      daysPlayed: _asInt(json['daysPlayed']),
+      longestStreak: _asInt(json['longestStreak']),
+      weekdayHours: days,
+      biggestDay: WrappedBiggestDay.fromJson(_asMap(json['biggestDay'])),
+      mostReturnedGame: WrappedMostReturned.fromJson(
+        _asMap(json['mostReturnedGame']),
+      ),
+    );
+  }
+}
+
+class WrappedMonthTopGame {
+  final String title;
+  final int hours;
+  final String? coverUrl;
+
+  const WrappedMonthTopGame({
+    required this.title,
+    required this.hours,
     required this.coverUrl,
   });
+
+  factory WrappedMonthTopGame.fromJson(Map<String, dynamic> json) {
+    return WrappedMonthTopGame(
+      title: _asStr(json['title']),
+      hours: _asInt(json['hours']),
+      coverUrl: _asNullableUrl(json['coverUrl']),
+    );
+  }
+}
+
+class WrappedMonthSummary {
+  final int month;
+  final int hours;
+  final int gamesPlayed;
+  final WrappedMonthTopGame topGame;
+  final WrappedTrophyCounts? trophies;
+
+  const WrappedMonthSummary({
+    required this.month,
+    required this.hours,
+    required this.gamesPlayed,
+    required this.topGame,
+    required this.trophies,
+  });
+
+  factory WrappedMonthSummary.fromJson(
+    Map<String, dynamic> json,
+    int fallbackMonth,
+  ) {
+    final rawT = json['trophies'];
+    return WrappedMonthSummary(
+      month: _asInt(json['month'], fallbackMonth),
+      hours: _asInt(json['hours']),
+      gamesPlayed: _asInt(json['gamesPlayed']),
+      topGame: WrappedMonthTopGame.fromJson(_asMap(json['topGame'])),
+      trophies: rawT is Map<String, dynamic>
+          ? WrappedTrophyCounts.fromJson(rawT)
+          : null,
+    );
+  }
 }
 
 class WrappedHallEntry {
   final int year;
   final String title;
-  final String coverUrl;
+  final String? coverUrl;
 
   const WrappedHallEntry({
     required this.year,
     required this.title,
     required this.coverUrl,
   });
+
+  factory WrappedHallEntry.fromJson(Map<String, dynamic> json) {
+    return WrappedHallEntry(
+      year: _asInt(json['year']),
+      title: _asStr(json['title']),
+      coverUrl: _asNullableUrl(json['coverUrl']),
+    );
+  }
 }
 
-class WrappedCommunityStat {
-  final String lead;
-  final String headline;
-  final String detail;
-  final String gameTitle;
-  final String imageUrl;
+class WrappedMilestone {
+  final int num;
+  final String date;
+  final String game;
+  final String tier;
+  final String title;
+  final String desc;
 
-  const WrappedCommunityStat({
-    required this.lead,
-    required this.headline,
-    required this.detail,
-    required this.gameTitle,
-    required this.imageUrl,
+  const WrappedMilestone({
+    required this.num,
+    required this.date,
+    required this.game,
+    required this.tier,
+    required this.title,
+    required this.desc,
   });
+
+  factory WrappedMilestone.fromJson(Map<String, dynamic> json) {
+    return WrappedMilestone(
+      num: _asInt(json['num']),
+      date: _asStr(json['date']),
+      game: _asStr(json['game']),
+      tier: _asStr(json['tier'], 'bronze'),
+      title: _asStr(json['title']),
+      desc: _asStr(json['desc']),
+    );
+  }
 }
 
-class WrappedDemoData {
-  final int year;
-  final String handle;
-  final String avatarAsset;
-  final int joinedYear;
+class WrappedTrophiesData {
+  final bool available;
+  final int total;
   final int level;
-  final List<String> coverArtTiles;
-  final int gamesPlayed;
-  final int gamesAdded;
-  final int totalHours;
-  final int remoteHours;
-  final int activeDays;
-  final int longestStreakDays;
-  final List<WrappedTopGame> topGames;
-  final List<WrappedGenre> genres;
-  final List<WrappedRecommendation> recommendations;
-  final List<WrappedMonthSummary> months;
-  final int totalTrophies;
-  final int trophyGrowthPercent;
+  final int growthPct;
   final int platinum;
   final int gold;
   final int silver;
   final int bronze;
-  final int milestonesCount;
-  final String biggestHaulGame;
   final List<WrappedMilestone> milestones;
-  final List<WrappedHallEntry> hallOfFame;
-  final List<WrappedCommunityStat> community;
-  final String outroBackdropUrl;
+  final int milestoneCount;
+  final String biggestHaulGame;
 
-  const WrappedDemoData({
-    required this.year,
-    required this.handle,
-    required this.avatarAsset,
-    required this.joinedYear,
+  const WrappedTrophiesData({
+    required this.available,
+    required this.total,
     required this.level,
-    required this.coverArtTiles,
-    required this.gamesPlayed,
-    required this.gamesAdded,
-    required this.totalHours,
-    required this.remoteHours,
-    required this.activeDays,
-    required this.longestStreakDays,
-    required this.topGames,
-    required this.genres,
-    required this.recommendations,
-    required this.months,
-    required this.totalTrophies,
-    required this.trophyGrowthPercent,
+    required this.growthPct,
     required this.platinum,
     required this.gold,
     required this.silver,
     required this.bronze,
-    required this.milestonesCount,
-    required this.biggestHaulGame,
     required this.milestones,
-    required this.hallOfFame,
-    required this.community,
-    required this.outroBackdropUrl,
+    required this.milestoneCount,
+    required this.biggestHaulGame,
   });
+
+  factory WrappedTrophiesData.fromJson(Map<String, dynamic> json) {
+    final tiers = _asMap(json['tiers']);
+    final rawMs = json['milestones'];
+    return WrappedTrophiesData(
+      available: json['available'] == true,
+      total: _asInt(json['total']),
+      level: _asInt(json['level']),
+      growthPct: _asInt(json['growthPct']),
+      platinum: _asInt(tiers['platinum']),
+      gold: _asInt(tiers['gold']),
+      silver: _asInt(tiers['silver']),
+      bronze: _asInt(tiers['bronze']),
+      milestones: rawMs is List
+          ? rawMs
+              .whereType<Map<String, dynamic>>()
+              .map(WrappedMilestone.fromJson)
+              .toList()
+          : const [],
+      milestoneCount: _asInt(json['milestoneCount']),
+      biggestHaulGame: _asStr(json['biggestHaulGame']),
+    );
+  }
 }
 
-const _steam = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps';
-String _cover(int id) => '$_steam/$id/library_600x900.jpg';
-String _header(int id) => '$_steam/$id/header.jpg';
+class WrappedYearTheme {
+  final String word;
+  final int glitchPattern;
+  final List<int> accentOrder;
 
-final wrappedDemo2026 = WrappedDemoData(
-  year: 2026,
-  handle: 'griff2803',
-  avatarAsset: 'assets/avatars/avatar_14.png',
-  joinedYear: 2007,
-  level: 908,
-  coverArtTiles: [
-    _header(1817070),
-    _header(2215430),
-    _header(2358720),
-    _header(1245620),
-  ],
-  gamesPlayed: 45,
-  gamesAdded: 7,
-  totalHours: 2768,
-  remoteHours: 1,
-  activeDays: 317,
-  longestStreakDays: 109,
-  topGames: [
-    WrappedTopGame(
-      rank: 1,
-      title: 'FINAL FANTASY XIV Online - Starter Edition',
-      hours: 620,
-      sessions: 148,
-      trophiesEarned: 52,
-      sharePercent: 22,
-      coverUrl: _cover(39210),
-      headerUrl: _header(39210),
-      accent: const Color(0xFF48D2FF),
-    ),
-    WrappedTopGame(
-      rank: 2,
-      title: 'Monster Hunter Wilds',
-      hours: 163,
-      sessions: 56,
-      trophiesEarned: 44,
-      sharePercent: 6,
-      coverUrl: _cover(2246340),
-      headerUrl: _header(2246340),
-      accent: const Color(0xFF48D2FF),
-    ),
-    WrappedTopGame(
-      rank: 3,
-      title: 'Clair Obscur: Expedition 33',
-      hours: 162,
-      sessions: 51,
-      trophiesEarned: 49,
-      sharePercent: 6,
-      coverUrl: _cover(1903340),
-      headerUrl: _header(1903340),
-      accent: const Color(0xFF48D2FF),
-    ),
-    WrappedTopGame(
-      rank: 4,
-      title: 'God of War Ragnarök',
-      hours: 149,
-      sessions: 48,
-      trophiesEarned: 74,
-      sharePercent: 5,
-      coverUrl: _cover(2322010),
-      headerUrl: _header(2322010),
-      accent: const Color(0xFF48D2FF),
-    ),
-    WrappedTopGame(
-      rank: 5,
-      title: 'Persona 4 Golden',
-      hours: 144,
-      sessions: 42,
-      trophiesEarned: 50,
-      sharePercent: 5,
-      coverUrl: _cover(1113000),
-      headerUrl: _header(1113000),
-      accent: const Color(0xFF48D2FF),
-    ),
-  ],
-  genres: const [
-    WrappedGenre(
-      id: 'rpg',
-      name: 'RPG',
-      percent: 100,
-      color: Color(0xFF5CE2FF),
-    ),
-    WrappedGenre(
-      id: 'action',
-      name: 'Action-Adventure',
-      percent: 72,
-      color: Color(0xFFC933F5),
-    ),
-  ],
-  recommendations: [
-    WrappedRecommendation(
-      tag: 'For tactical turn-based mastery',
-      title: "Baldur's Gate 3",
-      coverUrl: _cover(1086940),
-    ),
-    WrappedRecommendation(
-      tag: 'For sweeping dark-fantasy co-op',
-      title: 'ELDEN RING NIGHTREIGN',
-      coverUrl: _cover(2622380),
-    ),
-    WrappedRecommendation(
-      tag: 'For razor-sharp parry combat',
-      title: 'Sekiro: Shadows Die Twice',
-      coverUrl: _cover(814380),
-    ),
-  ],
-  months: [
-    WrappedMonthSummary(
-      month: 'January',
-      topGameTitle: 'ELDEN RING',
-      topGameHours: 124,
-      topGameCoverUrl: _cover(1245620),
-      topGameHeaderUrl: _header(1245620),
-      totalHours: 187,
-      gamesPlayed: 5,
-      trophiesEarned: 60,
-      platinum: 2,
-      gold: 8,
-      silver: 10,
-      bronze: 40,
-    ),
-    WrappedMonthSummary(
-      month: 'February',
-      topGameTitle: 'God of War Ragnarök',
-      topGameHours: 114,
-      topGameCoverUrl: _cover(2322010),
-      topGameHeaderUrl: _header(2322010),
-      totalHours: 150,
-      gamesPlayed: 5,
-      trophiesEarned: 111,
-      platinum: 2,
-      gold: 3,
-      silver: 23,
-      bronze: 83,
-    ),
-    WrappedMonthSummary(
-      month: 'March',
-      topGameTitle: 'Monster Hunter Wilds',
-      topGameHours: 98,
-      topGameCoverUrl: _cover(2246340),
-      topGameHeaderUrl: _header(2246340),
-      totalHours: 196,
-      gamesPlayed: 4,
-      trophiesEarned: 128,
-      platinum: 3,
-      gold: 11,
-      silver: 30,
-      bronze: 84,
-    ),
-    WrappedMonthSummary(
-      month: 'April',
-      topGameTitle: 'FINAL FANTASY XIV Online - Starter Edition',
-      topGameHours: 55,
-      topGameCoverUrl: _cover(39210),
-      topGameHeaderUrl: _header(39210),
-      totalHours: 200,
-      gamesPlayed: 10,
-      trophiesEarned: 184,
-      platinum: 3,
-      gold: 11,
-      silver: 28,
-      bronze: 142,
-    ),
-    WrappedMonthSummary(
-      month: 'May',
-      topGameTitle: 'FINAL FANTASY XIV Online - Starter Edition',
-      topGameHours: 249,
-      topGameCoverUrl: _cover(39210),
-      topGameHeaderUrl: _header(39210),
-      totalHours: 292,
-      gamesPlayed: 3,
-      trophiesEarned: 98,
-      platinum: 1,
-      gold: 2,
-      silver: 19,
-      bronze: 76,
-    ),
-    WrappedMonthSummary(
-      month: 'June',
-      topGameTitle: 'FINAL FANTASY XIV Online - Starter Edition',
-      topGameHours: 128,
-      topGameCoverUrl: _cover(39210),
-      topGameHeaderUrl: _header(39210),
-      totalHours: 241,
-      gamesPlayed: 3,
-      trophiesEarned: 91,
-      platinum: 1,
-      gold: 2,
-      silver: 13,
-      bronze: 75,
-    ),
-    WrappedMonthSummary(
-      month: 'July',
-      topGameTitle: "Ghost of Tsushima DIRECTOR'S CUT",
-      topGameHours: 74,
-      topGameCoverUrl: _cover(2215430),
-      topGameHeaderUrl: _header(2215430),
-      totalHours: 243,
-      gamesPlayed: 9,
-      trophiesEarned: 158,
-      platinum: 4,
-      gold: 19,
-      silver: 32,
-      bronze: 103,
-    ),
-    WrappedMonthSummary(
-      month: 'August',
-      topGameTitle: 'FINAL FANTASY XIV Online - Starter Edition',
-      topGameHours: 99,
-      topGameCoverUrl: _cover(39210),
-      topGameHeaderUrl: _header(39210),
-      totalHours: 256,
-      gamesPlayed: 7,
-      trophiesEarned: 284,
-      platinum: 5,
-      gold: 23,
-      silver: 92,
-      bronze: 164,
-    ),
-    WrappedMonthSummary(
-      month: 'September',
-      topGameTitle: 'Black Myth: Wukong',
-      topGameHours: 94,
-      topGameCoverUrl: _cover(2358720),
-      topGameHeaderUrl: _header(2358720),
-      totalHours: 283,
-      gamesPlayed: 6,
-      trophiesEarned: 131,
-      platinum: 3,
-      gold: 12,
-      silver: 52,
-      bronze: 64,
-    ),
-    WrappedMonthSummary(
-      month: 'October',
-      topGameTitle: 'Persona 4 Golden',
-      topGameHours: 144,
-      topGameCoverUrl: _cover(1113000),
-      topGameHeaderUrl: _header(1113000),
-      totalHours: 271,
-      gamesPlayed: 10,
-      trophiesEarned: 209,
-      platinum: 6,
-      gold: 26,
-      silver: 54,
-      bronze: 123,
-    ),
-    WrappedMonthSummary(
-      month: 'November',
-      topGameTitle: 'Cyberpunk 2077',
-      topGameHours: 129,
-      topGameCoverUrl: _cover(1091500),
-      topGameHeaderUrl: _header(1091500),
-      totalHours: 295,
-      gamesPlayed: 7,
-      trophiesEarned: 144,
-      platinum: 3,
-      gold: 11,
-      silver: 34,
-      bronze: 96,
-    ),
-    WrappedMonthSummary(
-      month: 'December',
-      topGameTitle: 'Clair Obscur: Expedition 33',
-      topGameHours: 88,
-      topGameCoverUrl: _cover(1903340),
-      topGameHeaderUrl: _header(1903340),
-      totalHours: 154,
-      gamesPlayed: 4,
-      trophiesEarned: 70,
-      platinum: 1,
-      gold: 6,
-      silver: 33,
-      bronze: 30,
-    ),
-  ],
-  totalTrophies: 1668,
-  trophyGrowthPercent: 5,
-  platinum: 34,
-  gold: 124,
-  silver: 392,
-  bronze: 1118,
-  milestonesCount: 15,
-  biggestHaulGame: 'God of War Ragnarök',
-  milestones: [
-    WrappedMilestone(
-      badge: '#001',
-      date: '1 Jan',
-      gameTitle: 'ELDEN RING',
-      trophyName: 'Elden Lord',
-      trophyDetail: "Achieved the 'Elden Lord' ending.",
-      tier: 'gold',
-      coverUrl: _cover(1245620),
-    ),
-    WrappedMilestone(
-      badge: '#010',
-      date: '3 Jan',
-      gameTitle: 'ELDEN RING',
-      trophyName: 'Shardbearer Malenia',
-      trophyDetail: 'Defeated Shardbearer Malenia.',
-      tier: 'bronze',
-      coverUrl: _cover(1245620),
-    ),
-    WrappedMilestone(
-      badge: '#050',
-      date: '26 Jan',
-      gameTitle: 'God of War Ragnarök',
-      trophyName: 'Back in Action',
-      trophyDetail: "Survive Fimbulwinter's first clash.",
-      tier: 'bronze',
-      coverUrl: _cover(2322010),
-    ),
-    WrappedMilestone(
-      badge: '#100',
-      date: '9 Feb',
-      gameTitle: 'God of War Ragnarök',
-      trophyName: 'The Bear and the Wolf',
-      trophyDetail: 'Collect all trophies in the Nine Realms.',
-      tier: 'silver',
-      coverUrl: _cover(2322010),
-    ),
-    WrappedMilestone(
-      badge: '#300',
-      date: '24 Mar',
-      gameTitle: 'Monster Hunter Wilds',
-      trophyName: 'Apex Hunter',
-      trophyDetail: 'Completed 50 high-rank investigations.',
-      tier: 'bronze',
-      coverUrl: _cover(2246340),
-    ),
-    WrappedMilestone(
-      badge: '#400',
-      date: '5 Apr',
-      gameTitle: 'Red Dead Redemption 2',
-      trophyName: 'Legend of the West',
-      trophyDetail: 'Completed all stranger missions across the frontier.',
-      tier: 'silver',
-      coverUrl: _cover(1174180),
-    ),
-    WrappedMilestone(
-      badge: '#600',
-      date: '19 May',
-      gameTitle: "Ghost of Tsushima DIRECTOR'S CUT",
-      trophyName: 'All Quests Completed',
-      trophyDetail: 'Completed all tales across Tsushima and Iki Island.',
-      tier: 'silver',
-      coverUrl: _cover(2215430),
-    ),
-    WrappedMilestone(
-      badge: '#1000',
-      date: '20 Aug',
-      gameTitle: 'Black Myth: Wukong',
-      trophyName: 'Destined One',
-      trophyDetail: 'Overcame every trial along the western journey.',
-      tier: 'silver',
-      coverUrl: _cover(2358720),
-    ),
-    WrappedMilestone(
-      badge: 'LAST EARNED',
-      date: '6 Dec',
-      gameTitle: 'Clair Obscur: Expedition 33',
-      trophyName: 'Expedition Complete',
-      trophyDetail: 'Obtain all trophies.',
-      tier: 'platinum',
-      coverUrl: _cover(1903340),
-    ),
-  ],
-  hallOfFame: [
-    WrappedHallEntry(year: 2026, title: 'FINAL FANTASY XIV', coverUrl: _cover(39210)),
-    WrappedHallEntry(year: 2025, title: 'Balatro', coverUrl: _cover(2379780)),
-    WrappedHallEntry(year: 2024, title: 'Monster Hunter: World', coverUrl: _cover(582010)),
-    WrappedHallEntry(year: 2023, title: 'ELDEN RING', coverUrl: _cover(1245620)),
-    WrappedHallEntry(year: 2022, title: 'God of War', coverUrl: _cover(1593500)),
-    WrappedHallEntry(year: 2021, title: 'Hades', coverUrl: _cover(1145360)),
-    WrappedHallEntry(year: 2019, title: 'Sekiro', coverUrl: _cover(814380)),
-  ],
-  community: [
-    WrappedCommunityStat(
-      lead: 'Together, we played',
-      headline: '17M+',
-      detail: 'sessions tracked in SaveState',
-      gameTitle: 'HELLDIVERS 2',
-      imageUrl: _header(553850),
-    ),
-    WrappedCommunityStat(
-      lead: 'Across the community',
-      headline: '4.2M+',
-      detail: 'platinum trophies recovered',
-      gameTitle: 'ELDEN RING',
-      imageUrl: _header(1245620),
-    ),
-    WrappedCommunityStat(
-      lead: 'Your top co-op world',
-      headline: '980K+',
-      detail: 'hours logged in Eorzea',
-      gameTitle: 'FINAL FANTASY XIV',
-      imageUrl: _header(39210),
-    ),
-  ],
-  outroBackdropUrl: _header(1817070),
-);
+  const WrappedYearTheme({
+    required this.word,
+    required this.glitchPattern,
+    required this.accentOrder,
+  });
+
+  factory WrappedYearTheme.fromJson(Map<String, dynamic> json) {
+    final gp = _asInt(json['glitchPattern']);
+    final rawOrder = json['accentOrder'];
+    return WrappedYearTheme(
+      word: _asStr(json['word'], 'WRAP-UP'),
+      glitchPattern: (gp == 1 || gp == 2) ? gp : 0,
+      accentOrder: List<int>.generate(
+        3,
+        (i) => rawOrder is List && i < rawOrder.length ? _asInt(rawOrder[i], i) : i,
+      ),
+    );
+  }
+}
+
+class WrappedProfile {
+  final String name;
+  final int? joinedYear;
+  final String avatarAsset;
+
+  const WrappedProfile({
+    required this.name,
+    required this.joinedYear,
+    required this.avatarAsset,
+  });
+
+  factory WrappedProfile.fromJson(Map<String, dynamic> json) {
+    return WrappedProfile(
+      name: _asStr(json['name'], 'Player'),
+      joinedYear: json['joinedYear'] is num
+          ? (json['joinedYear'] as num).round()
+          : null,
+      avatarAsset: _asStr(json['avatarAsset'], '/avatars/avatar_6.png'),
+    );
+  }
+}
+
+class WrappedTotals {
+  final int hours;
+  final int gamesPlayed;
+  final int newGamesTried;
+
+  const WrappedTotals({
+    required this.hours,
+    required this.gamesPlayed,
+    required this.newGamesTried,
+  });
+
+  factory WrappedTotals.fromJson(Map<String, dynamic> json) {
+    return WrappedTotals(
+      hours: _asInt(json['hours']),
+      gamesPlayed: _asInt(json['gamesPlayed']),
+      newGamesTried: _asInt(json['newGamesTried']),
+    );
+  }
+}
+
+class WrappedData {
+  final int schema;
+  final int year;
+  final WrappedProfile profile;
+  final WrappedTotals totals;
+  final List<WrappedTopGame> topGames;
+  final List<WrappedGenre> genres;
+  final WrappedRhythm rhythm;
+  final List<WrappedMonthSummary> months;
+  final List<WrappedHallEntry> hallOfFame;
+  final WrappedTrophiesData? trophies;
+  final WrappedYearTheme yearTheme;
+
+  const WrappedData({
+    required this.schema,
+    required this.year,
+    required this.profile,
+    required this.totals,
+    required this.topGames,
+    required this.genres,
+    required this.rhythm,
+    required this.months,
+    required this.hallOfFame,
+    required this.trophies,
+    required this.yearTheme,
+  });
+
+  bool get hasTrophies => trophies != null && trophies!.available;
+
+  bool get isEmpty =>
+      totals.hours <= 0 || totals.gamesPlayed <= 0 || topGames.isEmpty;
+
+  factory WrappedData.fromJson(Map<String, dynamic> json) {
+    final topRaw = (json['topGames'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .take(5)
+        .toList();
+    final genresRaw = (json['genres'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .take(4)
+        .toList();
+    final monthsRaw = (json['months'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final hallRaw = (json['hallOfFame'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final trophiesRaw = json['trophies'];
+
+    return WrappedData(
+      schema: _asInt(json['schema'], 1),
+      year: _asInt(json['year'], 2026),
+      profile: WrappedProfile.fromJson(_asMap(json['profile'])),
+      totals: WrappedTotals.fromJson(_asMap(json['totals'])),
+      topGames: List.generate(
+        topRaw.length,
+        (i) => WrappedTopGame.fromJson(topRaw[i], i + 1),
+      ),
+      genres: genresRaw.map(WrappedGenre.fromJson).toList(),
+      rhythm: WrappedRhythm.fromJson(_asMap(json['rhythm'])),
+      months: List.generate(
+        monthsRaw.length,
+        (i) => WrappedMonthSummary.fromJson(monthsRaw[i], i + 1),
+      ),
+      hallOfFame: hallRaw.map(WrappedHallEntry.fromJson).toList(),
+      trophies: trophiesRaw is Map<String, dynamic>
+          ? WrappedTrophiesData.fromJson(trophiesRaw)
+          : null,
+      yearTheme: WrappedYearTheme.fromJson(_asMap(json['yearTheme'])),
+    );
+  }
+}
+
+enum WrappedFixtureVariant { withTrophies, noTrophies, empty, error }
+
+Future<WrappedData> loadWrappedFixture([
+  WrappedFixtureVariant variant = WrappedFixtureVariant.withTrophies,
+]) async {
+  if (variant == WrappedFixtureVariant.error) {
+    throw StateError('Simulated Wrapped data load failure');
+  }
+  final path = variant == WrappedFixtureVariant.noTrophies ||
+          variant == WrappedFixtureVariant.empty
+      ? 'assets/wrapped/fixture-2026-no-trophies.json'
+      : 'assets/wrapped/fixture-2026.json';
+  final raw = await rootBundle.loadString(path);
+  final parsed = WrappedData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  if (variant == WrappedFixtureVariant.empty) {
+    return WrappedData(
+      schema: parsed.schema,
+      year: parsed.year,
+      profile: parsed.profile,
+      totals: const WrappedTotals(hours: 0, gamesPlayed: 0, newGamesTried: 0),
+      topGames: const [],
+      genres: parsed.genres,
+      rhythm: parsed.rhythm,
+      months: parsed.months,
+      hallOfFame: const [],
+      trophies: null,
+      yearTheme: parsed.yearTheme,
+    );
+  }
+  return parsed;
+}
+
+Map<String, dynamic> _asMap(dynamic v) =>
+    v is Map<String, dynamic> ? v : const {};
+int _asInt(dynamic v, [int fallback = 0]) =>
+    v is num ? v.round() : fallback;
+String _asStr(dynamic v, [String fallback = '']) =>
+    v is String ? v : fallback;
+String? _asNullableUrl(dynamic v) =>
+    v is String && v.trim().isNotEmpty ? v.trim() : null;
