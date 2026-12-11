@@ -1,32 +1,6 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
-
-class WrappedTrophyCounts {
-  final int total;
-  final int platinum;
-  final int gold;
-  final int silver;
-  final int bronze;
-
-  const WrappedTrophyCounts({
-    required this.total,
-    required this.platinum,
-    required this.gold,
-    required this.silver,
-    required this.bronze,
-  });
-
-  factory WrappedTrophyCounts.fromJson(Map<String, dynamic> json) {
-    return WrappedTrophyCounts(
-      total: _asInt(json['total']),
-      platinum: _asInt(json['platinum']),
-      gold: _asInt(json['gold']),
-      silver: _asInt(json['silver']),
-      bronze: _asInt(json['bronze']),
-    );
-  }
-}
+// Models parsed strictly from the shared fixture-2026 JSON contract.
+import 'wrapped_trophy_models.dart';
+export 'wrapped_trophy_models.dart';
 
 class WrappedTopGame {
   final int rank;
@@ -213,86 +187,6 @@ class WrappedHallEntry {
   }
 }
 
-class WrappedMilestone {
-  final int num;
-  final String date;
-  final String game;
-  final String tier;
-  final String title;
-  final String desc;
-
-  const WrappedMilestone({
-    required this.num,
-    required this.date,
-    required this.game,
-    required this.tier,
-    required this.title,
-    required this.desc,
-  });
-
-  factory WrappedMilestone.fromJson(Map<String, dynamic> json) {
-    return WrappedMilestone(
-      num: _asInt(json['num']),
-      date: _asStr(json['date']),
-      game: _asStr(json['game']),
-      tier: _asStr(json['tier'], 'bronze'),
-      title: _asStr(json['title']),
-      desc: _asStr(json['desc']),
-    );
-  }
-}
-
-class WrappedTrophiesData {
-  final bool available;
-  final int total;
-  final int level;
-  final int growthPct;
-  final int platinum;
-  final int gold;
-  final int silver;
-  final int bronze;
-  final List<WrappedMilestone> milestones;
-  final int milestoneCount;
-  final String biggestHaulGame;
-
-  const WrappedTrophiesData({
-    required this.available,
-    required this.total,
-    required this.level,
-    required this.growthPct,
-    required this.platinum,
-    required this.gold,
-    required this.silver,
-    required this.bronze,
-    required this.milestones,
-    required this.milestoneCount,
-    required this.biggestHaulGame,
-  });
-
-  factory WrappedTrophiesData.fromJson(Map<String, dynamic> json) {
-    final tiers = _asMap(json['tiers']);
-    final rawMs = json['milestones'];
-    return WrappedTrophiesData(
-      available: json['available'] == true,
-      total: _asInt(json['total']),
-      level: _asInt(json['level']),
-      growthPct: _asInt(json['growthPct']),
-      platinum: _asInt(tiers['platinum']),
-      gold: _asInt(tiers['gold']),
-      silver: _asInt(tiers['silver']),
-      bronze: _asInt(tiers['bronze']),
-      milestones: rawMs is List
-          ? rawMs
-              .whereType<Map<String, dynamic>>()
-              .map(WrappedMilestone.fromJson)
-              .toList()
-          : const [],
-      milestoneCount: _asInt(json['milestoneCount']),
-      biggestHaulGame: _asStr(json['biggestHaulGame']),
-    );
-  }
-}
-
 class WrappedYearTheme {
   final String word;
   final int glitchPattern;
@@ -431,38 +325,6 @@ class WrappedData {
       yearTheme: WrappedYearTheme.fromJson(_asMap(json['yearTheme'])),
     );
   }
-}
-
-enum WrappedFixtureVariant { withTrophies, noTrophies, empty, error }
-
-Future<WrappedData> loadWrappedFixture([
-  WrappedFixtureVariant variant = WrappedFixtureVariant.withTrophies,
-]) async {
-  if (variant == WrappedFixtureVariant.error) {
-    throw StateError('Simulated Wrapped data load failure');
-  }
-  final path = variant == WrappedFixtureVariant.noTrophies ||
-          variant == WrappedFixtureVariant.empty
-      ? 'assets/wrapped/fixture-2026-no-trophies.json'
-      : 'assets/wrapped/fixture-2026.json';
-  final raw = await rootBundle.loadString(path);
-  final parsed = WrappedData.fromJson(jsonDecode(raw) as Map<String, dynamic>);
-  if (variant == WrappedFixtureVariant.empty) {
-    return WrappedData(
-      schema: parsed.schema,
-      year: parsed.year,
-      profile: parsed.profile,
-      totals: const WrappedTotals(hours: 0, gamesPlayed: 0, newGamesTried: 0),
-      topGames: const [],
-      genres: parsed.genres,
-      rhythm: parsed.rhythm,
-      months: parsed.months,
-      hallOfFame: const [],
-      trophies: null,
-      yearTheme: parsed.yearTheme,
-    );
-  }
-  return parsed;
 }
 
 Map<String, dynamic> _asMap(dynamic v) =>

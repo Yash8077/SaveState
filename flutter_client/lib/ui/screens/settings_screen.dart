@@ -15,6 +15,7 @@ import '../widgets/pill_nav.dart';
 import '../widgets/profile_editor.dart';
 import '../widgets/save_state_mark.dart';
 import '../widgets/update_sheet.dart';
+import '../wrapped/wrapped_palette.dart';
 import 'sync_health_page.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -309,8 +310,11 @@ class _AppearancePage extends StatelessWidget {
                 subtitle: 'Cobalt & neon',
                 selected:
                     theme.wrappedColorMode == WrappedColorMode.classic,
-                preview: const LinearGradient(
-                  colors: [Color(0xFF083494), Color(0xFF48D2FF)],
+                preview: LinearGradient(
+                  colors: [
+                    WrappedPalette.classic(isDark: true).introBg,
+                    WrappedPalette.classic(isDark: true).heroAccentA,
+                  ],
                 ),
                 onTap: () =>
                     theme.setWrappedColorMode(WrappedColorMode.classic),
