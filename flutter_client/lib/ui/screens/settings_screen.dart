@@ -279,6 +279,44 @@ class _AppearancePage extends StatelessWidget {
               );
             }),
           ),
+          const SizedBox(height: 22),
+          Text(
+            'Wrap-Up colors',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _modeCard(
+                context,
+                label: 'Dynamic',
+                subtitle: 'Follows scheme',
+                selected:
+                    theme.wrappedColorMode == WrappedColorMode.dynamic,
+                preview: LinearGradient(
+                  colors: [cs.primary, cs.tertiary],
+                ),
+                onTap: () =>
+                    theme.setWrappedColorMode(WrappedColorMode.dynamic),
+              ),
+              const SizedBox(width: 8),
+              _modeCard(
+                context,
+                label: 'Classic PS',
+                subtitle: 'Cobalt & neon',
+                selected:
+                    theme.wrappedColorMode == WrappedColorMode.classic,
+                preview: const LinearGradient(
+                  colors: [Color(0xFF083494), Color(0xFF48D2FF)],
+                ),
+                onTap: () =>
+                    theme.setWrappedColorMode(WrappedColorMode.classic),
+              ),
+            ],
+          ),
           const SizedBox(height: 18),
           ListTile(
             contentPadding: EdgeInsets.zero,

@@ -123,6 +123,9 @@ html[data-accent="rose"] {
 .dynamic-preview {
   background: linear-gradient(135deg, #4fd8c4 0%, #8ec8ff 100%);
 }
+.wrapped-classic-preview {
+  background: linear-gradient(135deg, #083494 0%, #48d2ff 55%, #b4f43c 100%);
+}
 
 @custom-variant landscape (@media (orientation: landscape));
 @custom-variant portrait (@media (orientation: portrait));
@@ -360,11 +363,16 @@ html[data-accent="rose"] {
   display: none;
 }
 
+.wrapped-carousel-container {
+  touch-action: pan-y;
+}
+
 .wrapped-carousel-track {
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
   overscroll-behavior-x: contain;
+  overscroll-behavior-y: auto;
   scrollbar-width: none;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -373,10 +381,42 @@ html[data-accent="rose"] {
   .wrapped-carousel-track {
     scroll-behavior: smooth;
   }
+
+  @keyframes wrapped-cursor-blink {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes wrapped-float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0);
+    }
+    50% {
+      transform: translate3d(0, -8px, 0);
+    }
+  }
+
+  .wrapped-cursor-blink {
+    animation: wrapped-cursor-blink 1.1s steps(1, end) infinite;
+  }
+
+  .wrapped-float-idle {
+    animation: wrapped-float 6s ease-in-out infinite;
+  }
 }
 
 .wrapped-dot-canopy {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.15px, transparent 1.15px);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--w-stage-ink, currentColor) 22%, transparent) 1.25px,
+    transparent 1.25px
+  );
   background-size: 16px 16px;
   mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, black 15%, transparent 80%);
 }
@@ -384,8 +424,8 @@ html[data-accent="rose"] {
 .wrapped-scanlines {
   background-image: repeating-linear-gradient(
     to bottom,
-    rgba(255, 255, 255, 0.03) 0px,
-    rgba(255, 255, 255, 0.03) 1px,
+    color-mix(in srgb, var(--w-stage-ink, currentColor) 6%, transparent) 0px,
+    color-mix(in srgb, var(--w-stage-ink, currentColor) 6%, transparent) 1px,
     transparent 1px,
     transparent 4px
   );

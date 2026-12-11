@@ -10,12 +10,14 @@ export const ACCENTS = [
 
 export type AccentId = (typeof ACCENTS)[number]["id"];
 export type ThemeMode = "system" | "light" | "dark";
+export type WrappedPaletteMode = "dynamic" | "classic";
 
 export type Appearance = {
   mode: ThemeMode;
   oled: boolean;
   accent: AccentId;
   dynamic: boolean;
+  wrappedPalette: WrappedPaletteMode;
 };
 
 const KEY = "savestate-appearance";
@@ -25,6 +27,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   oled: false,
   accent: "teal",
   dynamic: false,
+  wrappedPalette: "dynamic",
 };
 
 function isAccent(value: unknown): value is AccentId {
@@ -35,6 +38,10 @@ function isMode(value: unknown): value is ThemeMode {
   return value === "system" || value === "light" || value === "dark";
 }
 
+function isWrappedPalette(value: unknown): value is WrappedPaletteMode {
+  return value === "dynamic" || value === "classic";
+}
+
 export function parseAppearance(raw: unknown): Appearance {
   if (!raw || typeof raw !== "object") return DEFAULT_APPEARANCE;
   const parsed = raw as Partial<Appearance>;
@@ -43,6 +50,9 @@ export function parseAppearance(raw: unknown): Appearance {
     oled: Boolean(parsed.oled),
     accent: isAccent(parsed.accent) ? parsed.accent : "teal",
     dynamic: Boolean(parsed.dynamic),
+    wrappedPalette: isWrappedPalette(parsed.wrappedPalette)
+      ? parsed.wrappedPalette
+      : "dynamic",
   };
 }
 
