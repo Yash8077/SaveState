@@ -11,6 +11,7 @@ import '../../services/api_client.dart';
 import '../../state/auth_controller.dart';
 import '../open_game.dart';
 import '../widgets/game_card.dart';
+import '../widgets/game_link_picker_sheet.dart';
 import '../widgets/list_editor_sheet.dart';
 import '../widgets/m3_progress.dart';
 import '../widgets/screenshot_gallery.dart';
@@ -260,6 +261,45 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     }
   }
 
+  Future<void> _changeLinkedGame() async {
+    final auth = context.read<AuthController>();
+    if (!auth.isSignedIn) {
+      context.push('/login');
+      return;
+    }
+    final entry = _entry;
+    final game = _game;
+    if (entry == null || game == null) return;
+
+    final api = context.read<ApiClient>();
+    final updated = await showGameLinkPickerSheet<GameEntry>(
+      context: context,
+      entryTitle: entry.title,
+      subtitle: 'Library entry',
+      currentCatalogId: entry.catalogId,
+      currentLinkedTitle: entry.title,
+      onSelect: (picked) async {
+        CatalogDetails? details;
+        try {
+          details = await api.getGameDetails(picked.id);
+        } catch (_) {
+          details = null;
+        }
+        return api.relinkLibraryEntry(entry.id, picked, details: details);
+      },
+    );
+
+    if (updated == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Linked to ${updated.title}')),
+    );
+    if (updated.catalogId != widget.id) {
+      context.pushReplacement('/game/${updated.catalogId}');
+    } else {
+      await _load();
+    }
+  }
+
   Future<void> _toggleFavorite() async {
     final auth = context.read<AuthController>();
     if (!auth.isSignedIn) {
@@ -290,6 +330,45 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     }
   }
 
+  Future<void> _changeLinkedGame() async {
+    final auth = context.read<AuthController>();
+    if (!auth.isSignedIn) {
+      context.push('/login');
+      return;
+    }
+    final entry = _entry;
+    final game = _game;
+    if (entry == null || game == null) return;
+
+    final api = context.read<ApiClient>();
+    final updated = await showGameLinkPickerSheet<GameEntry>(
+      context: context,
+      entryTitle: entry.title,
+      subtitle: 'Library entry',
+      currentCatalogId: entry.catalogId,
+      currentLinkedTitle: entry.title,
+      onSelect: (picked) async {
+        CatalogDetails? details;
+        try {
+          details = await api.getGameDetails(picked.id);
+        } catch (_) {
+          details = null;
+        }
+        return api.relinkLibraryEntry(entry.id, picked, details: details);
+      },
+    );
+
+    if (updated == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Linked to ${updated.title}')),
+    );
+    if (updated.catalogId != widget.id) {
+      context.pushReplacement('/game/${updated.catalogId}');
+    } else {
+      await _load();
+    }
+  }
+
   Future<void> _saveLog() async {
     if (_entry == null) return;
 
@@ -316,6 +395,45 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
       }
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _changeLinkedGame() async {
+    final auth = context.read<AuthController>();
+    if (!auth.isSignedIn) {
+      context.push('/login');
+      return;
+    }
+    final entry = _entry;
+    final game = _game;
+    if (entry == null || game == null) return;
+
+    final api = context.read<ApiClient>();
+    final updated = await showGameLinkPickerSheet<GameEntry>(
+      context: context,
+      entryTitle: entry.title,
+      subtitle: 'Library entry',
+      currentCatalogId: entry.catalogId,
+      currentLinkedTitle: entry.title,
+      onSelect: (picked) async {
+        CatalogDetails? details;
+        try {
+          details = await api.getGameDetails(picked.id);
+        } catch (_) {
+          details = null;
+        }
+        return api.relinkLibraryEntry(entry.id, picked, details: details);
+      },
+    );
+
+    if (updated == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Linked to ${updated.title}')),
+    );
+    if (updated.catalogId != widget.id) {
+      context.pushReplacement('/game/${updated.catalogId}');
+    } else {
+      await _load();
     }
   }
 
@@ -960,12 +1078,25 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.tonal(
-              onPressed: _saving ? null : _saveLog,
-              child: Text(_saving ? 'Saving…' : 'Save log'),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _saving ? null : _changeLinkedGame,
+                  icon: const Icon(Icons.link_rounded, size: 18),
+                  label: const Text(
+                    'Change game',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonal(
+                onPressed: _saving ? null : _saveLog,
+                child: Text(_saving ? 'Saving…' : 'Save log'),
+              ),
+            ],
           ),
         ],
       ),

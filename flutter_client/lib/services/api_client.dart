@@ -356,7 +356,77 @@ class ApiClient {
   Future<void> deletePs5Device(String id) async { await _send('DELETE', _u('/api/activity/device?id=$id')); }
   Future<void> clearUserCaches() async { _libraryCache = null; _libraryAt = null; _becauseCache.clear(); _activityCache.clear(); _trophyListCache = null; _trophyListAt = null; _prefs ??= await SharedPreferences.getInstance(); await _prefs!.remove(_libraryDiskKey); await _prefs!.remove(_becauseDiskKey); }
 
-  Future<GameEntry> addToLibrary(CatalogGame game, {String status = 'playing', int? score, num? hours, bool favorite = false, String? startedAt, String? finishedAt, CatalogDetails? details}) async { final decoded = await _send('POST', _u('/api/library'), jsonBody: true, body: {'catalogId': game.id, 'status': status, 'score': score, 'hours': hours, 'favorite': favorite, 'startedAt': startedAt, 'finishedAt': finishedAt, 'snapshot': {'title': details?.title ?? game.title, 'coverUrl': details?.coverUrl ?? game.coverUrl, 'headerUrl': details?.headerUrl ?? game.headerUrl, 'summary': details?.summary, 'releaseDate': details?.releaseDate, 'platforms': details?.platforms ?? game.platforms, 'genres': details?.genres ?? <String>[], 'metacritic': details?.metacritic ?? game.metacritic, 'developers': details?.developers ?? <String>[], 'publishers': details?.publishers ?? <String>[], 'screenshots': details?.screenshots ?? <String>[]}}); var entry = GameEntry.fromJson(decoded as Map<String, dynamic>); if (score != null || hours != null || favorite || startedAt != null || finishedAt != null) entry = await updateEntry(entry.id, {if (score != null) 'score': score, if (hours != null) 'hours': hours, 'favorite': favorite, if (startedAt != null) 'startedAt': startedAt, if (finishedAt != null) 'finishedAt': finishedAt}); _invalidateLibrary(); return entry; }
+  Map<String, dynamic> _snapshotFromGame(
+    CatalogGame game, {
+    CatalogDetails? details,
+  }) => {
+    'title': details?.title ?? game.title,
+    'coverUrl': details?.coverUrl ?? game.coverUrl,
+    'headerUrl': details?.headerUrl ?? game.headerUrl,
+    'summary': details?.summary,
+    'releaseDate': details?.releaseDate,
+    'platforms': details?.platforms ?? game.platforms,
+    'genres': details?.genres ?? <String>[],
+    'metacritic': details?.metacritic ?? game.metacritic,
+    'developers': details?.developers ?? <String>[],
+    'publishers': details?.publishers ?? <String>[],
+    'screenshots': details?.screenshots ?? <String>[],
+  };
+
+  Future<Map<String, dynamic>> linkActivityGame({
+    required String platform,
+    required String titleId,
+    String? titleName,
+    String? previousCatalogId,
+    required CatalogGame game,
+  }) async {
+    final decoded = await _send(
+      'POST',
+      _u('/api/activity/link'),
+      jsonBody: true,
+      body: {
+        'platform': platform,
+        'titleId': titleId,
+        'titleName': titleName,
+        'previousCatalogId': previousCatalogId,
+        'catalogId': game.id,
+        'title': game.title,
+        'coverUrl': game.coverUrl,
+        'headerUrl': game.headerUrl,
+      },
+    );
+    _activityCache.clear();
+    _trophyListCache = null;
+    _trophyListAt = null;
+    _invalidateLibrary();
+    if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    throw ApiException(500, 'Invalid link response');
+  }
+
+  Future<GameEntry> addToLibrary(CatalogGame game, {String status = 'playing', int? score, num? hours, bool favorite = false, String? startedAt, String? finishedAt, CatalogDetails? details}) async { final decoded = await _send('POST', _u('/api/library'), jsonBody: true, body: {'catalogId': game.id, 'status': status, 'score': score, 'hours': hours, 'favorite': favorite, 'startedAt': startedAt, 'finishedAt': finishedAt, 'snapshot': _snapshotFromGame(game, details: details)}); var entry = GameEntry.fromJson(decoded as Map<String, dynamic>); if (score != null || hours != null || favorite || startedAt != null || finishedAt != null) entry = await updateEntry(entry.id, {if (score != null) 'score': score, if (hours != null) 'hours': hours, 'favorite': favorite, if (startedAt != null) 'startedAt': startedAt, if (finishedAt != null) 'finishedAt': finishedAt}); _invalidateLibrary(); return entry; }
+  Future<GameEntry> relinkLibraryEntry(
+    int id,
+    CatalogGame game, {
+    CatalogDetails? details,
+  }) async {
+    final decoded = await _send(
+      'POST',
+      _u('/api/library/$id'),
+      jsonBody: true,
+      body: {
+        'catalogId': game.id,
+        'snapshot': _snapshotFromGame(game, details: details),
+      },
+    );
+    _invalidateLibrary();
+    _activityCache.clear();
+    _trophyListCache = null;
+    _trophyListAt = null;
+    if (decoded is Map) {
+      return GameEntry.fromJson(Map<String, dynamic>.from(decoded));
+    }
+    throw ApiException(500, 'Invalid entry response');
+  }
   Future<GameEntry> updateEntry(int id, Map<String, dynamic> updates) async { final decoded = await _send('PATCH', _u('/api/library/$id'), jsonBody: true, body: updates); _invalidateLibrary(); return GameEntry.fromJson(decoded as Map<String, dynamic>); }
   Future<void> deleteEntry(int id) async { await _send('DELETE', _u('/api/library/$id')); _invalidateLibrary(); }
   Future<Map<String, dynamic>> exportBackup() async { final decoded = await _send('GET', _u('/api/backup')); if (decoded is Map<String, dynamic>) return decoded; throw ApiException(500, 'Invalid backup'); }

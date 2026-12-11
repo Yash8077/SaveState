@@ -11,6 +11,7 @@ import '../../services/api_client.dart';
 import '../auth_ready_load.dart';
 import '../widgets/account_sheet.dart';
 import '../widgets/floating_scroll_header.dart';
+import '../widgets/game_link_picker_sheet.dart';
 import '../widgets/m3_progress.dart';
 import '../widgets/pill_nav.dart';
 
@@ -209,6 +210,40 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
 
     final title = row['titleName']?.toString() ?? '';
     context.push('/discover?q=${Uri.encodeComponent(title)}');
+  }
+
+  Future<void> _changeLinkedGame(Map<String, dynamic> row) async {
+    final titleId = row['titleId']?.toString() ?? '';
+    if (titleId.isEmpty) return;
+    final platform = row['platform']?.toString() == 'ps4' ? 'ps4' : 'ps5';
+    final titleName = row['titleName']?.toString() ?? titleId;
+    final currentCatalogId = _catalogId(row);
+    final currentLinkedTitle = row['linkedTitle']?.toString();
+    final api = context.read<ApiClient>();
+
+    final picked = await showGameLinkPickerSheet<CatalogGame>(
+      context: context,
+      entryTitle: titleName,
+      subtitle: '${platform.toUpperCase()} · $titleId',
+      currentCatalogId: currentCatalogId,
+      currentLinkedTitle: currentLinkedTitle,
+      onSelect: (game) async {
+        await api.linkActivityGame(
+          platform: platform,
+          titleId: titleId,
+          titleName: titleName,
+          previousCatalogId: currentCatalogId,
+          game: game,
+        );
+        return game;
+      },
+    );
+
+    if (picked == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Linked to ${picked.title}')),
+    );
+    await _fetchInitial(force: true);
   }
 
   Map<String, List<Map<String, dynamic>>> get _byDay {
@@ -515,58 +550,86 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
 
   Widget _heroGame(ColorScheme scheme, Map<String, dynamic> game) {
     final cover = _cover(game);
+    final hasCatalog = (_catalogId(game) ?? '').isNotEmpty;
 
     return Container(
-      width: 205,
+      width: 220,
       margin: const EdgeInsets.only(left: 20),
-      padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
         color: scheme.surface.withOpacity(0.22),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
-          if (cover != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(13),
-              child: SizedBox(
-                width: 50,
-                height: 70,
-                child: CachedNetworkImage(
-                  imageUrl: cover,
-                  fit: BoxFit.cover,
+          Expanded(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () => _openGame(game),
+                borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(9, 9, 4, 9),
+                  child: Row(
+                    children: [
+                      if (cover != null)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(13),
+                          child: SizedBox(
+                            width: 50,
+                            height: 70,
+                            child: CachedNetworkImage(
+                              imageUrl: cover,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'MOST PLAYED',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.1,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              game['titleName']?.toString() ?? 'Unknown game',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _duration(
+                                (game['seconds'] as num?)?.toInt() ?? 0,
+                              ),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'MOST PLAYED',
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  game['titleName']?.toString() ?? 'Unknown game',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _duration((game['seconds'] as num?)?.toInt() ?? 0),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: hasCatalog ? 'Change linked game' : 'Link to catalog game',
+            onPressed: () => _changeLinkedGame(game),
+            icon: Icon(
+              Icons.link_rounded,
+              size: 18,
+              color: scheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -659,99 +722,117 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                 final seconds = (game['seconds'] as num?)?.toInt() ?? 0;
                 return SizedBox(
                   width: 138,
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      onTap: () => _openGame(game),
-                      borderRadius: BorderRadius.circular(18),
-                      child: Ink(
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (cover != null)
-                              CachedNetworkImage(
-                                imageUrl: cover,
-                                fit: BoxFit.cover,
-                              )
-                            else
-                              ColoredBox(
-                                color: scheme.surfaceContainerHighest,
-                              ),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.transparent,
-                                    Colors.black.withOpacity(0.94),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 9,
-                              top: 9,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.45),
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                                child: Text(
-                                  '#${index + 1}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Material(
+                          color: scheme.surfaceContainerHigh,
+                          child: InkWell(
+                            onTap: () => _openGame(game),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (cover != null)
+                                  CachedNetworkImage(
+                                    imageUrl: cover,
+                                    fit: BoxFit.cover,
+                                  )
+                                else
+                                  ColoredBox(
+                                    color: scheme.surfaceContainerHighest,
                                   ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              left: 10,
-                              right: 10,
-                              bottom: 10,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    game['titleName']?.toString() ??
-                                        'Unknown game',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12,
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        Colors.black.withOpacity(0.94),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _duration(seconds),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
+                                ),
+                                Positioned(
+                                  left: 9,
+                                  top: 9,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withOpacity(0.45),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      '#${index + 1}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                                Positioned(
+                                  left: 10,
+                                  right: 10,
+                                  bottom: 10,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        game['titleName']?.toString() ??
+                                            'Unknown game',
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        _duration(seconds),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        Positioned(
+                          right: 8,
+                          top: 8,
+                          child: Material(
+                            color: Colors.black.withOpacity(0.55),
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => _changeLinkedGame(game),
+                              child: const Padding(
+                                padding: EdgeInsets.all(6),
+                                child: Icon(
+                                  Icons.link_rounded,
+                                  size: 15,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
                   ),
                 );
               },
@@ -1224,66 +1305,94 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             ...rows.map(
               (row) => Padding(
                 padding: EdgeInsets.only(bottom: mobile ? 9 : 7),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: () => _openGame(row),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainer,
                     borderRadius: BorderRadius.circular(15),
-                    child: Ink(
-                    padding: EdgeInsets.all(mobile ? 9 : 7),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: Row(
-                      children: [
-                        _thumb(row, scheme),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                row['titleName']?.toString() ??
-                                    'Unknown game',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: mobile ? 13 : 12,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            onTap: () => _openGame(row),
+                            borderRadius: BorderRadius.circular(15),
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                mobile ? 9 : 7,
+                                mobile ? 9 : 7,
+                                4,
+                                mobile ? 9 : 7,
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${row['sessions'] ?? 0} session${row['sessions'] == 1 ? '' : 's'}',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: scheme.onSurfaceVariant,
-                                ),
+                              child: Row(
+                                children: [
+                                  _thumb(row, scheme),
+                                  const SizedBox(width: 11),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          row['titleName']?.toString() ??
+                                              'Unknown game',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: mobile ? 13 : 12,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${row['sessions'] ?? 0} session${row['sessions'] == 1 ? '' : 's'}',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    _duration(
+                                      (row['seconds'] as num?)?.toInt() ?? 0,
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _duration(
-                            (row['seconds'] as num?)?.toInt() ?? 0,
-                          ),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                          ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: (_catalogId(row) ?? '').isNotEmpty
+                            ? 'Change linked game'
+                            : 'Link to catalog game',
+                        onPressed: () => _changeLinkedGame(row),
+                        icon: Icon(
+                          Icons.link_rounded,
+                          size: 17,
+                          color: scheme.onSurfaceVariant,
                         ),
-                        const SizedBox(width: 5),
-                        Icon(
+                      ),
+                      Padding(
+                        padding: EdgeInsets.only(right: mobile ? 8 : 6),
+                        child: Icon(
                           Icons.chevron_right_rounded,
                           size: 18,
                           color: scheme.onSurfaceVariant,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ),
                 ),
               ),
             ),

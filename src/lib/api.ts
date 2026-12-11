@@ -214,48 +214,14 @@ export const relinkEntry = createServerFn({ method: "POST" })
   .validator(relinkEntryInput)
   .handler(async ({ context, data }) => {
     const { getSql } = await import("@/lib/db");
-    const { relinkEntryRow } = await import("@/lib/library.server");
-    const { canonicalCatalogId } = await import("@/lib/trophy-read.server");
-    const sql = await getSql();
-    const canonicalId = canonicalCatalogId(data.catalogId);
-    const { entry, previousCatalogId } = await relinkEntryRow(
-      sql,
-      context.userId,
-      { ...data, catalogId: canonicalId },
+    const { relinkLibraryEntryWithSideEffects } = await import(
+      "@/lib/relink.server"
     );
-    if (previousCatalogId !== canonicalId) {
-      await sql.query(
-        `update ps5_title_links
-            set catalog_id = $1,
-                title = $2,
-                cover_url = $3,
-                header_url = $4,
-                updated_at = now()
-          where user_id = $5 and catalog_id = $6`,
-        [
-          canonicalId,
-          data.snapshot.title,
-          data.snapshot.coverUrl,
-          data.snapshot.headerUrl,
-          context.userId,
-          previousCatalogId,
-        ],
-      );
-      await sql.query(
-        `update catalog_trophy_identities
-            set catalog_id = $1,
-                updated_at = now()
-          where catalog_id = $2
-            and not exists (
-              select 1 from catalog_trophy_identities c2
-               where c2.catalog_id = $1
-                 and c2.platform = catalog_trophy_identities.platform
-                 and c2.title_id = catalog_trophy_identities.title_id
-            )`,
-        [canonicalId, previousCatalogId],
-      );
-    }
-    return entry;
+    return relinkLibraryEntryWithSideEffects(
+      await getSql(),
+      context.userId,
+      data,
+    );
   });
 
 export const removeEntry = createServerFn({ method: "POST" })
