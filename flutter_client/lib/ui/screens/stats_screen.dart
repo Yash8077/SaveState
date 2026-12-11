@@ -254,6 +254,19 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                           ),
                         ),
                       ),
+                      FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                        onPressed: () => context.push('/wrapped'),
+                        icon: const Icon(Icons.auto_awesome, size: 16),
+                        label: const Text('2026 Wrap-Up'),
+                      ),
+                      const SizedBox(width: 8),
                       const AccountAvatarButton(size: 38),
                     ],
                   ),
@@ -376,6 +389,12 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                     : Icons.refresh_rounded,
               ),
               label: Text(action),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => context.push('/wrapped'),
+              icon: const Icon(Icons.auto_awesome, size: 18),
+              label: const Text('Preview 2026 Wrap-Up (Demo)'),
             ),
           ],
         ),

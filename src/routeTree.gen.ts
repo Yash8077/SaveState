@@ -18,6 +18,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TrophiesRouteImport } from './routes/trophies'
+import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as ApiActivityRouteImport } from './routes/api/activity'
 import { Route as ApiBackupRouteImport } from './routes/api/backup'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
@@ -90,6 +91,11 @@ const StatsRoute = StatsRouteImport.update({
 const TrophiesRoute = TrophiesRouteImport.update({
   id: '/trophies',
   path: '/trophies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WrappedRoute = WrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiActivityRoute = ApiActivityRouteImport.update({
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrapped': typeof WrappedRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrapped': typeof WrappedRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
@@ -323,6 +331,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrapped': typeof WrappedRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
@@ -364,6 +373,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrapped'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
@@ -403,6 +413,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrapped'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
@@ -442,6 +453,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrapped'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
@@ -482,6 +494,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
   TrophiesRoute: typeof TrophiesRouteWithChildren
+  WrappedRoute: typeof WrappedRoute
   ApiActivityRoute: typeof ApiActivityRouteWithChildren
   ApiBackupRoute: typeof ApiBackupRoute
   ApiConfigRoute: typeof ApiConfigRoute
@@ -569,6 +582,13 @@ declare module '@tanstack/react-router' {
       path: '/trophies'
       fullPath: '/trophies'
       preLoaderRoute: typeof TrophiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wrapped': {
+      id: '/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof WrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/activity': {
@@ -842,6 +862,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
   TrophiesRoute: TrophiesRouteWithChildren,
+  WrappedRoute: WrappedRoute,
   ApiActivityRoute: ApiActivityRouteWithChildren,
   ApiBackupRoute: ApiBackupRoute,
   ApiConfigRoute: ApiConfigRoute,
@@ -868,12 +889,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

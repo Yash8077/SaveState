@@ -349,6 +349,48 @@ html[data-accent="rose"] {
   justify-content: start;
 }
 
+.wrapped-vertical-track {
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+}
+
+.wrapped-vertical-track::-webkit-scrollbar,
+.wrapped-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.wrapped-carousel-track {
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: manipulation;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wrapped-vertical-track,
+  .wrapped-carousel-track {
+    scroll-behavior: smooth;
+  }
+}
+
+.wrapped-dot-canopy {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1.15px, transparent 1.15px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 0%, black 15%, transparent 80%);
+}
+
+.wrapped-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.03) 0px,
+    rgba(255, 255, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
