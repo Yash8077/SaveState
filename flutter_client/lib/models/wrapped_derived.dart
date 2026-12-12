@@ -89,7 +89,7 @@ List<WrappedSlideId> visibleSlideIds(WrappedData data) {
     slides.addAll([
       WrappedSlideId.trophiesHappened,
       WrappedSlideId.youEarnedThem,
-      WrappedSlideId.rememberMoments,
+      if (data.trophies?.hasHighlights ?? false) WrappedSlideId.rememberMoments,
     ]);
   }
   slides.add(WrappedSlideId.thankYou);
@@ -103,10 +103,10 @@ int computeSharePct(int hours, int totalHours) {
 }
 
 String streakLabel(int longestStreak) {
-  if (longestStreak >= 30) return 'Unstoppable $longestStreak-day streak';
-  if (longestStreak >= 14) return 'Locked-in $longestStreak-day streak';
-  if (longestStreak >= 7) return 'Steady $longestStreak-day streak';
-  if (longestStreak >= 2) return '$longestStreak-day streak';
+  if (longestStreak >= 30) return 'Unstoppable $longestStreak\u2011day streak';
+  if (longestStreak >= 14) return 'Locked\u2011in $longestStreak\u2011day streak';
+  if (longestStreak >= 7) return 'Steady $longestStreak\u2011day streak';
+  if (longestStreak >= 2) return '$longestStreak\u2011day streak';
   return 'Every session counts';
 }
 

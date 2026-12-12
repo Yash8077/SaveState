@@ -7,12 +7,14 @@ import 'package:provider/provider.dart';
 
 import '../../models/artwork_resolver.dart';
 import '../../models/types.dart';
+import '../../models/wrapped_demo.dart';
 import '../../services/api_client.dart';
 import '../auth_ready_load.dart';
 import '../widgets/account_sheet.dart';
 import '../widgets/floating_scroll_header.dart';
 import '../widgets/m3_progress.dart';
 import '../widgets/pill_nav.dart';
+import '../wrapped/wrapped_stats_teaser.dart';
 
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
@@ -25,6 +27,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
   List<GameEntry> _entries = [];
   Map<String, dynamic> _allTimeActivity = const {};
   Map<String, dynamic> _monthActivity = const {};
+  WrappedData? _wrappedData;
 
   bool _isLoading = true;
   bool _isMonthLoading = false;
@@ -68,14 +71,19 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
         client.getLibrary(force: force),
         client.getActivity(force: force),
         client.getActivity(force: force, month: _monthKey),
+        client.getWrapped(year: 2026).catchError((_) => <String, dynamic>{}),
       ]);
 
       if (!mounted) return;
+      final wrappedRaw = results[3] as Map<String, dynamic>;
+      final parsedWrapped =
+          wrappedRaw.isNotEmpty ? WrappedData.fromJson(wrappedRaw) : null;
 
       setState(() {
         _entries = results[0] as List<GameEntry>;
         _allTimeActivity = results[1] as Map<String, dynamic>;
         _monthActivity = results[2] as Map<String, dynamic>;
+        _wrappedData = parsedWrapped;
         _selectedDate = _initialSelectedDate();
         _isLoading = false;
       });
@@ -254,19 +262,6 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                           ),
                         ),
                       ),
-                      FilledButton.tonalIcon(
-                        style: FilledButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                        ),
-                        onPressed: () => context.push('/wrapped'),
-                        icon: const Icon(Icons.auto_awesome, size: 16),
-                        label: const Text('2026 Wrap-Up'),
-                      ),
-                      const SizedBox(width: 8),
                       const AccountAvatarButton(size: 38),
                     ],
                   ),
@@ -336,6 +331,10 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + floatingPillClearance(context)),
             children: [
+              if (_wrappedData != null && !_wrappedData!.isEmpty) ...[
+                WrappedStatsTeaser(wrapped: _wrappedData),
+                const SizedBox(height: 16),
+              ],
               _buildHero(theme, scheme, wide),
               const SizedBox(height: 16),
               _buildMostPlayed(theme, scheme),
@@ -389,12 +388,6 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                     : Icons.refresh_rounded,
               ),
               label: Text(action),
-            ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: () => context.push('/wrapped'),
-              icon: const Icon(Icons.auto_awesome, size: 18),
-              label: const Text('Preview 2026 Wrap-Up (Demo)'),
             ),
           ],
         ),

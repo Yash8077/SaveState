@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../models/wrapped_demo.dart';
@@ -140,6 +142,7 @@ class WrappedHeroStack extends StatefulWidget {
   final bool trophiesAvailable;
   final WrappedPalette palette;
   final bool active;
+  final Color? accentColor;
 
   const WrappedHeroStack({
     super.key,
@@ -147,6 +150,7 @@ class WrappedHeroStack extends StatefulWidget {
     required this.trophiesAvailable,
     required this.palette,
     required this.active,
+    this.accentColor,
   });
 
   @override
@@ -176,43 +180,54 @@ class _WrappedHeroStackState extends State<WrappedHeroStack>
   Widget build(BuildContext context) {
     if (widget.games.isEmpty) return const SizedBox.shrink();
     final disabled = wrappedAnimationsDisabled(context);
+    final screenW = MediaQuery.sizeOf(context).width;
+    final desktop = screenW >= 900;
+    final boxW = desktop ? 460.0 : math.min(screenW * 0.88, 420.0);
+    final boxH = desktop ? 390.0 : 264.0;
+    final leadW = desktop ? 240.0 : 168.0;
+    final leadH = desktop ? 320.0 : 224.0;
+    final sideW = desktop ? 208.0 : 144.0;
+    final sideH = desktop ? 288.0 : 192.0;
+    final accent = widget.accentColor ?? widget.palette.heroAccentA;
     final lead = widget.games[0];
     final second = widget.games.length > 1 ? widget.games[1] : lead;
     final third = widget.games.length > 2 ? widget.games[2] : second;
 
     Widget stack = SizedBox(
-      width: 260,
-      height: 176,
+      width: boxW,
+      height: boxH,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Positioned(
-            left: 16,
-            top: 18,
+            left: desktop ? 0 : 8,
+            top: desktop ? 26 : 18,
             child: Transform.rotate(
               angle: -0.15,
-              child: _posterFrame(third, 94, 128, widget.palette.heroBorder),
+              child: _posterFrame(
+                  third, sideW, sideH, widget.palette.heroBorder),
             ),
           ),
           Positioned(
-            right: 16,
-            top: 18,
+            right: desktop ? 0 : 8,
+            top: desktop ? 26 : 18,
             child: Transform.rotate(
               angle: 0.14,
-              child: _posterFrame(second, 94, 128, widget.palette.heroBorder),
+              child: _posterFrame(
+                  second, sideW, sideH, widget.palette.heroBorder),
             ),
           ),
-          _posterFrame(lead, 112, 150, widget.palette.heroAccentA, width: 2),
+          _posterFrame(lead, leadW, leadH, accent, width: 2),
           if (widget.trophiesAvailable) ...[
             Positioned(
-              left: 34,
+              left: desktop ? 64 : 44,
               bottom: 0,
-              child: _trophyChip('platinum', 22),
+              child: _trophyChip('platinum', desktop ? 36 : 28),
             ),
             Positioned(
-              right: 34,
+              right: desktop ? 64 : 44,
               bottom: 0,
-              child: _trophyChip('gold', 20),
+              child: _trophyChip('gold', desktop ? 36 : 28),
             ),
           ],
         ],
@@ -236,29 +251,38 @@ class _WrappedHeroStackState extends State<WrappedHeroStack>
     double w,
     double h,
     Color border, {
-    double width = 1.2,
+    double width = 1.4,
   }) {
     return Container(
       width: w,
       height: h,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: border, width: width),
       ),
       clipBehavior: Clip.antiAlias,
-      child: WrappedPoster(title: game.title, coverUrl: game.coverUrl),
+      child: WrappedPoster(
+        title: game.title,
+        coverUrl: game.coverUrl,
+        showTitle: false,
+      ),
     );
   }
 
   Widget _trophyChip(String tier, double size) {
     return Container(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: widget.palette.heroBg,
         shape: BoxShape.circle,
         border: Border.all(color: widget.palette.heroBorder),
       ),
-      child: TrophyTierIcon(type: tier, size: size, graded: false),
+      child: TrophyTierIcon(
+        type: tier,
+        size: size,
+        graded: false,
+        shrinkWrapWidth: true,
+      ),
     );
   }
 }

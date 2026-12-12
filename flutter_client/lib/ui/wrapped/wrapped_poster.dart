@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../models/artwork_resolver.dart';
 import '../../models/wrapped_derived.dart';
 
 class WrappedPoster extends StatelessWidget {
@@ -8,6 +9,7 @@ class WrappedPoster extends StatelessWidget {
   final String? coverUrl;
   final double parallaxX;
   final bool compact;
+  final bool showTitle;
   final BorderRadius? borderRadius;
 
   const WrappedPoster({
@@ -16,6 +18,7 @@ class WrappedPoster extends StatelessWidget {
     this.coverUrl,
     this.parallaxX = 0,
     this.compact = false,
+    this.showTitle = true,
     this.borderRadius,
   });
 
@@ -24,11 +27,12 @@ class WrappedPoster extends StatelessWidget {
     final fallback = _GeneratedPoster(
       title: title,
       compact: compact,
+      showTitle: showTitle,
       parallaxX: parallaxX,
     );
 
     Widget content;
-    final url = coverUrl?.trim();
+    final url = normalizeArtUrl(coverUrl);
     if (url != null && url.isNotEmpty) {
       content = Transform.translate(
         offset: Offset(parallaxX, 0),
@@ -56,11 +60,13 @@ class WrappedPoster extends StatelessWidget {
 class _GeneratedPoster extends StatelessWidget {
   final String title;
   final bool compact;
+  final bool showTitle;
   final double parallaxX;
 
   const _GeneratedPoster({
     required this.title,
     required this.compact,
+    required this.showTitle,
     required this.parallaxX,
   });
 
@@ -124,7 +130,7 @@ class _GeneratedPoster extends StatelessWidget {
                     )
                   else
                     const SizedBox.shrink(),
-                  if (title.isNotEmpty)
+                  if (showTitle && title.isNotEmpty)
                     Text(
                       title.toUpperCase(),
                       maxLines: 3,

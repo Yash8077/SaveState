@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'wrapped_palette.dart';
@@ -97,20 +98,21 @@ class WrappedEmptyState extends StatelessWidget {
                     spacing: 10,
                     runSpacing: 10,
                     children: [
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: WrappedMotionTokens.minTapTarget,
-                          minHeight: WrappedMotionTokens.minTapTarget,
-                        ),
-                        child: FilledButton(
-                          onPressed: onPreviewFull,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: palette.accentA,
-                            foregroundColor: palette.onAccentA,
+                      if (kDebugMode)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: WrappedMotionTokens.minTapTarget,
+                            minHeight: WrappedMotionTokens.minTapTarget,
                           ),
-                          child: const Text('Preview 2026 Fixture'),
+                          child: FilledButton(
+                            onPressed: onPreviewFull,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: palette.accentA,
+                              foregroundColor: palette.onAccentA,
+                            ),
+                            child: const Text('Preview 2026 Fixture'),
+                          ),
                         ),
-                      ),
                       ConstrainedBox(
                         constraints: const BoxConstraints(
                           minWidth: WrappedMotionTokens.minTapTarget,

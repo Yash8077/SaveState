@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../models/wrapped_demo.dart';
 import '../../models/wrapped_derived.dart';
 import '../../models/wrapped_loader.dart';
+import '../../services/api_client.dart';
 import '../../state/theme_controller.dart';
 import '../wrapped/wrapped_backdrop.dart';
 import '../wrapped/wrapped_fx.dart';
@@ -25,19 +27,36 @@ class WrappedScreen extends StatefulWidget {
 
 class _WrappedScreenState extends State<WrappedScreen> {
   final PageController _pageController = PageController();
-  WrappedFixtureVariant _variant = WrappedFixtureVariant.withTrophies;
+  WrappedFixtureVariant _variant =
+      kDebugMode ? WrappedFixtureVariant.withTrophies : WrappedFixtureVariant.live;
   WrappedData? _data;
   bool _loading = true;
   String? _error;
   int _activeSlide = 0;
+  Set<int> _seenSlides = {0};
+  int _replayEpoch = 0;
   bool _hasMoved = false;
   int _wipeTrigger = 0;
+  int _slideCount = 0;
   void Function(int index)? _monthlyJump;
 
   @override
   void initState() {
     super.initState();
-    _load(_variant);
+    _pageController.addListener(_onPageScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load(_variant));
+  }
+
+  void _onPageScroll() {
+    if (!_pageController.hasClients || !mounted || _slideCount <= 0) return;
+    final page = _pageController.page ?? _activeSlide.toDouble();
+    final a = page.floor().clamp(0, _slideCount - 1);
+    final b = page.ceil().clamp(0, _slideCount - 1);
+    if (!_seenSlides.contains(a) || !_seenSlides.contains(b)) {
+      setState(() {
+        _seenSlides = {..._seenSlides, a, b};
+      });
+    }
   }
 
   Future<void> _load(WrappedFixtureVariant variant) async {
@@ -47,11 +66,14 @@ class _WrappedScreenState extends State<WrappedScreen> {
       _variant = variant;
     });
     try {
-      final loaded = await loadWrappedFixture(variant);
+      final api = context.read<ApiClient>();
+      final loaded = await loadWrappedLiveOrFixture(api: api, variant: variant);
       if (!mounted) return;
       setState(() {
         _data = loaded;
         _activeSlide = 0;
+        _seenSlides = {0};
+        _replayEpoch = 0;
         _hasMoved = false;
         _loading = false;
       });
@@ -66,6 +88,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
 
   @override
   void dispose() {
+    _pageController.removeListener(_onPageScroll);
     _pageController.dispose();
     super.dispose();
   }
@@ -129,6 +152,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
     }
 
     final ids = visibleSlideIds(data);
+    _slideCount = ids.length;
     final stageCycle = palette.orderedAccents(data.yearTheme.accentOrder);
     final heroCycle =
         palette.orderedAccents(data.yearTheme.accentOrder, onHero: true);
@@ -144,6 +168,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
     ];
     final currentId = ids[_activeSlide.clamp(0, ids.length - 1)];
     final onHero = isHeroStageTheme(wrappedSlideMeta(currentId).$2);
+    final resetToken = '${_variant.name}-$_replayEpoch';
 
     return CallbackShortcuts(
       bindings: {
@@ -178,23 +203,27 @@ class _WrappedScreenState extends State<WrappedScreen> {
                     itemCount: ids.length,
                     onPageChanged: (idx) => setState(() {
                       _activeSlide = idx;
+                      _seenSlides = {..._seenSlides, idx};
                       if (idx > 0) _hasMoved = true;
                       if (!wrappedAnimationsDisabled(context)) _wipeTrigger++;
                     }),
                     itemBuilder: (_, idx) {
                       final id = ids[idx];
                       final (label, theme) = wrappedSlideMeta(id);
+                      final accentColor = navSlides[idx].accent;
                       return WrappedSlideFrame(
                         semanticLabel: '$label, slide ${idx + 1} of ${ids.length}',
                         theme: theme,
                         palette: palette,
+                        heroAccent: accentColor,
                         child: buildWrappedSlideBody(
                           id: id,
                           data: data,
                           palette: palette,
-                          active: idx == _activeSlide,
-                          resetToken: _variant.name,
+                          active: _seenSlides.contains(idx),
+                          resetToken: resetToken,
                           showHint: !_hasMoved,
+                          accentColor: accentColor,
                           onSelectGame: (g) => showWrappedGameDetailDialog(
                             context,
                             data: data,
@@ -203,7 +232,13 @@ class _WrappedScreenState extends State<WrappedScreen> {
                           ),
                           onSelectMonth: (mIdx) => _jumpToMonth(mIdx, ids),
                           onMonthlyReady: (fn) => _monthlyJump = fn,
-                          onReplay: () => _jumpToSlide(0, ids.length),
+                          onReplay: () {
+                            setState(() {
+                              _seenSlides = {0};
+                              _replayEpoch++;
+                            });
+                            _jumpToSlide(0, ids.length);
+                          },
                           onBack: _leave,
                         ),
                       );

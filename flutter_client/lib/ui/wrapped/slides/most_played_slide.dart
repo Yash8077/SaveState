@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../models/wrapped_demo.dart';
@@ -11,6 +13,7 @@ class MostPlayedSlide extends StatelessWidget {
   final WrappedPalette palette;
   final bool active;
   final String resetToken;
+  final Color? accentColor;
 
   const MostPlayedSlide({
     super.key,
@@ -18,155 +21,174 @@ class MostPlayedSlide extends StatelessWidget {
     required this.palette,
     required this.active,
     required this.resetToken,
+    this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    final lead = data.topGames.isNotEmpty ? data.topGames.first : null;
-    final rest = data.topGames.skip(1).take(4).toList();
+    final games = data.topGames;
+    if (games.isEmpty) return const SizedBox.shrink();
+    final screenW = MediaQuery.sizeOf(context).width;
+    final desktop = screenW >= 900;
+    final accent = accentColor ?? palette.accentA;
+    final lead = games.first;
+    final rest = games.skip(1).toList();
+    final leadPct = lead.pctOfTotal > 0
+        ? lead.pctOfTotal
+        : computeSharePct(lead.hours, data.totals.hours);
+    final heroWidth = desktop ? 380.0 : math.min(screenW * 0.88, 420.0);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 620;
-        final heroCard = lead == null
-            ? const SizedBox.shrink()
-            : WrappedReveal(
-                active: active,
-                index: 1,
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: palette.panelHigh,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: palette.border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AspectRatio(
-                        aspectRatio: 16 / 10,
-                        child: WrappedPoster(
-                          title: lead.title,
-                          coverUrl: lead.coverUrl,
-                          borderRadius: BorderRadius.circular(14),
+    final heroCard = SizedBox(
+      width: heroWidth,
+      child: WrappedReveal(
+        active: active,
+        resetToken: resetToken,
+        index: 1,
+        child: Container(
+          decoration: BoxDecoration(
+            color: palette.panelHigh,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: accent, width: 2),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AspectRatio(
+                aspectRatio: desktop ? 3 / 4 : 4 / 3,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    WrappedPoster(
+                      title: lead.title,
+                      coverUrl: lead.coverUrl,
+                      showTitle: false,
+                    ),
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '#1 MOST PLAYED',
+                          style: TextStyle(
+                            color: palette.onAccentA,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
-                            decoration: BoxDecoration(
-                              color: palette.accentA,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              '${lead.rank}',
-                              style: TextStyle(
-                                color: palette.onAccentA,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  lead.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: palette.text,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                Row(
-                                  children: [
-                                    CountUpText(
-                                      value: lead.hours,
-                                      active: active,
-                                      resetToken: resetToken,
-                                      suffix: ' hours',
-                                      style: TextStyle(
-                                        color: palette.accentA,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    Text(
-                                      ' · ${lead.pctOfTotal > 0 ? lead.pctOfTotal : computeSharePct(lead.hours, data.totals.hours)}% of year',
-                                      style: TextStyle(
-                                        color: palette.textMuted,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
-
-        final listColumn = Column(
-          children: [
-            for (var i = 0; i < rest.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: WrappedReveal(
-                  active: active,
-                  index: i + 2,
-                  child: _rankRow(rest[i]),
+                    ),
+                  ],
                 ),
               ),
-          ],
-        );
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            WrappedTypeHeading(
-              text: 'YOUR MOST-PLAYED GAMES',
-              active: active,
-              palette: palette,
-            ),
-            const SizedBox(height: 22),
-            if (wide)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 11, child: heroCard),
-                  const SizedBox(width: 24),
-                  Expanded(flex: 10, child: listColumn),
-                ],
-              )
-            else ...[
-              heroCard,
-              const SizedBox(height: 16),
-              listColumn,
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      lead.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.text,
+                        fontSize: desktop ? 24 : 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        CountUpText(
+                          value: lead.hours,
+                          active: active,
+                          resetToken: resetToken,
+                          suffix: ' hours',
+                          style: TextStyle(
+                            color: accent,
+                            fontSize: desktop ? 22 : 17,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '$leadPct% of ${data.year}',
+                          style: TextStyle(
+                            color: palette.textMuted,
+                            fontSize: desktop ? 14 : 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ],
-          ],
-        );
-      },
+          ),
+        ),
+      ),
+    );
+
+    final listRows = Column(
+      children: [
+        for (var i = 0; i < rest.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i == rest.length - 1 ? 0 : 10),
+            child: WrappedReveal(
+              active: active,
+              resetToken: resetToken,
+              index: i + 2,
+              child: _runnerUpRow(rest[i], desktop, accent),
+            ),
+          ),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        WrappedTypeHeading(
+          text: 'YOUR MOST-PLAYED GAMES',
+          active: active,
+          resetToken: resetToken,
+          palette: palette,
+          accentColor: accent,
+        ),
+        const SizedBox(height: 22),
+        if (desktop)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              heroCard,
+              const SizedBox(width: 36),
+              Expanded(child: listRows),
+            ],
+          )
+        else ...[
+          heroCard,
+          const SizedBox(height: 16),
+          listRows,
+        ],
+      ],
     );
   }
 
-  Widget _rankRow(WrappedTopGame g) {
-    final pct =
-        g.pctOfTotal > 0 ? g.pctOfTotal : computeSharePct(g.hours, data.totals.hours);
+  Widget _runnerUpRow(WrappedTopGame g, bool desktop, Color accent) {
+    final pct = g.pctOfTotal > 0
+        ? g.pctOfTotal
+        : computeSharePct(g.hours, data.totals.hours);
     return Container(
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(desktop ? 14 : 10),
       decoration: BoxDecoration(
         color: palette.panel,
         borderRadius: BorderRadius.circular(16),
@@ -175,29 +197,30 @@ class MostPlayedSlide extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 24,
+            width: 28,
             child: Text(
               '${g.rank}',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: palette.accentA,
-                fontSize: 16,
+                color: accent,
+                fontSize: desktop ? 20 : 16,
                 fontWeight: FontWeight.w900,
               ),
             ),
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: 48,
-            height: 48,
+            width: desktop ? 64 : 48,
+            height: desktop ? 64 : 48,
             child: WrappedPoster(
               title: g.title,
               coverUrl: g.coverUrl,
               compact: true,
-              borderRadius: BorderRadius.circular(8),
+              showTitle: false,
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,7 +234,7 @@ class MostPlayedSlide extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: palette.text,
-                          fontSize: 13.5,
+                          fontSize: desktop ? 16 : 13.5,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -221,7 +244,7 @@ class MostPlayedSlide extends StatelessWidget {
                       '${g.hours}h',
                       style: TextStyle(
                         color: palette.textMuted,
-                        fontSize: 12,
+                        fontSize: desktop ? 14.5 : 12,
                         fontWeight: FontWeight.w800,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -232,9 +255,10 @@ class MostPlayedSlide extends StatelessWidget {
                 WrappedSpringBar(
                   fraction: (pct / 30).clamp(0.08, 1.0),
                   active: active,
-                  color: palette.accentA,
+                  resetToken: resetToken,
+                  color: accent,
                   trackColor: palette.panelHigh,
-                  thickness: 7,
+                  thickness: 8,
                 ),
               ],
             ),

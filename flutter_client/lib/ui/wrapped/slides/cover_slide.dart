@@ -16,6 +16,8 @@ class CoverSlide extends StatefulWidget {
   final WrappedPalette palette;
   final bool active;
   final bool showHint;
+  final Color? accentColor;
+  final String resetToken;
 
   const CoverSlide({
     super.key,
@@ -23,6 +25,8 @@ class CoverSlide extends StatefulWidget {
     required this.palette,
     required this.active,
     required this.showHint,
+    this.accentColor,
+    this.resetToken = '',
   });
 
   @override
@@ -55,152 +59,148 @@ class _CoverSlideState extends State<CoverSlide>
   @override
   Widget build(BuildContext context) {
     final disabled = wrappedAnimationsDisabled(context);
-    final posters = widget.data.topGames.take(4).toList();
+    final screenW = MediaQuery.sizeOf(context).width;
+    final desktop = screenW >= 900;
+    final accent = widget.accentColor ?? widget.palette.heroAccentA;
+    final posters = widget.data.topGames.take(3).toList();
     final tiltRad = (WrappedMotionTokens.introTiltDeg * math.pi) / 180;
 
-    return Column(
+    final identityBlock = Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
-        if (posters.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _collageTile(posters[0], -tiltRad, -28, disabled),
-                if (posters.length > 1)
-                  _collageTile(posters[1], tiltRad, 28, disabled)
-                else
-                  const SizedBox.shrink(),
-              ],
-            ),
-          ),
         WrappedReveal(
           active: widget.active,
+          resetToken: widget.resetToken,
           index: 0,
-          child: Column(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: widget.palette.heroBg,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: widget.palette.heroBorder),
                 ),
-                child: const SaveStateMark(size: 30),
+                child: const SaveStateMark(size: 28),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(width: 10),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
                   color: widget.palette.heroBg,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: widget.palette.heroAccentA),
+                  border: Border.all(color: accent),
                 ),
                 child: Text(
                   widget.data.yearTheme.word,
                   style: TextStyle(
-                    color: widget.palette.heroAccentA,
-                    fontSize: 11,
+                    color: accent,
+                    fontSize: desktop ? 13 : 11,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 2.0,
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                '${widget.data.year} WRAP-UP_',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: widget.palette.heroText,
-                  fontSize: 38,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.2,
-                ),
-              ),
             ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          '${widget.data.year} WRAP-UP_',
+          textAlign: desktop ? TextAlign.left : TextAlign.center,
+          style: TextStyle(
+            color: widget.palette.heroText,
+            fontSize: desktop ? 52 : 38,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.2,
+            height: 1.05,
           ),
         ),
         const SizedBox(height: 22),
         WrappedReveal(
           active: widget.active,
+          resetToken: widget.resetToken,
           index: 1,
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: widget.palette.heroAccentA,
-                width: 3,
-              ),
-            ),
-            child: UserAvatar(
-              image: widget.data.profile.avatarAsset,
-              name: widget.data.profile.name,
-              size: 112,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        WrappedReveal(
-          active: widget.active,
-          index: 2,
-          child: Column(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                widget.data.profile.name,
-                style: TextStyle(
-                  color: widget.palette.heroText,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: accent, width: 3),
+                ),
+                child: UserAvatar(
+                  image: widget.data.profile.avatarAsset,
+                  name: widget.data.profile.name,
+                  size: desktop ? 84 : 76,
                 ),
               ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 14,
-                runSpacing: 4,
-                alignment: WrapAlignment.center,
-                children: [
-                  if (widget.data.profile.joinedYear != null)
+              const SizedBox(width: 14),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      'Joined ${widget.data.profile.joinedYear}',
+                      widget.data.profile.name,
                       style: TextStyle(
-                        color: widget.palette.heroMuted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                        color: widget.palette.heroText,
+                        fontSize: desktop ? 26 : 20,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
-                  if (widget.data.hasTrophies && widget.data.trophies != null)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
                       children: [
-                        const Icon(
-                          Icons.star_rounded,
-                          size: 16,
-                          color: WrappedTrophyTierColors.gold,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Level ${widget.data.trophies!.level}',
-                          style: TextStyle(
-                            color: widget.palette.heroMuted,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                        if (widget.data.profile.joinedYear != null)
+                          Text(
+                            'Joined ${widget.data.profile.joinedYear}',
+                            style: TextStyle(
+                              color: widget.palette.heroMuted,
+                              fontSize: desktop ? 15 : 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
+                        if (widget.data.hasTrophies &&
+                            widget.data.trophies != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 16,
+                                color: WrappedTrophyTierColors.gold,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Level ${widget.data.trophies!.level}',
+                                style: TextStyle(
+                                  color: widget.palette.heroMuted,
+                                  fontSize: desktop ? 15 : 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
         ),
         if (widget.showHint) ...[
-          const SizedBox(height: 26),
+          const SizedBox(height: 24),
           Container(
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            height: 48,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
               color: widget.palette.heroBg,
               borderRadius: BorderRadius.circular(999),
@@ -212,13 +212,85 @@ class _CoverSlideState extends State<CoverSlide>
                   ? 'Swipe up to start'
                   : 'Scroll or press the down key',
               style: TextStyle(
-                color: widget.palette.heroAccentA,
-                fontSize: 12.5,
+                color: accent,
+                fontSize: 13,
                 fontWeight: FontWeight.w800,
               ),
             ),
           ),
         ],
+      ],
+    );
+
+    final collageBlock = posters.isEmpty
+        ? const SizedBox.shrink()
+        : SizedBox(
+            width: desktop ? 460 : math.min(screenW * 0.88, 420),
+            height: desktop ? 360 : 210,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned(
+                  left: desktop ? 10 : 8,
+                  top: desktop ? 24 : 16,
+                  child: _collageTile(
+                    posters[0],
+                    -tiltRad,
+                    -22,
+                    disabled,
+                    desktop ? 196 : 122,
+                    desktop ? 260 : 162,
+                    widget.palette.heroBorder,
+                  ),
+                ),
+                if (posters.length > 1)
+                  Positioned(
+                    right: desktop ? 10 : 8,
+                    top: desktop ? 24 : 16,
+                    child: _collageTile(
+                      posters[1],
+                      tiltRad,
+                      22,
+                      disabled,
+                      desktop ? 196 : 122,
+                      desktop ? 260 : 162,
+                      widget.palette.heroBorder,
+                    ),
+                  ),
+                if (posters.isNotEmpty)
+                  _collageTile(
+                    posters.length > 2 ? posters[2] : posters[0],
+                    0,
+                    0,
+                    disabled,
+                    desktop ? 220 : 138,
+                    desktop ? 292 : 184,
+                    accent,
+                    borderW: 2,
+                  ),
+              ],
+            ),
+          );
+
+    if (desktop) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: identityBlock),
+          const SizedBox(width: 48),
+          collageBlock,
+        ],
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (posters.isNotEmpty) ...[
+          collageBlock,
+          const SizedBox(height: 18),
+        ],
+        identityBlock,
       ],
     );
   }
@@ -228,19 +300,24 @@ class _CoverSlideState extends State<CoverSlide>
     double angle,
     double startDx,
     bool disabled,
-  ) {
+    double width,
+    double height,
+    Color border, {
+    double borderW = 1.4,
+  }) {
     final card = Container(
-      width: 78,
-      height: 106,
+      width: width,
+      height: height,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: widget.palette.heroBorder),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border, width: borderW),
       ),
       clipBehavior: Clip.antiAlias,
       child: WrappedPoster(
         title: game.title,
         coverUrl: game.coverUrl,
         compact: true,
+        showTitle: false,
       ),
     );
 
@@ -249,11 +326,11 @@ class _CoverSlideState extends State<CoverSlide>
     }
 
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: widget.active ? 1 : 0),
-      duration: const Duration(milliseconds: 700),
+      tween: Tween(begin: 0.72, end: widget.active ? 1.0 : 0.88),
+      duration: const Duration(milliseconds: 650),
       curve: WrappedMotionTokens.easeOutCubic,
       builder: (_, t, child) => Opacity(
-        opacity: (0.9 * t).clamp(0.0, 1.0),
+        opacity: (0.94 * t).clamp(0.6, 1.0),
         child: Transform.translate(
           offset: Offset(startDx * (1 - t), 0),
           child: Transform.rotate(angle: angle, child: child),

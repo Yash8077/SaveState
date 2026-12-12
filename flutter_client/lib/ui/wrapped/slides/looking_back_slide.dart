@@ -10,6 +10,7 @@ class LookingBackSlide extends StatelessWidget {
   final WrappedPalette palette;
   final bool active;
   final String resetToken;
+  final Color? accentColor;
 
   const LookingBackSlide({
     super.key,
@@ -17,98 +18,121 @@ class LookingBackSlide extends StatelessWidget {
     required this.palette,
     required this.active,
     required this.resetToken,
+    this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final accent = accentColor ?? palette.heroAccentA;
+    final newCount = data.totals.newGamesTried;
+
+    final heroPanel = Column(
+      crossAxisAlignment:
+          desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        WrappedTypeHeading(
+          text: 'LOOKING BACK AT ${data.year}',
+          active: active,
+          resetToken: resetToken,
+          palette: palette,
+          onHero: true,
+          accentColor: accent,
+          textAlign: desktop ? TextAlign.left : TextAlign.center,
+        ),
+        const SizedBox(height: 16),
+        WrappedReveal(
+          active: active,
+          resetToken: resetToken,
+          index: 1,
+          child: Text(
+            'You jumped into',
+            style: TextStyle(
+              color: palette.heroMuted,
+              fontSize: desktop ? 21 : 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        CountUpText(
+          value: data.totals.gamesPlayed,
+          active: active,
+          resetToken: resetToken,
+          style: TextStyle(
+            color: accent,
+            fontSize: desktop ? 116 : 84,
+            fontWeight: FontWeight.w900,
+            height: 0.96,
+          ),
+        ),
+        Text(
+          'games',
+          style: TextStyle(
+            color: palette.heroText,
+            fontSize: desktop ? 28 : 22,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        const SizedBox(height: 18),
+        WrappedReveal(
+          active: active,
+          resetToken: resetToken,
+          index: 2,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            decoration: BoxDecoration(
+              color: palette.heroBg.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: palette.heroBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: desktop
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
+              children: [
+                Text(
+                  newCount > 0
+                      ? 'Including $newCount new adventures tried for the first time.'
+                      : 'Every game brought a different pace.',
+                  textAlign: desktop ? TextAlign.left : TextAlign.center,
+                  style: TextStyle(
+                    color: palette.heroText,
+                    fontSize: desktop ? 16 : 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final heroStack = WrappedHeroStack(
+      games: data.topGames,
+      trophiesAvailable: data.hasTrophies,
+      palette: palette,
+      active: active,
+      accentColor: accent,
+    );
+
+    if (desktop) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(flex: 6, child: heroPanel),
+          const SizedBox(width: 48),
+          Expanded(flex: 5, child: Center(child: heroStack)),
+        ],
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        WrappedTypeHeading(
-          text: 'LOOKING BACK',
-          active: active,
-          palette: palette,
-          onHero: true,
-        ),
-        const SizedBox(height: 18),
-        WrappedReveal(
-          active: active,
-          index: 1,
-          child: WrappedHeroStack(
-            games: data.topGames,
-            trophiesAvailable: data.hasTrophies,
-            palette: palette,
-            active: active,
-          ),
-        ),
-        const SizedBox(height: 18),
-        WrappedReveal(
-          active: active,
-          index: 2,
-          child: Column(
-            children: [
-              Text(
-                'YOU PLAYED',
-                style: TextStyle(
-                  color: palette.heroMuted,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2.0,
-                ),
-              ),
-              const SizedBox(height: 4),
-              CountUpText(
-                value: data.totals.gamesPlayed,
-                active: active,
-                resetToken: resetToken,
-                style: TextStyle(
-                  color: palette.heroAccentA,
-                  fontSize: 64,
-                  fontWeight: FontWeight.w900,
-                  height: 1.0,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'games this year',
-                style: TextStyle(
-                  color: palette.heroText,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 18),
-        WrappedReveal(
-          active: active,
-          index: 3,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-            decoration: BoxDecoration(
-              color: palette.heroBg,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: palette.heroBorder),
-            ),
-            child: Text.rich(
-              TextSpan(
-                style: TextStyle(color: palette.heroMuted, fontSize: 13.5),
-                children: [
-                  const TextSpan(text: 'That includes '),
-                  TextSpan(
-                    text: '${data.totals.newGamesTried}',
-                    style: TextStyle(
-                      color: palette.heroAccentB,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const TextSpan(text: ' new titles tried!'),
-                ],
-              ),
-            ),
-          ),
-        ),
+        heroPanel,
+        const SizedBox(height: 22),
+        heroStack,
       ],
     );
   }

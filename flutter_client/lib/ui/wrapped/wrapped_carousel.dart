@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -54,7 +56,7 @@ class WrappedCarousel extends StatefulWidget {
 }
 
 class _WrappedCarouselState extends State<WrappedCarousel> {
-  late final PageController _ctrl;
+  late PageController _ctrl;
   double _page = 0;
 
   @override
@@ -63,6 +65,22 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
     _ctrl = PageController(viewportFraction: widget.itemFraction);
     _ctrl.addListener(_onScroll);
     widget.onReady?.call(_jumpTo);
+  }
+
+  @override
+  void didUpdateWidget(covariant WrappedCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.itemFraction - widget.itemFraction).abs() > 0.01) {
+      final keepPage = _page.round().clamp(0, math.max(0, widget.itemCount - 1));
+      _ctrl.removeListener(_onScroll);
+      _ctrl.dispose();
+      _ctrl = PageController(
+        viewportFraction: widget.itemFraction,
+        initialPage: keepPage,
+      );
+      _ctrl.addListener(_onScroll);
+      _page = keepPage.toDouble();
+    }
   }
 
   void _onScroll() {

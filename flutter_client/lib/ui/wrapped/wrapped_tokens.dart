@@ -15,8 +15,8 @@ class WrappedMotionTokens {
   static const introFloat = Duration(milliseconds: 6000);
   static const introTiltDeg = 6.0;
   static const carouselCenterScale = 1.0;
-  static const carouselNeighborScale = 0.92;
-  static const carouselNeighborOpacity = 0.7;
+  static const carouselNeighborScale = 0.94;
+  static const carouselNeighborOpacity = 0.85;
   static const carouselParallaxPx = 8.0;
   static const minTapTarget = 48.0;
 }

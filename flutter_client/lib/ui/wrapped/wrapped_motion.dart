@@ -38,7 +38,7 @@ class CountUpText extends StatefulWidget {
 class _CountUpTextState extends State<CountUpText>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  bool _hasCompletedOnce = false;
+  bool _hasStarted = false;
   final _fmt = NumberFormat.decimalPattern();
 
   @override
@@ -52,8 +52,8 @@ class _CountUpTextState extends State<CountUpText>
   }
 
   void _triggerIfFirst() {
-    if (_hasCompletedOnce) return;
-    _hasCompletedOnce = true;
+    if (_hasStarted) return;
+    _hasStarted = true;
     _controller.forward(from: 0);
   }
 
@@ -62,10 +62,10 @@ class _CountUpTextState extends State<CountUpText>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.resetToken != widget.resetToken ||
         oldWidget.value != widget.value) {
-      _hasCompletedOnce = false;
+      _hasStarted = false;
       _controller.reset();
     }
-    if (widget.active && !_hasCompletedOnce) {
+    if (widget.active && !_hasStarted) {
       _triggerIfFirst();
     }
   }
@@ -82,7 +82,7 @@ class _CountUpTextState extends State<CountUpText>
   @override
   Widget build(BuildContext context) {
     if (wrappedAnimationsDisabled(context) ||
-        (_hasCompletedOnce && !_controller.isAnimating)) {
+        (_hasStarted && !_controller.isAnimating)) {
       return Text(
         _format(widget.value),
         style: widget.style.copyWith(
@@ -96,7 +96,7 @@ class _CountUpTextState extends State<CountUpText>
       builder: (context, _) {
         final t = WrappedMotionTokens.easeOutCubic.transform(_controller.value);
         final current =
-            _hasCompletedOnce ? (widget.value * t).round() : 0;
+            _hasStarted ? (widget.value * t).round() : widget.value;
         return Text(
           _format(current),
           style: widget.style.copyWith(
@@ -111,16 +111,20 @@ class _CountUpTextState extends State<CountUpText>
 class WrappedTypeHeading extends StatefulWidget {
   final String text;
   final bool active;
+  final String resetToken;
   final WrappedPalette palette;
   final bool onHero;
+  final Color? accentColor;
   final TextAlign textAlign;
 
   const WrappedTypeHeading({
     super.key,
     required this.text,
     required this.active,
+    this.resetToken = '',
     required this.palette,
     this.onHero = false,
+    this.accentColor,
     this.textAlign = TextAlign.center,
   });
 
@@ -133,6 +137,7 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
   Timer? _typeTimer;
   late final AnimationController _cursorCtrl;
   int _chars = 0;
+  bool _started = false;
 
   String get _cleanText => widget.text.endsWith('_')
       ? widget.text.substring(0, widget.text.length - 1)
@@ -149,8 +154,10 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
   }
 
   void _startTyping() {
+    if (_started) return;
+    _started = true;
     _typeTimer?.cancel();
-    setState(() => _chars = 0);
+    _chars = 1;
     _typeTimer = Timer.periodic(
       const Duration(milliseconds: WrappedMotionTokens.headingCharMs),
       (timer) {
@@ -170,7 +177,13 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
   @override
   void didUpdateWidget(covariant WrappedTypeHeading oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active && (!oldWidget.active || oldWidget.text != widget.text)) {
+    if (oldWidget.resetToken != widget.resetToken ||
+        oldWidget.text != widget.text) {
+      _typeTimer?.cancel();
+      _started = false;
+      _chars = _cleanText.length;
+    }
+    if (widget.active && !_started) {
       _startTyping();
     }
   }
@@ -185,19 +198,24 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
   @override
   Widget build(BuildContext context) {
     final disabled = wrappedAnimationsDisabled(context);
-    final shown =
-        disabled ? _cleanText : _cleanText.substring(0, _chars.clamp(0, _cleanText.length));
+    final isDesktop = MediaQuery.sizeOf(context).width >= 900;
+    final fontSize = isDesktop ? 32.0 : 22.0;
+    final count =
+        disabled || !_started ? _cleanText.length : _chars.clamp(0, _cleanText.length);
+    final shown = _cleanText.substring(0, count);
+    final remainder = _cleanText.substring(count);
     final textColor = widget.onHero ? widget.palette.heroText : widget.palette.text;
-    final cursorColor =
-        widget.onHero ? widget.palette.heroAccentA : widget.palette.accentA;
+    final cursorColor = widget.accentColor ??
+        (widget.onHero ? widget.palette.heroAccentA : widget.palette.accentA);
 
     return Text.rich(
       TextSpan(
         style: TextStyle(
           color: textColor,
-          fontSize: 22,
+          fontSize: fontSize,
           fontWeight: FontWeight.w900,
           letterSpacing: 1.0,
+          height: 1.15,
         ),
         children: [
           TextSpan(text: shown),
@@ -209,7 +227,7 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
                     '_',
                     style: TextStyle(
                       color: cursorColor,
-                      fontSize: 22,
+                      fontSize: fontSize,
                       fontWeight: FontWeight.w900,
                     ),
                   )
@@ -221,13 +239,18 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
                         '_',
                         style: TextStyle(
                           color: cursorColor,
-                          fontSize: 22,
+                          fontSize: fontSize,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
                     ),
                   ),
           ),
+          if (remainder.isNotEmpty)
+            TextSpan(
+              text: remainder,
+              style: const TextStyle(color: Colors.transparent),
+            ),
         ],
       ),
       textAlign: widget.textAlign,
@@ -238,12 +261,14 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
 class WrappedReveal extends StatefulWidget {
   final bool active;
   final int index;
+  final String resetToken;
   final Widget child;
 
   const WrappedReveal({
     super.key,
     required this.active,
     this.index = 0,
+    this.resetToken = '',
     required this.child,
   });
 
@@ -262,6 +287,7 @@ class _WrappedRevealState extends State<WrappedReveal> {
   }
 
   void _schedule() {
+    if (_shown) return;
     _delayTimer?.cancel();
     final delayMs = WrappedMotionTokens.blockStagger.inMilliseconds * widget.index;
     _delayTimer = Timer(Duration(milliseconds: delayMs), () {
@@ -272,11 +298,12 @@ class _WrappedRevealState extends State<WrappedReveal> {
   @override
   void didUpdateWidget(covariant WrappedReveal oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.active && !oldWidget.active) {
-      _schedule();
-    } else if (!widget.active && oldWidget.active) {
+    if (oldWidget.resetToken != widget.resetToken) {
       _delayTimer?.cancel();
-      if (_shown) setState(() => _shown = false);
+      _shown = false;
+    }
+    if (widget.active && !_shown) {
+      _schedule();
     }
   }
 
@@ -291,11 +318,11 @@ class _WrappedRevealState extends State<WrappedReveal> {
     if (wrappedAnimationsDisabled(context)) return widget.child;
 
     return AnimatedOpacity(
-      opacity: _shown ? 1 : 0,
+      opacity: _shown ? 1 : 0.28,
       duration: WrappedMotionTokens.blockFade,
       curve: WrappedMotionTokens.easeOutCubic,
       child: AnimatedSlide(
-        offset: _shown ? Offset.zero : const Offset(0, 0.08),
+        offset: _shown ? Offset.zero : const Offset(0, 0.04),
         duration: WrappedMotionTokens.blockFade,
         curve: WrappedMotionTokens.easeOutCubic,
         child: widget.child,

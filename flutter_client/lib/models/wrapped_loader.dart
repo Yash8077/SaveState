@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../services/api_client.dart';
 import 'wrapped_demo.dart';
 
-enum WrappedFixtureVariant { withTrophies, noTrophies, empty, error }
+enum WrappedFixtureVariant { withTrophies, noTrophies, empty, error, live }
 
 Future<WrappedData> loadWrappedFixture([
   WrappedFixtureVariant variant = WrappedFixtureVariant.withTrophies,
@@ -34,4 +36,19 @@ Future<WrappedData> loadWrappedFixture([
     );
   }
   return parsed;
+}
+
+Future<WrappedData> loadWrappedLiveOrFixture({
+  required ApiClient api,
+  WrappedFixtureVariant? variant,
+  int year = 2026,
+}) async {
+  final effective = !kDebugMode
+      ? WrappedFixtureVariant.live
+      : (variant ?? WrappedFixtureVariant.withTrophies);
+  if (effective == WrappedFixtureVariant.live) {
+    final json = await api.getWrapped(year: year);
+    return WrappedData.fromJson(json);
+  }
+  return loadWrappedFixture(effective);
 }

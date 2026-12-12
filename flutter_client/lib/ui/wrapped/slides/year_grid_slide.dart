@@ -5,12 +5,15 @@ import '../../../models/wrapped_derived.dart';
 import '../wrapped_motion.dart';
 import '../wrapped_palette.dart';
 import '../wrapped_poster.dart';
+import '../wrapped_tokens.dart';
 
 class YearGridSlide extends StatelessWidget {
   final WrappedData data;
   final WrappedPalette palette;
   final bool active;
   final ValueChanged<int> onSelectMonth;
+  final Color? accentColor;
+  final String resetToken;
 
   const YearGridSlide({
     super.key,
@@ -18,124 +21,165 @@ class YearGridSlide extends StatelessWidget {
     required this.palette,
     required this.active,
     required this.onSelectMonth,
+    this.accentColor,
+    this.resetToken = '',
   });
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 560;
-        final cols = wide ? 4 : 3;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            WrappedTypeHeading(
-              text: 'HOW IT PLAYED OUT',
-              active: active,
-              palette: palette,
+    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final accent = accentColor ?? palette.accentB;
+    final maxHours = data.months.fold<int>(
+      1,
+      (best, m) => m.hours > best ? m.hours : best,
+    );
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: desktop ? 860 : 540),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          WrappedTypeHeading(
+            text: 'HOW ${data.year} PLAYED OUT',
+            active: active,
+            resetToken: resetToken,
+            palette: palette,
+            accentColor: accent,
+          ),
+          const SizedBox(height: 18),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: data.months.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: desktop ? 4 : 3,
+              crossAxisSpacing: desktop ? 12 : 8,
+              mainAxisSpacing: desktop ? 12 : 8,
+              childAspectRatio: desktop ? 1.45 : 1.15,
             ),
-            const SizedBox(height: 20),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: wide ? 480 : 340),
-              child: GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: data.months.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: cols,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  childAspectRatio: 0.84,
-                ),
-                itemBuilder: (context, idx) {
-                  final m = data.months[idx];
-                  return WrappedReveal(
-                    active: active,
-                    index: idx < 6 ? idx : 6,
-                    child: Material(
-                      color: palette.panelHigh,
-                      borderRadius: BorderRadius.circular(8),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => onSelectMonth(idx),
-                        child: Semantics(
-                          button: true,
-                          label:
-                              'Jump to ${monthShortName(m.month)}, top game ${m.topGame.title}',
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: palette.border),
+            itemBuilder: (_, idx) {
+              final m = data.months[idx];
+              final pct = (m.hours / maxHours).clamp(0.12, 1.0);
+              return WrappedReveal(
+                active: active,
+                resetToken: resetToken,
+                index: idx % 6,
+                child: Material(
+                  color: palette.panelHigh,
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onSelectMonth(idx),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: WrappedMotionTokens.minTapTarget,
+                        minHeight: WrappedMotionTokens.minTapTarget,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: m.hours == maxHours ? accent : palette.border,
+                          width: m.hours == maxHours ? 1.8 : 1,
+                        ),
+                      ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Opacity(
+                            opacity: 0.25 + pct * 0.45,
+                            child: WrappedPoster(
+                              title: m.topGame.title,
+                              coverUrl: m.topGame.coverUrl,
+                              compact: true,
+                              showTitle: false,
                             ),
+                          ),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black.withValues(alpha: 0.35),
+                                  Colors.black.withValues(alpha: 0.86),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(10),
                             child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Expanded(
-                                  child: SizedBox.expand(
-                                    child: WrappedPoster(
-                                      title: m.topGame.title,
-                                      coverUrl: m.topGame.coverUrl,
-                                      compact: true,
-                                    ),
+                                Text(
+                                  monthShortName(m.month),
+                                  style: TextStyle(
+                                    color: m.hours == maxHours
+                                        ? accent
+                                        : Colors.white,
+                                    fontSize: desktop ? 13 : 11,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.0,
                                   ),
                                 ),
-                                Container(
-                                  width: double.infinity,
-                                  color: palette.accentB,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 4),
-                                  child: Text(
-                                    monthShortName(m.month),
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: palette.onAccentB,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w900,
-                                    ),
+                                Text(
+                                  '${m.hours}h',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: desktop ? 19 : 15,
+                                    fontWeight: FontWeight.w900,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 18),
-            WrappedReveal(
-              active: active,
-              index: 7,
-              child: Text.rich(
-                TextSpan(
-                  style: TextStyle(color: palette.textMuted, fontSize: 13.5),
-                  children: [
-                    const TextSpan(text: 'You showed up on '),
-                    TextSpan(
-                      text: '${data.rhythm.daysPlayed} days',
-                      style: TextStyle(
-                        color: palette.accentB,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const TextSpan(text: '. '),
-                    TextSpan(
-                      text: streakLabel(data.rhythm.longestStreak),
-                      style: TextStyle(
-                        color: palette.accentB,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const TextSpan(text: '.'),
-                  ],
+                  ),
                 ),
-                textAlign: TextAlign.center,
-              ),
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          WrappedReveal(
+            active: active,
+            resetToken: resetToken,
+            index: 7,
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                _chip('${data.rhythm.daysPlayed} active days', accent),
+                _chip(streakLabel(data.rhythm.longestStreak), palette.textMuted),
+              ],
             ),
-          ],
-        );
-      },
+          ),
+        ],
+      ),
     );
   }
+
+  Widget _chip(String text, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: palette.panelHigh,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: palette.border),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: color,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      );
 }

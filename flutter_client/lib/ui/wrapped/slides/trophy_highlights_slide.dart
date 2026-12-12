@@ -1,0 +1,197 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../../models/wrapped_demo.dart';
+import '../../widgets/trophy_tier.dart';
+import '../wrapped_carousel.dart';
+import '../wrapped_motion.dart';
+import '../wrapped_palette.dart';
+import '../wrapped_poster.dart';
+import '../wrapped_tokens.dart';
+
+class TrophyHighlightsSlide extends StatelessWidget {
+  final WrappedData data;
+  final WrappedPalette palette;
+  final bool active;
+  final Color? accentColor;
+  final String resetToken;
+
+  const TrophyHighlightsSlide({
+    super.key,
+    required this.data,
+    required this.palette,
+    required this.active,
+    this.accentColor,
+    this.resetToken = '',
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = data.trophies;
+    if (t == null || !t.hasHighlights) {
+      return const SizedBox.shrink();
+    }
+    final size = MediaQuery.sizeOf(context);
+    final desktop = size.width >= 900;
+    final accent = accentColor ?? palette.accentC;
+    final fraction = desktop ? 0.30 : 0.74;
+    final height = desktop ? 440.0 : math.max(410.0, size.height * 0.56);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        WrappedTypeHeading(
+          text: 'TROPHIES WORTH REMEMBERING',
+          active: active,
+          resetToken: resetToken,
+          palette: palette,
+          accentColor: accent,
+        ),
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
+          child: WrappedCarousel(
+            label: 'Trophy highlights carousel',
+            itemCount: t.highlights.length,
+            itemFraction: fraction,
+            height: height,
+            progressColor: accent,
+            palette: palette,
+            itemBuilder: (ctx, idx, px) {
+              final h = t.highlights[idx];
+              final tierColor = WrappedTrophyTierColors.forTier(h.tier);
+              return Container(
+                decoration: BoxDecoration(
+                  color: palette.panelHigh,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: tierColor.withValues(alpha: 0.45),
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          WrappedPoster(
+                            title: h.game,
+                            coverUrl: h.coverUrl,
+                            parallaxX: px,
+                            showTitle: false,
+                          ),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.black.withValues(alpha: 0.85),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: 12,
+                            bottom: 10,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.72),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white24),
+                              ),
+                              child: TrophyTierIcon(
+                                type: h.tier,
+                                size: 28,
+                                graded: false,
+                                shrinkWrapWidth: true,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: double.infinity,
+                      color: palette.panel,
+                      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            h.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: palette.text,
+                              fontSize: desktop ? 15 : 13.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            h.game,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: desktop ? 13 : 11.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            h.desc,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: palette.textMuted,
+                              fontSize: desktop ? 12.5 : 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text.rich(
+          TextSpan(
+            style: TextStyle(
+              color: palette.textMuted,
+              fontSize: desktop ? 15 : 12.5,
+            ),
+            children: [
+              TextSpan(
+                text: '${t.highlights.length}',
+                style: TextStyle(
+                  color: accent,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const TextSpan(text: ' trophies worth remembering · Biggest haul: '),
+              TextSpan(
+                text: t.biggestHaulGame,
+                style: TextStyle(
+                  color: accent,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const TextSpan(text: '.'),
+            ],
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}

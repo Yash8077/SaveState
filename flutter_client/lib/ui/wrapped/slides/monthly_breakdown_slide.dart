@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../models/wrapped_demo.dart';
@@ -12,19 +14,28 @@ class MonthlyBreakdownSlide extends StatelessWidget {
   final WrappedData data;
   final WrappedPalette palette;
   final bool active;
-  final void Function(void Function(int idx) jump) onCarouselReady;
+  final void Function(void Function(int idx) fn)? onCarouselReady;
+  final Color? accentColor;
+  final String resetToken;
 
   const MonthlyBreakdownSlide({
     super.key,
     required this.data,
     required this.palette,
     required this.active,
-    required this.onCarouselReady,
+    this.onCarouselReady,
+    this.accentColor,
+    this.resetToken = '',
   });
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final desktop = size.width >= 900;
+    final accent = accentColor ?? palette.accentB;
     final showTrophies = data.hasTrophies;
+    final fraction = desktop ? 0.30 : 0.74;
+    final height = desktop ? 470.0 : math.max(440.0, size.height * 0.60);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -32,54 +43,56 @@ class MonthlyBreakdownSlide extends StatelessWidget {
         WrappedTypeHeading(
           text: 'YOUR MONTHLY BREAKDOWN',
           active: active,
+          resetToken: resetToken,
           palette: palette,
+          accentColor: accent,
         ),
-        const SizedBox(height: 20),
-        WrappedReveal(
-          active: active,
-          index: 1,
+        const SizedBox(height: 18),
+        SizedBox(
+          width: double.infinity,
           child: WrappedCarousel(
-            label: 'Monthly breakdown',
+            label: 'Monthly breakdown carousel',
             itemCount: data.months.length,
-            itemFraction: 0.78,
-            height: showTrophies ? 356 : 292,
-            progressColor: palette.accentB,
+            itemFraction: fraction,
+            height: height,
+            progressColor: accent,
             palette: palette,
             onReady: onCarouselReady,
-            itemBuilder: (context, idx, parallaxX) {
+            itemBuilder: (ctx, idx, px) {
               final m = data.months[idx];
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    monthFullName(m.month).toUpperCase(),
+                    monthShortName(m.month),
                     style: TextStyle(
-                      color: palette.text,
-                      fontSize: 12.5,
+                      color: accent,
+                      fontSize: desktop ? 14 : 12,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 1.5,
+                      letterSpacing: 1.4,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
                         color: palette.panelHigh,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: palette.accentB, width: 1.6),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: palette.border),
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
                           SizedBox(
-                            height: 152,
+                            height: desktop ? 176 : 156,
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
                                 WrappedPoster(
                                   title: m.topGame.title,
                                   coverUrl: m.topGame.coverUrl,
-                                  parallaxX: parallaxX,
+                                  parallaxX: px,
+                                  showTitle: false,
                                 ),
                                 DecoratedBox(
                                   decoration: BoxDecoration(
@@ -88,7 +101,7 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                                       end: Alignment.bottomCenter,
                                       colors: [
                                         Colors.transparent,
-                                        Colors.black.withValues(alpha: 0.88),
+                                        Colors.black.withValues(alpha: 0.9),
                                       ],
                                     ),
                                   ),
@@ -98,43 +111,54 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                                   right: 12,
                                   bottom: 10,
                                   child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
+                                      SizedBox(
+                                        width: 44,
+                                        height: 56,
+                                        child: WrappedPoster(
+                                          title: m.topGame.title,
+                                          coverUrl: m.topGame.coverUrl,
+                                          compact: true,
+                                          showTitle: false,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
                                             const Text(
-                                              'YOUR TOP GAME',
+                                              'Your top game',
                                               style: TextStyle(
                                                 color: Colors.white70,
-                                                fontSize: 9.5,
+                                                fontSize: 10.5,
                                                 fontWeight: FontWeight.w700,
-                                                letterSpacing: 0.8,
                                               ),
                                             ),
                                             Text(
                                               m.topGame.title,
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 color: Colors.white,
-                                                fontSize: 12.5,
-                                                fontWeight: FontWeight.w800,
+                                                fontSize: desktop ? 14 : 12.5,
+                                                fontWeight: FontWeight.w900,
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: 6),
                                       Text(
                                         '${m.topGame.hours}h',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w800,
-                                          fontFeatures: [
+                                        style: TextStyle(
+                                          color: accent,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w900,
+                                          fontFeatures: const [
                                             FontFeature.tabularFigures(),
                                           ],
                                         ),
@@ -148,28 +172,33 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                           Expanded(
                             child: Padding(
                               padding:
-                                  const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                                  const EdgeInsets.fromLTRB(14, 12, 14, 12),
                               child: Column(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  _row('Total Hours Played', '${m.hours}'),
-                                  _row('Games Played', '${m.gamesPlayed}'),
+                                  _row('Total Hours Played', '${m.hours}h',
+                                      desktop),
+                                  _row('Games Played', '${m.gamesPlayed}',
+                                      desktop),
                                   if (showTrophies && m.trophies != null) ...[
                                     _row(
                                       'Trophies Earned',
                                       '${m.trophies!.total}',
+                                      desktop,
                                     ),
                                     Divider(color: palette.border, height: 6),
                                     Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceAround,
                                       children: [
-                                        _miniTier(
-                                            'platinum', m.trophies!.platinum),
+                                        _miniTier('platinum',
+                                            m.trophies!.platinum),
                                         _miniTier('gold', m.trophies!.gold),
-                                        _miniTier('silver', m.trophies!.silver),
-                                        _miniTier('bronze', m.trophies!.bronze),
+                                        _miniTier(
+                                            'silver', m.trophies!.silver),
+                                        _miniTier(
+                                            'bronze', m.trophies!.bronze),
                                       ],
                                     ),
                                   ],
@@ -189,22 +218,31 @@ class MonthlyBreakdownSlide extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           'Every month had its own momentum.',
-          style: TextStyle(color: palette.textMuted, fontSize: 12.5),
+          style: TextStyle(
+            color: palette.textMuted,
+            fontSize: desktop ? 14 : 12.5,
+          ),
         ),
       ],
     );
   }
 
-  Widget _row(String label, String value) {
+  Widget _row(String label, String value, bool desktop) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: palette.textMuted, fontSize: 12)),
+        Text(
+          label,
+          style: TextStyle(
+            color: palette.textMuted,
+            fontSize: desktop ? 13 : 12,
+          ),
+        ),
         Text(
           value,
           style: TextStyle(
             color: palette.text,
-            fontSize: 12.5,
+            fontSize: desktop ? 14 : 12.5,
             fontWeight: FontWeight.w900,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
@@ -217,8 +255,13 @@ class MonthlyBreakdownSlide extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TrophyTierIcon(type: tier, size: 19),
-        const SizedBox(height: 2),
+        TrophyTierIcon(
+          type: tier,
+          size: 20,
+          graded: false,
+          shrinkWrapWidth: true,
+        ),
+        const SizedBox(height: 3),
         Text(
           '$count',
           style: TextStyle(

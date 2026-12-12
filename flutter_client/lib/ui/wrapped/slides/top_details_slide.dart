@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../models/wrapped_demo.dart';
@@ -6,13 +8,14 @@ import '../wrapped_carousel.dart';
 import '../wrapped_motion.dart';
 import '../wrapped_palette.dart';
 import '../wrapped_poster.dart';
-import '../wrapped_tokens.dart';
 
 class TopDetailsSlide extends StatelessWidget {
   final WrappedData data;
   final WrappedPalette palette;
   final bool active;
   final ValueChanged<WrappedTopGame> onSelectGame;
+  final Color? accentColor;
+  final String resetToken;
 
   const TopDetailsSlide({
     super.key,
@@ -20,68 +23,84 @@ class TopDetailsSlide extends StatelessWidget {
     required this.palette,
     required this.active,
     required this.onSelectGame,
+    this.accentColor,
+    this.resetToken = '',
   });
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final desktop = size.width >= 900;
+    final accent = accentColor ?? palette.accentA;
+    final fraction = desktop ? 0.30 : 0.74;
+    final height = desktop ? 470.0 : math.max(460.0, size.height * 0.62);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         WrappedTypeHeading(
           text: 'YOUR TOP GAMES IN DETAIL',
           active: active,
+          resetToken: resetToken,
           palette: palette,
+          accentColor: accent,
         ),
-        const SizedBox(height: 22),
-        WrappedReveal(
-          active: active,
-          index: 1,
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
           child: WrappedCarousel(
-            label: 'Top games in detail',
+            label: 'Top games carousel',
             itemCount: data.topGames.length,
-            itemFraction: 0.72,
-            height: 274,
-            progressColor: palette.accentA,
+            itemFraction: fraction,
+            height: height,
+            progressColor: accent,
             palette: palette,
-            itemBuilder: (context, idx, parallaxX) {
+            itemBuilder: (ctx, idx, px) {
               final g = data.topGames[idx];
               final pct = g.pctOfTotal > 0
                   ? g.pctOfTotal
                   : computeSharePct(g.hours, data.totals.hours);
-              return Material(
-                color: palette.heroBg,
-                borderRadius: BorderRadius.circular(18),
-                clipBehavior: Clip.antiAlias,
+              return Semantics(
+                button: true,
+                label:
+                    'Inspect ${g.title}, ${g.hours} hours, ${g.sessions} sessions',
                 child: InkWell(
+                  borderRadius: BorderRadius.circular(24),
                   onTap: () => onSelectGame(g),
                   child: Container(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: palette.accentA, width: 1.6),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: idx == 0 ? accent : palette.border,
+                        width: idx == 0 ? 1.8 : 1.0,
+                      ),
                     ),
+                    clipBehavior: Clip.antiAlias,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
                         WrappedPoster(
                           title: g.title,
                           coverUrl: g.coverUrl,
-                          parallaxX: parallaxX,
+                          parallaxX: px,
+                          showTitle: false,
                         ),
                         DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
+                              stops: const [0.0, 0.45, 1.0],
                               colors: [
                                 Colors.black.withValues(alpha: 0.45),
-                                Colors.black.withValues(alpha: 0.56),
-                                Colors.black.withValues(alpha: 0.92),
+                                Colors.black.withValues(alpha: 0.35),
+                                Colors.black.withValues(alpha: 0.94),
                               ],
                             ),
                           ),
                         ),
                         Padding(
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.all(16),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -89,25 +108,43 @@ class TopDetailsSlide extends StatelessWidget {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    '${g.rank}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w900,
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: accent,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '#${g.rank}',
+                                      style: TextStyle(
+                                        color: palette.onAccentA,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900,
+                                      ),
                                     ),
                                   ),
                                   Container(
-                                    width: WrappedMotionTokens.minTapTarget,
-                                    height: WrappedMotionTokens.minTapTarget,
-                                    decoration: BoxDecoration(
-                                      color: palette.accentA,
-                                      shape: BoxShape.circle,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
                                     ),
-                                    child: Icon(
-                                      Icons.add_rounded,
-                                      size: 22,
-                                      color: palette.onAccentA,
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.65),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: Colors.white24,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'Tap for details',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -117,46 +154,44 @@ class TopDetailsSlide extends StatelessWidget {
                                   WrappedPieRing(
                                     percent: pct,
                                     active: active,
-                                    color: palette.heroAccentA,
+                                    resetToken: resetToken,
+                                    color: accent,
                                     trackColor: palette.heroBorder,
                                     textColor: Colors.white,
+                                    size: desktop ? 94 : 84,
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
-                                    '$pct% of your total playtime',
+                                    '$pct% of your ${data.year} playtime',
                                     style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 11.5,
+                                      color: Colors.white,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],
                               ),
-                              Row(
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Expanded(
-                                    child: Text(
-                                      g.title,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w800,
-                                      ),
+                                  Text(
+                                    g.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: desktop ? 17 : 15,
+                                      fontWeight: FontWeight.w900,
+                                      height: 1.15,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '${g.hours}h',
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                    ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      _statPill('${g.hours}h'),
+                                      const SizedBox(width: 8),
+                                      _statPill('${g.sessions} sessions'),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -173,11 +208,32 @@ class TopDetailsSlide extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Select a game to inspect hours, sessions, and milestones.',
+          'Select any game to inspect playtime and trophy details.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: palette.textMuted, fontSize: 12.5),
+          style: TextStyle(
+            color: palette.textMuted,
+            fontSize: desktop ? 14 : 12.5,
+          ),
         ),
       ],
     );
   }
+
+  Widget _statPill(String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+      );
 }

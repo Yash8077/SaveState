@@ -8,16 +8,21 @@ class TopGenresSlide extends StatelessWidget {
   final WrappedData data;
   final WrappedPalette palette;
   final bool active;
+  final String resetToken;
+  final Color? accentColor;
 
   const TopGenresSlide({
     super.key,
     required this.data,
     required this.palette,
     required this.active,
+    this.resetToken = '',
+    this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final desktop = MediaQuery.sizeOf(context).width >= 900;
     final accents = [palette.accentA, palette.accentB, palette.accentC, palette.accentA];
     final icons = [
       Icons.shield_outlined,
@@ -29,21 +34,23 @@ class TopGenresSlide extends StatelessWidget {
     final second = data.genres.length > 1 ? data.genres[1].name : 'adventures';
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 520),
+      constraints: BoxConstraints(maxWidth: desktop ? 760 : 520),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           WrappedTypeHeading(
             text: 'YOUR TOP GENRES',
             active: active,
+            resetToken: resetToken,
             palette: palette,
+            accentColor: accentColor ?? palette.accentA,
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           Container(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(desktop ? 26 : 18),
             decoration: BoxDecoration(
               color: palette.panelHigh,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(color: palette.border),
             ),
             child: Column(
@@ -51,10 +58,11 @@ class TopGenresSlide extends StatelessWidget {
                 for (var i = 0; i < data.genres.length; i++)
                   Padding(
                     padding: EdgeInsets.only(
-                      bottom: i == data.genres.length - 1 ? 0 : 14,
+                      bottom: i == data.genres.length - 1 ? 0 : 18,
                     ),
                     child: WrappedReveal(
                       active: active,
+                      resetToken: resetToken,
                       index: i + 1,
                       child: Column(
                         children: [
@@ -62,16 +70,16 @@ class TopGenresSlide extends StatelessWidget {
                             children: [
                               Icon(
                                 icons[i % icons.length],
-                                size: 20,
+                                size: desktop ? 24 : 20,
                                 color: accents[i % accents.length],
                               ),
-                              const SizedBox(width: 8),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
                                   data.genres[i].name,
                                   style: TextStyle(
                                     color: palette.text,
-                                    fontSize: 14,
+                                    fontSize: desktop ? 18 : 14,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -80,7 +88,7 @@ class TopGenresSlide extends StatelessWidget {
                                 '${data.genres[i].pct}%',
                                 style: TextStyle(
                                   color: accents[i % accents.length],
-                                  fontSize: 14,
+                                  fontSize: desktop ? 19 : 14,
                                   fontWeight: FontWeight.w900,
                                   fontFeatures: const [
                                     FontFeature.tabularFigures(),
@@ -89,13 +97,14 @@ class TopGenresSlide extends StatelessWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 8),
                           WrappedSpringBar(
                             fraction: (data.genres[i].pct / 100).clamp(0.05, 1.0),
                             active: active,
+                            resetToken: resetToken,
                             color: accents[i % accents.length],
                             trackColor: palette.panel,
-                            thickness: 14,
+                            thickness: desktop ? 18 : 14,
                           ),
                         ],
                       ),
@@ -104,13 +113,17 @@ class TopGenresSlide extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           WrappedReveal(
             active: active,
+            resetToken: resetToken,
             index: 5,
             child: Text.rich(
               TextSpan(
-                style: TextStyle(color: palette.textMuted, fontSize: 13.5),
+                style: TextStyle(
+                  color: palette.textMuted,
+                  fontSize: desktop ? 16.5 : 13.5,
+                ),
                 children: [
                   const TextSpan(text: 'You kept returning to '),
                   TextSpan(

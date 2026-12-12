@@ -11,6 +11,7 @@ class TrophiesHappenedSlide extends StatelessWidget {
   final WrappedPalette palette;
   final bool active;
   final String resetToken;
+  final Color? accentColor;
 
   const TrophiesHappenedSlide({
     super.key,
@@ -18,166 +19,158 @@ class TrophiesHappenedSlide extends StatelessWidget {
     required this.palette,
     required this.active,
     required this.resetToken,
+    this.accentColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final trophies = data.trophies;
-    if (trophies == null) return const SizedBox.shrink();
+    if (trophies == null || !data.hasTrophies) return const SizedBox.shrink();
+    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final accent = accentColor ?? palette.heroAccentC;
 
-    final trophyFan = SizedBox(
-      width: 244,
-      height: 112,
-      child: Stack(
-        alignment: Alignment.bottomCenter,
-        children: [
-          Positioned(
-            left: 6,
-            bottom: 0,
-            child: Image.asset(
-              trophyTierAsset('platinum'),
-              width: 92,
-              height: 92,
+    final fan = Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < trophyTiers.length; i++)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: desktop ? 10 : 6),
+            child: TrophyTierIcon(
+              type: trophyTiers[i],
+              size: desktop ? 64 : 46,
+              graded: false,
+              shrinkWrapWidth: true,
             ),
           ),
-          Positioned(
-            left: 68,
-            bottom: 2,
-            child: Image.asset(
-              trophyTierAsset('gold'),
-              width: 78,
-              height: 78,
-            ),
-          ),
-          Positioned(
-            left: 122,
-            bottom: 4,
-            child: Image.asset(
-              trophyTierAsset('silver'),
-              width: 68,
-              height: 68,
-            ),
-          ),
-          Positioned(
-            left: 170,
-            bottom: 6,
-            child: Image.asset(
-              trophyTierAsset('bronze'),
-              width: 60,
-              height: 60,
-            ),
-          ),
-        ],
-      ),
+      ],
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 560;
-        final counterBlock = Column(
-          children: [
-            Text(
-              'YOU EARNED',
-              style: TextStyle(
-                color: palette.heroMuted,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.8,
-              ),
-            ),
-            const SizedBox(height: 4),
-            CountUpText(
-              value: trophies.total,
-              active: active,
-              resetToken: resetToken,
-              style: TextStyle(
-                color: palette.heroAccentC,
-                fontSize: 64,
-                fontWeight: FontWeight.w900,
-                height: 1.0,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'of them!',
-              style: TextStyle(
-                color: palette.heroText,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        );
+    final counter = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        Text(
+          'You earned',
+          style: TextStyle(
+            color: palette.heroMuted,
+            fontSize: desktop ? 21 : 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        CountUpText(
+          value: trophies.total,
+          active: active,
+          resetToken: resetToken,
+          style: TextStyle(
+            color: accent,
+            fontSize: desktop ? 116 : 84,
+            fontWeight: FontWeight.w900,
+            height: 0.96,
+          ),
+        ),
+        Text(
+          'trophies!',
+          style: TextStyle(
+            color: palette.heroText,
+            fontSize: desktop ? 28 : 22,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
+    );
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            WrappedTypeHeading(
-              text: 'TROPHIES HAPPENED',
-              active: active,
-              palette: palette,
-              onHero: true,
-            ),
-            const SizedBox(height: 28),
-            if (wide)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  WrappedReveal(active: active, index: 1, child: trophyFan),
-                  const SizedBox(width: 40),
-                  WrappedReveal(active: active, index: 2, child: counterBlock),
-                ],
-              )
-            else ...[
-              WrappedReveal(active: active, index: 1, child: trophyFan),
-              const SizedBox(height: 22),
-              WrappedReveal(active: active, index: 2, child: counterBlock),
-            ],
-            const SizedBox(height: 26),
-            WrappedReveal(
-              active: active,
-              index: 3,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                decoration: BoxDecoration(
-                  color: palette.heroBg,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: palette.heroBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.star_rounded,
-                      size: 16,
-                      color: WrappedTrophyTierColors.gold,
-                    ),
-                    const SizedBox(width: 6),
-                    Text.rich(
-                      TextSpan(
-                        style:
-                            TextStyle(color: palette.heroMuted, fontSize: 13),
-                        children: [
-                          const TextSpan(
-                              text: 'And your trophy level climbed to '),
-                          TextSpan(
-                            text: '${trophies.level}',
-                            style: TextStyle(
-                              color: palette.heroAccentC,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        WrappedTypeHeading(
+          text: 'TROPHIES HAPPENED',
+          active: active,
+          resetToken: resetToken,
+          palette: palette,
+          onHero: true,
+          accentColor: accent,
+        ),
+        const SizedBox(height: 28),
+        if (desktop)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              WrappedReveal(
+                active: active,
+                resetToken: resetToken,
+                index: 1,
+                child: fan,
               ),
+              const SizedBox(width: 48),
+              WrappedReveal(
+                active: active,
+                resetToken: resetToken,
+                index: 2,
+                child: counter,
+              ),
+            ],
+          )
+        else ...[
+          WrappedReveal(
+            active: active,
+            resetToken: resetToken,
+            index: 1,
+            child: fan,
+          ),
+          const SizedBox(height: 22),
+          WrappedReveal(
+            active: active,
+            resetToken: resetToken,
+            index: 2,
+            child: counter,
+          ),
+        ],
+        const SizedBox(height: 28),
+        WrappedReveal(
+          active: active,
+          resetToken: resetToken,
+          index: 3,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            decoration: BoxDecoration(
+              color: palette.heroBg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: palette.heroBorder),
             ),
-          ],
-        );
-      },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.star_rounded,
+                  size: 18,
+                  color: WrappedTrophyTierColors.gold,
+                ),
+                const SizedBox(width: 8),
+                Text.rich(
+                  TextSpan(
+                    style: TextStyle(
+                      color: palette.heroMuted,
+                      fontSize: desktop ? 16 : 13.5,
+                    ),
+                    children: [
+                      const TextSpan(text: 'Trophy level: '),
+                      TextSpan(
+                        text: '${trophies.level}',
+                        style: TextStyle(
+                          color: accent,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

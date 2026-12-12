@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/wrapped_loader.dart';
@@ -86,50 +87,56 @@ class WrappedNavOverlay extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    PopupMenuButton<WrappedFixtureVariant>(
-                      tooltip: 'Preview fixture',
-                      initialValue: variant,
-                      onSelected: onChangeVariant,
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(
-                          value: WrappedFixtureVariant.withTrophies,
-                          child: Text('2026 Full'),
-                        ),
-                        PopupMenuItem(
-                          value: WrappedFixtureVariant.noTrophies,
-                          child: Text('No Trophies'),
-                        ),
-                        PopupMenuItem(
-                          value: WrappedFixtureVariant.empty,
-                          child: Text('Empty State'),
-                        ),
-                        PopupMenuItem(
-                          value: WrappedFixtureVariant.error,
-                          child: Text('Error State'),
-                        ),
-                      ],
-                      child: _pillBox(
-                        bg: surfaceBg,
-                        border: borderCol,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.tune_rounded,
-                                size: 16, color: activeAccent),
-                            const SizedBox(width: 6),
-                            Text(
-                              _variantLabel(variant),
-                              style: TextStyle(
-                                color: textCol,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                    if (kDebugMode) ...[
+                      const SizedBox(width: 8),
+                      PopupMenuButton<WrappedFixtureVariant>(
+                        tooltip: 'Preview fixture',
+                        initialValue: variant,
+                        onSelected: onChangeVariant,
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: WrappedFixtureVariant.live,
+                            child: Text('Live 2026 Data'),
+                          ),
+                          PopupMenuItem(
+                            value: WrappedFixtureVariant.withTrophies,
+                            child: Text('2026 Full'),
+                          ),
+                          PopupMenuItem(
+                            value: WrappedFixtureVariant.noTrophies,
+                            child: Text('No Trophies'),
+                          ),
+                          PopupMenuItem(
+                            value: WrappedFixtureVariant.empty,
+                            child: Text('Empty State'),
+                          ),
+                          PopupMenuItem(
+                            value: WrappedFixtureVariant.error,
+                            child: Text('Error State'),
+                          ),
+                        ],
+                        child: _pillBox(
+                          bg: surfaceBg,
+                          border: borderCol,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.tune_rounded,
+                                  size: 16, color: activeAccent),
+                              const SizedBox(width: 6),
+                              Text(
+                                _variantLabel(variant),
+                                style: TextStyle(
+                                  color: textCol,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                     const Spacer(),
                     _pillButton(
                       onTap: onToggleColorMode,
@@ -180,44 +187,55 @@ class WrappedNavOverlay extends StatelessWidget {
                     label: 'Slide progress, slide ${activeSlide + 1} of $total',
                     child: SizedBox(
                       height: WrappedMotionTokens.minTapTarget,
-                      child: Row(
-                        children: [
-                          for (var i = 0; i < total; i++)
-                            Expanded(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () => onSelectSlide(i),
-                                child: Semantics(
-                                  button: true,
-                                  label:
-                                      'Jump to ${slides[i].label}, slide ${i + 1} of $total',
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 20,
-                                    ),
-                                    child: AnimatedContainer(
-                                      duration:
-                                          const Duration(milliseconds: 220),
-                                      height: 5,
-                                      decoration: BoxDecoration(
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                        color: i == activeSlide
-                                            ? slides[i].accent
-                                            : i < activeSlide
-                                                ? slides[i]
-                                                    .accent
-                                                    .withValues(alpha: 0.6)
-                                                : textCol.withValues(
-                                                    alpha: 0.24),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final segW = ((constraints.maxWidth) / total)
+                              .clamp(48.0, 96.0);
+                          return SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < total; i++)
+                                  SizedBox(
+                                    width: segW,
+                                    height: WrappedMotionTokens.minTapTarget,
+                                    child: GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: () => onSelectSlide(i),
+                                      child: Semantics(
+                                        button: true,
+                                        label:
+                                            'Jump to ${slides[i].label}, slide ${i + 1} of $total',
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 3,
+                                            vertical: 20,
+                                          ),
+                                          child: AnimatedContainer(
+                                            duration:
+                                                const Duration(milliseconds: 220),
+                                            height: 5,
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                              color: i == activeSlide
+                                                  ? slides[i].accent
+                                                  : i < activeSlide
+                                                      ? slides[i]
+                                                          .accent
+                                                          .withValues(alpha: 0.6)
+                                                      : textCol.withValues(
+                                                          alpha: 0.24),
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
+                              ],
                             ),
-                        ],
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -282,6 +300,8 @@ class WrappedNavOverlay extends StatelessWidget {
 
   String _variantLabel(WrappedFixtureVariant v) {
     switch (v) {
+      case WrappedFixtureVariant.live:
+        return 'Live';
       case WrappedFixtureVariant.withTrophies:
         return '2026 Full';
       case WrappedFixtureVariant.noTrophies:

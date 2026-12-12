@@ -5,7 +5,7 @@ import '../../models/wrapped_derived.dart';
 import 'slides/cover_slide.dart';
 import 'slides/hall_of_fame_slide.dart';
 import 'slides/looking_back_slide.dart';
-import 'slides/milestones_slide.dart';
+import 'slides/trophy_highlights_slide.dart';
 import 'slides/monthly_breakdown_slide.dart';
 import 'slides/most_played_slide.dart';
 import 'slides/rhythm_slide.dart';
@@ -37,7 +37,7 @@ import 'wrapped_tokens.dart';
           WrappedStageTheme.glitch,
         ),
       WrappedSlideId.youEarnedThem => ('Trophy Tiers', WrappedStageTheme.waves),
-      WrappedSlideId.rememberMoments => ('Milestones', WrappedStageTheme.waves),
+      WrappedSlideId.rememberMoments => ('Highlights', WrappedStageTheme.waves),
       WrappedSlideId.thankYou => ('Thank You', WrappedStageTheme.outro),
     };
 
@@ -71,7 +71,11 @@ void showWrappedGameDetailDialog(
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  WrappedPoster(title: game.title, coverUrl: game.coverUrl),
+                  WrappedPoster(
+                    title: game.title,
+                    coverUrl: game.coverUrl,
+                    showTitle: false,
+                  ),
                   Positioned(
                     right: 8,
                     top: 8,
@@ -147,6 +151,7 @@ Widget buildWrappedSlideBody({
   required bool active,
   required String resetToken,
   required bool showHint,
+  required Color accentColor,
   required ValueChanged<WrappedTopGame> onSelectGame,
   required ValueChanged<int> onSelectMonth,
   required void Function(void Function(int idx) fn) onMonthlyReady,
@@ -159,74 +164,95 @@ Widget buildWrappedSlideBody({
         palette: palette,
         active: active,
         showHint: showHint,
+        accentColor: accentColor,
+        resetToken: resetToken,
       ),
     WrappedSlideId.lookingBack => LookingBackSlide(
         data: data,
         palette: palette,
         active: active,
         resetToken: resetToken,
+        accentColor: accentColor,
       ),
     WrappedSlideId.mostPlayed => MostPlayedSlide(
         data: data,
         palette: palette,
         active: active,
         resetToken: resetToken,
+        accentColor: accentColor,
       ),
     WrappedSlideId.topDetails => TopDetailsSlide(
         data: data,
         palette: palette,
         active: active,
         onSelectGame: onSelectGame,
+        accentColor: accentColor,
+        resetToken: resetToken,
       ),
     WrappedSlideId.hallOfFame => HallOfFameSlide(
         data: data,
         palette: palette,
         active: active,
+        accentColor: accentColor,
+        resetToken: resetToken,
       ),
     WrappedSlideId.topGenres => TopGenresSlide(
         data: data,
         palette: palette,
         active: active,
+        resetToken: resetToken,
+        accentColor: accentColor,
       ),
     WrappedSlideId.yearHappened => YearHappenedSlide(
         data: data,
         palette: palette,
         active: active,
         resetToken: resetToken,
+        accentColor: accentColor,
       ),
     WrappedSlideId.howItPlayedOut => YearGridSlide(
         data: data,
         palette: palette,
         active: active,
         onSelectMonth: onSelectMonth,
+        accentColor: accentColor,
+        resetToken: resetToken,
       ),
     WrappedSlideId.monthlyBreakdown => MonthlyBreakdownSlide(
         data: data,
         palette: palette,
         active: active,
         onCarouselReady: onMonthlyReady,
+        accentColor: accentColor,
+        resetToken: resetToken,
       ),
     WrappedSlideId.yourRhythm => RhythmSlide(
         data: data,
         palette: palette,
         active: active,
+        accentColor: accentColor,
+        resetToken: resetToken,
       ),
     WrappedSlideId.trophiesHappened => TrophiesHappenedSlide(
         data: data,
         palette: palette,
         active: active,
         resetToken: resetToken,
+        accentColor: accentColor,
       ),
     WrappedSlideId.youEarnedThem => TrophyTiersSlide(
         data: data,
         palette: palette,
         active: active,
         resetToken: resetToken,
+        accentColor: accentColor,
       ),
-    WrappedSlideId.rememberMoments => MilestonesSlide(
+    WrappedSlideId.rememberMoments => TrophyHighlightsSlide(
         data: data,
         palette: palette,
         active: active,
+        accentColor: accentColor,
+        resetToken: resetToken,
       ),
     WrappedSlideId.thankYou => ThankYouSlide(
         data: data,
@@ -234,6 +260,8 @@ Widget buildWrappedSlideBody({
         active: active,
         onReplay: onReplay,
         onBack: onBack,
+        accentColor: accentColor,
+        resetToken: resetToken,
       ),
   };
 }

@@ -24,31 +24,37 @@ class WrappedTrophyCounts {
   }
 }
 
-class WrappedMilestone {
-  final int num;
-  final String date;
+class WrappedTrophyHighlight {
   final String game;
+  final String? coverUrl;
   final String tier;
   final String title;
   final String desc;
+  final String? date;
 
-  const WrappedMilestone({
-    required this.num,
-    required this.date,
+  const WrappedTrophyHighlight({
     required this.game,
+    required this.coverUrl,
     required this.tier,
     required this.title,
     required this.desc,
+    this.date,
   });
 
-  factory WrappedMilestone.fromJson(Map<String, dynamic> json) {
-    return WrappedMilestone(
-      num: _asInt(json['num']),
-      date: _asStr(json['date']),
+  factory WrappedTrophyHighlight.fromJson(Map<String, dynamic> json) {
+    final rawCover = json['coverUrl'];
+    final rawDate = json['date'];
+    return WrappedTrophyHighlight(
       game: _asStr(json['game']),
-      tier: _asStr(json['tier'], 'bronze'),
+      coverUrl: rawCover is String && rawCover.trim().isNotEmpty
+          ? rawCover.trim()
+          : null,
+      tier: _asStr(json['tier'], 'gold'),
       title: _asStr(json['title']),
       desc: _asStr(json['desc']),
+      date: rawDate is String && rawDate.trim().isNotEmpty
+          ? rawDate.trim()
+          : null,
     );
   }
 }
@@ -62,8 +68,7 @@ class WrappedTrophiesData {
   final int gold;
   final int silver;
   final int bronze;
-  final List<WrappedMilestone> milestones;
-  final int milestoneCount;
+  final List<WrappedTrophyHighlight> highlights;
   final String biggestHaulGame;
 
   const WrappedTrophiesData({
@@ -75,16 +80,17 @@ class WrappedTrophiesData {
     required this.gold,
     required this.silver,
     required this.bronze,
-    required this.milestones,
-    required this.milestoneCount,
+    required this.highlights,
     required this.biggestHaulGame,
   });
+
+  bool get hasHighlights => available && highlights.isNotEmpty;
 
   factory WrappedTrophiesData.fromJson(Map<String, dynamic> json) {
     final tiers = json['tiers'] is Map<String, dynamic>
         ? json['tiers'] as Map<String, dynamic>
         : const <String, dynamic>{};
-    final rawMs = json['milestones'];
+    final rawHighlights = json['highlights'];
     return WrappedTrophiesData(
       available: json['available'] == true,
       total: _asInt(json['total']),
@@ -94,13 +100,12 @@ class WrappedTrophiesData {
       gold: _asInt(tiers['gold']),
       silver: _asInt(tiers['silver']),
       bronze: _asInt(tiers['bronze']),
-      milestones: rawMs is List
-          ? rawMs
+      highlights: rawHighlights is List
+          ? rawHighlights
               .whereType<Map<String, dynamic>>()
-              .map(WrappedMilestone.fromJson)
+              .map(WrappedTrophyHighlight.fromJson)
               .toList()
           : const [],
-      milestoneCount: _asInt(json['milestoneCount']),
       biggestHaulGame: _asStr(json['biggestHaulGame']),
     );
   }
