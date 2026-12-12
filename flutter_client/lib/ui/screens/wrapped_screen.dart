@@ -36,7 +36,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
   Set<int> _seenSlides = {0};
   int _replayEpoch = 0;
   bool _hasMoved = false;
-  int _wipeTrigger = 0;
+  final ValueNotifier<double> _scrollProgress = ValueNotifier<double>(0.0);
   int _slideCount = 0;
   void Function(int index)? _monthlyJump;
 
@@ -50,6 +50,9 @@ class _WrappedScreenState extends State<WrappedScreen> {
   void _onPageScroll() {
     if (!_pageController.hasClients || !mounted || _slideCount <= 0) return;
     final page = _pageController.page ?? _activeSlide.toDouble();
+    final frac = page - page.floorToDouble();
+    _scrollProgress.value = (frac <= 0.015 || frac >= 0.985) ? 0.0 : frac;
+
     final a = page.floor().clamp(0, _slideCount - 1);
     final b = page.ceil().clamp(0, _slideCount - 1);
     if (!_seenSlides.contains(a) || !_seenSlides.contains(b)) {
@@ -90,6 +93,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
   void dispose() {
     _pageController.removeListener(_onPageScroll);
     _pageController.dispose();
+    _scrollProgress.dispose();
     super.dispose();
   }
 
@@ -197,55 +201,60 @@ class _WrappedScreenState extends State<WrappedScreen> {
                   constraints.maxWidth > constraints.maxHeight;
               return Stack(
                 children: [
-                  PageView.builder(
-                    controller: _pageController,
-                    scrollDirection: Axis.vertical,
-                    itemCount: ids.length,
-                    onPageChanged: (idx) => setState(() {
-                      _activeSlide = idx;
-                      _seenSlides = {..._seenSlides, idx};
-                      if (idx > 0) _hasMoved = true;
-                      if (!wrappedAnimationsDisabled(context)) _wipeTrigger++;
-                    }),
-                    itemBuilder: (_, idx) {
-                      final id = ids[idx];
-                      final (label, theme) = wrappedSlideMeta(id);
-                      final accentColor = navSlides[idx].accent;
-                      return WrappedSlideFrame(
-                        semanticLabel: '$label, slide ${idx + 1} of ${ids.length}',
-                        theme: theme,
-                        palette: palette,
-                        heroAccent: accentColor,
-                        child: buildWrappedSlideBody(
-                          id: id,
-                          data: data,
-                          palette: palette,
-                          active: _seenSlides.contains(idx),
-                          resetToken: resetToken,
-                          showHint: !_hasMoved,
-                          accentColor: accentColor,
-                          onSelectGame: (g) => showWrappedGameDetailDialog(
-                            context,
-                            data: data,
-                            game: g,
-                            palette: palette,
-                          ),
-                          onSelectMonth: (mIdx) => _jumpToMonth(mIdx, ids),
-                          onMonthlyReady: (fn) => _monthlyJump = fn,
-                          onReplay: () {
-                            setState(() {
-                              _seenSlides = {0};
-                              _replayEpoch++;
-                            });
-                            _jumpToSlide(0, ids.length);
-                          },
-                          onBack: _leave,
-                        ),
-                      );
+                  NotificationListener<ScrollEndNotification>(
+                    onNotification: (_) {
+                      _scrollProgress.value = 0.0;
+                      return false;
                     },
+                    child: PageView.builder(
+                      controller: _pageController,
+                      scrollDirection: Axis.vertical,
+                      itemCount: ids.length,
+                      onPageChanged: (idx) => setState(() {
+                        _activeSlide = idx;
+                        _seenSlides = {..._seenSlides, idx};
+                        if (idx > 0) _hasMoved = true;
+                      }),
+                      itemBuilder: (_, idx) {
+                        final id = ids[idx];
+                        final (label, theme) = wrappedSlideMeta(id);
+                        final accentColor = navSlides[idx].accent;
+                        return WrappedSlideFrame(
+                          semanticLabel: '$label, slide ${idx + 1} of ${ids.length}',
+                          theme: theme,
+                          palette: palette,
+                          heroAccent: accentColor,
+                          child: buildWrappedSlideBody(
+                            id: id,
+                            data: data,
+                            palette: palette,
+                            active: _seenSlides.contains(idx),
+                            resetToken: resetToken,
+                            showHint: !_hasMoved,
+                            accentColor: accentColor,
+                            onSelectGame: (g) => showWrappedGameDetailDialog(
+                              context,
+                              data: data,
+                              game: g,
+                              palette: palette,
+                            ),
+                            onSelectMonth: (mIdx) => _jumpToMonth(mIdx, ids),
+                            onMonthlyReady: (fn) => _monthlyJump = fn,
+                            onReplay: () {
+                              setState(() {
+                                _seenSlides = {0};
+                                _replayEpoch++;
+                              });
+                              _jumpToSlide(0, ids.length);
+                            },
+                            onBack: _leave,
+                          ),
+                        );
+                      },
+                    ),
                   ),
                   WrappedScanlineWipe(
-                    wipeTrigger: _wipeTrigger,
+                    scrollProgress: _scrollProgress,
                     glitchPattern: data.yearTheme.glitchPattern,
                     palette: palette,
                     onHero: onHero,

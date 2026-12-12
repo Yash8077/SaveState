@@ -1,11 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../models/wrapped_demo.dart';
 import '../wrapped_motion.dart';
 import '../wrapped_palette.dart';
-import '../wrapped_poster.dart';
+import '../wrapped_tokens.dart';
 
-class YearHappenedSlide extends StatelessWidget {
+class YearHappenedSlide extends StatefulWidget {
   final WrappedData data;
   final WrappedPalette palette;
   final bool active;
@@ -22,139 +24,140 @@ class YearHappenedSlide extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final desktop = MediaQuery.sizeOf(context).width >= 900;
-    final accent = accentColor ?? palette.heroAccentB;
-    final lead = data.topGames.isNotEmpty ? data.topGames.first : null;
+  State<YearHappenedSlide> createState() => _YearHappenedSlideState();
+}
 
-    final left = Column(
+class _YearHappenedSlideState extends State<YearHappenedSlide>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _floatCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _floatCtrl = AnimationController(
+      vsync: this,
+      duration: WrappedMotionTokens.introFloat,
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _floatCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final desktop = size.width >= 900;
+    final accent = widget.accentColor ?? widget.palette.heroAccentB;
+    final disabled = wrappedAnimationsDisabled(context);
+    final ps5Height = desktop ? size.height * 0.55 : size.height * 0.40;
+    final avgPerDay = widget.data.rhythm.daysPlayed > 0
+        ? (widget.data.totals.hours / widget.data.rhythm.daysPlayed)
+            .toStringAsFixed(1)
+        : '0';
+
+    final statColumn = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment:
           desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         WrappedTypeHeading(
-          text: 'WHERE YOUR ${data.year} HAPPENED',
-          active: active,
-          resetToken: resetToken,
-          palette: palette,
+          text: 'WHERE YOUR ${widget.data.year} HAPPENED',
+          active: widget.active,
+          resetToken: widget.resetToken,
+          palette: widget.palette,
           onHero: true,
           accentColor: accent,
           textAlign: desktop ? TextAlign.left : TextAlign.center,
         ),
         const SizedBox(height: 14),
         WrappedReveal(
-          active: active,
-          resetToken: resetToken,
-          index: 1,
-          child: Text(
-            'Across ${data.totals.gamesPlayed} games and ${data.rhythm.daysPlayed} active days, you logged',
-            textAlign: desktop ? TextAlign.left : TextAlign.center,
-            style: TextStyle(
-              color: palette.heroMuted,
-              fontSize: desktop ? 18 : 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        CountUpText(
-          value: data.totals.hours,
-          active: active,
-          resetToken: resetToken,
-          style: TextStyle(
-            color: accent,
-            fontSize: desktop ? 144 : 108,
-            fontWeight: FontWeight.w900,
-            height: 0.94,
-          ),
-        ),
-        Text(
-          'hours of play',
-          style: TextStyle(
-            color: palette.heroText,
-            fontSize: desktop ? 26 : 19,
-            fontWeight: FontWeight.w900,
+          active: widget.active,
+          resetToken: widget.resetToken,
+          index: 0,
+          fadeOnly: true,
+          child: Column(
+            crossAxisAlignment:
+                desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+              Text(
+                'Across ${widget.data.totals.gamesPlayed} games and ${widget.data.rhythm.daysPlayed} active days, you logged',
+                textAlign: desktop ? TextAlign.left : TextAlign.center,
+                style: TextStyle(
+                  color: widget.palette.heroMuted,
+                  fontSize: desktop ? 18 : 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              CountUpText(
+                value: widget.data.totals.hours,
+                active: widget.active,
+                resetToken: widget.resetToken,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: desktop ? 144 : 104,
+                  fontWeight: FontWeight.w900,
+                  height: 0.94,
+                ),
+              ),
+              Text(
+                'hours of play ($avgPerDay h/day)',
+                style: TextStyle(
+                  color: widget.palette.heroText,
+                  fontSize: desktop ? 24 : 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
 
-    final right = lead == null
-        ? const SizedBox.shrink()
-        : WrappedReveal(
-            active: active,
-            resetToken: resetToken,
-            index: 2,
-            child: Container(
-              width: desktop ? 300 : 210,
-              height: desktop ? 390 : 270,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: accent, width: 2),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  WrappedPoster(
-                    title: lead.title,
-                    coverUrl: lead.coverUrl,
-                    showTitle: false,
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          Colors.black.withValues(alpha: 0.9),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 16,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '#1 TIME SINK',
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          lead.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: desktop ? 19 : 15,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+    final consoleHero = Stack(
+      alignment: Alignment.center,
+      children: [
+        Container(
+          width: ps5Height * 0.95,
+          height: ps5Height * 0.95,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [
+                accent.withValues(alpha: 0.38),
+                accent.withValues(alpha: 0.0),
+              ],
             ),
-          );
+          ),
+        ),
+        AnimatedBuilder(
+          animation: _floatCtrl,
+          builder: (_, child) {
+            final dy = disabled
+                ? 0.0
+                : -8.0 * math.sin(_floatCtrl.value * math.pi * 2);
+            return Transform.translate(offset: Offset(0, dy), child: child);
+          },
+          child: Image.asset(
+            'assets/wrapped/ps5-slim-dualsense.webp',
+            height: ps5Height,
+            fit: BoxFit.contain,
+            semanticLabel: 'PlayStation 5 console and DualSense controller',
+          ),
+        ),
+      ],
+    );
 
-    if (desktop && lead != null) {
+    if (desktop) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(child: left),
+          Expanded(child: Center(child: consoleHero)),
           const SizedBox(width: 48),
-          right,
+          Expanded(child: statColumn),
         ],
       );
     }
@@ -162,11 +165,9 @@ class YearHappenedSlide extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        left,
-        if (lead != null) ...[
-          const SizedBox(height: 20),
-          right,
-        ],
+        consoleHero,
+        const SizedBox(height: 16),
+        statColumn,
       ],
     );
   }

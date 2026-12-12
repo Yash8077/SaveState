@@ -180,3 +180,51 @@ String formatWrappedDay(String isoDate) {
           .toUpperCase();
   return (hue: hue, circleMotif: circleMotif, monogram: monogram);
 }
+
+List<WrappedMosaicGame> lookingBackMosaic(WrappedData data, [int limit = 15]) {
+  final cap = limit < data.totals.gamesPlayed
+      ? limit
+      : (data.totals.gamesPlayed < 0 ? 0 : data.totals.gamesPlayed);
+  if (cap == 0) return const [];
+  final source = data.mosaicGames.isNotEmpty
+      ? data.mosaicGames
+      : <WrappedMosaicGame>[
+          for (final g in data.topGames)
+            WrappedMosaicGame(title: g.title, coverUrl: g.coverUrl),
+          for (final m in data.months)
+            WrappedMosaicGame(
+                title: m.topGame.title, coverUrl: m.topGame.coverUrl),
+        ];
+  final seen = <String>{};
+  final out = <WrappedMosaicGame>[];
+  for (final item in source) {
+    final key = item.title.trim().toLowerCase();
+    if (key.isEmpty || !seen.add(key)) continue;
+    out.add(item);
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+List<String> findWrappedContractErrors(WrappedData data) {
+  final errors = <String>[];
+  if (data.totals.newGamesTried > data.totals.gamesPlayed) {
+    errors.add(
+      'newGamesTried (${data.totals.newGamesTried}) exceeds gamesPlayed (${data.totals.gamesPlayed}).',
+    );
+  }
+  if (data.months.isNotEmpty) {
+    final mSum = data.months.fold<int>(0, (s, m) => s + m.hours);
+    if (mSum != data.totals.hours) {
+      errors.add('Month hours ($mSum) != totals.hours (${data.totals.hours}).');
+    }
+  }
+  if (data.hasTrophies && data.trophies != null) {
+    final t = data.trophies!;
+    final tierSum = t.platinum + t.gold + t.silver + t.bronze;
+    if (tierSum != t.total) {
+      errors.add('Tier sum ($tierSum) != trophies.total (${t.total}).');
+    }
+  }
+  return errors;
+}

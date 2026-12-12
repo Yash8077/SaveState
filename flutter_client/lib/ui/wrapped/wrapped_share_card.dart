@@ -1,10 +1,13 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/wrapped_demo.dart';
+import '../../models/wrapped_derived.dart';
 import 'wrapped_palette.dart';
 import 'wrapped_share_preview.dart';
 import 'wrapped_tokens.dart';
@@ -14,11 +17,15 @@ enum _ShareFormat { story, square }
 class WrappedShareCard extends StatefulWidget {
   final WrappedData data;
   final WrappedPalette palette;
+  final Widget? headerSlot;
+  final Widget? bottomSlot;
 
   const WrappedShareCard({
     super.key,
     required this.data,
     required this.palette,
+    this.headerSlot,
+    this.bottomSlot,
   });
 
   @override
@@ -63,42 +70,71 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
     }
   }
 
+  Future<void> _copySummary() async {
+    final top = widget.data.topGames.isNotEmpty
+        ? widget.data.topGames.first.title
+        : 'my games';
+    final summary =
+        '${widget.data.profile.name}\'s ${widget.data.year} SaveState Wrap-Up: '
+        '${widget.data.totals.hours}h across ${widget.data.totals.gamesPlayed} games '
+        '(${widget.data.rhythm.daysPlayed} days played, '
+        '${streakLabel(widget.data.rhythm.longestStreak)}). Top game: $top.';
+    await Clipboard.setData(ClipboardData(text: summary));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Copied Wrap-Up stats to clipboard')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final variants = buildWrappedShareVariants(widget.palette);
     final active = variants[_variantIdx % variants.length];
     final isStory = _format == _ShareFormat.story;
-    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final size = MediaQuery.sizeOf(context);
+    final desktop = size.width >= 900;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: isStory ? (desktop ? 370 : 320) : (desktop ? 440 : 350),
-          ),
-          child: RepaintBoundary(
-            key: _boundaryKey,
-            child: WrappedSharePreviewCanvas(
-              data: widget.data,
-              variant: active,
-              isStory: isStory,
+    final previewBox = ConstrainedBox(
+      constraints: desktop
+          ? BoxConstraints(
+              maxHeight: math.max(540.0, size.height * 0.64),
+              maxWidth: isStory ? 390.0 : 540.0,
+            )
+          : BoxConstraints(
+              maxWidth: double.infinity,
+              maxHeight: isStory ? size.height * 0.58 : size.width,
             ),
-          ),
+      child: RepaintBoundary(
+        key: _boundaryKey,
+        child: WrappedSharePreviewCanvas(
+          data: widget.data,
+          variant: active,
+          isStory: isStory,
         ),
-        const SizedBox(height: 14),
+      ),
+    );
+
+    final controlsCol = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        if (widget.headerSlot != null) ...[
+          widget.headerSlot!,
+          const SizedBox(height: 16),
+        ],
         Wrap(
-          alignment: WrapAlignment.center,
+          alignment: desktop ? WrapAlignment.start : WrapAlignment.center,
           spacing: 8,
           runSpacing: 8,
           children: [
             ChoiceChip(
-              label: const Text('Story 9:16'),
+              label: const Text('Story'),
               selected: isStory,
               onSelected: (_) => setState(() => _format = _ShareFormat.story),
             ),
             ChoiceChip(
-              label: const Text('Square 1:1'),
+              label: const Text('Square'),
               selected: !isStory,
               onSelected: (_) => setState(() => _format = _ShareFormat.square),
             ),
@@ -115,6 +151,14 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
                   onSelected: (_) => setState(() => _variantIdx = i),
                 ),
               ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          alignment: desktop ? WrapAlignment.start : WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 8,
+          children: [
             ConstrainedBox(
               constraints: const BoxConstraints(
                 minWidth: WrappedMotionTokens.minTapTarget,
@@ -126,16 +170,51 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
                   backgroundColor: widget.palette.heroAccentA,
                   foregroundColor: widget.palette.onAccentA,
                 ),
-                icon: const Icon(Icons.share_rounded, size: 18),
-                label: Text(
-                  _busy
-                      ? 'Rendering PNG...'
-                      : 'Share ${isStory ? '1080×1920' : '1080×1080'}',
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: Text(_busy ? 'Rendering PNG...' : 'Save image'),
+              ),
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: WrappedMotionTokens.minTapTarget,
+                minHeight: WrappedMotionTokens.minTapTarget,
+              ),
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _copySummary,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: widget.palette.heroText,
+                  side: BorderSide(color: widget.palette.heroBorder),
                 ),
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: const Text('Copy'),
               ),
             ),
           ],
         ),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (desktop)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(flex: 6, child: Center(child: previewBox)),
+              const SizedBox(width: 40),
+              Expanded(flex: 6, child: controlsCol),
+            ],
+          )
+        else ...[
+          previewBox,
+          const SizedBox(height: 16),
+          controlsCol,
+        ],
+        if (widget.bottomSlot != null) ...[
+          const SizedBox(height: 18),
+          widget.bottomSlot!,
+        ],
       ],
     );
   }

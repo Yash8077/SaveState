@@ -150,12 +150,13 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
                             active.chipBg,
                             active.chipText,
                           ),
-                          _badge(
-                            data.yearTheme.word,
-                            active.cardBg.withValues(alpha: 0.8),
-                            active.accentAlt,
-                            active.accentAlt,
-                          ),
+                          if (data.genres.isNotEmpty)
+                            _badge(
+                              '${data.genres.first.name.toUpperCase()} YEAR',
+                              active.cardBg.withValues(alpha: 0.8),
+                              active.accentAlt,
+                              active.accentAlt,
+                            ),
                         ],
                       ),
                       const SizedBox(height: 10),

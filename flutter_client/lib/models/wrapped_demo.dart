@@ -37,13 +37,33 @@ class WrappedTopGame {
 class WrappedGenre {
   final String name;
   final int pct;
+  final String? topGameCover;
 
-  const WrappedGenre({required this.name, required this.pct});
+  const WrappedGenre({
+    required this.name,
+    required this.pct,
+    this.topGameCover,
+  });
 
   factory WrappedGenre.fromJson(Map<String, dynamic> json) {
     return WrappedGenre(
       name: _asStr(json['name']),
       pct: _asInt(json['pct']),
+      topGameCover: _asNullableUrl(json['topGameCover']),
+    );
+  }
+}
+
+class WrappedMosaicGame {
+  final String title;
+  final String? coverUrl;
+
+  const WrappedMosaicGame({required this.title, required this.coverUrl});
+
+  factory WrappedMosaicGame.fromJson(Map<String, dynamic> json) {
+    return WrappedMosaicGame(
+      title: _asStr(json['title']),
+      coverUrl: _asNullableUrl(json['coverUrl']),
     );
   }
 }
@@ -188,12 +208,12 @@ class WrappedHallEntry {
 }
 
 class WrappedYearTheme {
-  final String word;
+  final String? word;
   final int glitchPattern;
   final List<int> accentOrder;
 
   const WrappedYearTheme({
-    required this.word,
+    this.word,
     required this.glitchPattern,
     required this.accentOrder,
   });
@@ -201,8 +221,9 @@ class WrappedYearTheme {
   factory WrappedYearTheme.fromJson(Map<String, dynamic> json) {
     final gp = _asInt(json['glitchPattern']);
     final rawOrder = json['accentOrder'];
+    final rawWord = json['word'];
     return WrappedYearTheme(
-      word: _asStr(json['word'], 'WRAP-UP'),
+      word: rawWord is String && rawWord.trim().isNotEmpty ? rawWord.trim() : null,
       glitchPattern: (gp == 1 || gp == 2) ? gp : 0,
       accentOrder: List<int>.generate(
         3,
@@ -260,6 +281,7 @@ class WrappedData {
   final WrappedProfile profile;
   final WrappedTotals totals;
   final List<WrappedTopGame> topGames;
+  final List<WrappedMosaicGame> mosaicGames;
   final List<WrappedGenre> genres;
   final WrappedRhythm rhythm;
   final List<WrappedMonthSummary> months;
@@ -273,6 +295,7 @@ class WrappedData {
     required this.profile,
     required this.totals,
     required this.topGames,
+    this.mosaicGames = const [],
     required this.genres,
     required this.rhythm,
     required this.months,
@@ -290,6 +313,10 @@ class WrappedData {
     final topRaw = (json['topGames'] as List? ?? const [])
         .whereType<Map<String, dynamic>>()
         .take(5)
+        .toList();
+    final mosaicRaw = (json['mosaicGames'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .take(15)
         .toList();
     final genresRaw = (json['genres'] as List? ?? const [])
         .whereType<Map<String, dynamic>>()
@@ -312,6 +339,7 @@ class WrappedData {
         topRaw.length,
         (i) => WrappedTopGame.fromJson(topRaw[i], i + 1),
       ),
+      mosaicGames: mosaicRaw.map(WrappedMosaicGame.fromJson).toList(),
       genres: genresRaw.map(WrappedGenre.fromJson).toList(),
       rhythm: WrappedRhythm.fromJson(_asMap(json['rhythm'])),
       months: List.generate(

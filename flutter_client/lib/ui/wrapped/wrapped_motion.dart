@@ -199,61 +199,76 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
   Widget build(BuildContext context) {
     final disabled = wrappedAnimationsDisabled(context);
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
-    final fontSize = isDesktop ? 32.0 : 22.0;
+    final fontSize = isDesktop ? 36.0 : 22.0;
     final count =
         disabled || !_started ? _cleanText.length : _chars.clamp(0, _cleanText.length);
     final shown = _cleanText.substring(0, count);
-    final remainder = _cleanText.substring(count);
     final textColor = widget.onHero ? widget.palette.heroText : widget.palette.text;
     final cursorColor = widget.accentColor ??
         (widget.onHero ? widget.palette.heroAccentA : widget.palette.accentA);
 
-    return Text.rich(
-      TextSpan(
-        style: TextStyle(
-          color: textColor,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 1.0,
-          height: 1.15,
-        ),
-        children: [
-          TextSpan(text: shown),
-          WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            child: disabled
-                ? Text(
-                    '_',
-                    style: TextStyle(
-                      color: cursorColor,
-                      fontSize: fontSize,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  )
-                : AnimatedBuilder(
-                    animation: _cursorCtrl,
-                    builder: (_, __) => Opacity(
-                      opacity: _cursorCtrl.value < 0.5 ? 1 : 0,
-                      child: Text(
-                        '_',
-                        style: TextStyle(
-                          color: cursorColor,
-                          fontSize: fontSize,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ),
-          ),
-          if (remainder.isNotEmpty)
-            TextSpan(
-              text: remainder,
-              style: const TextStyle(color: Colors.transparent),
+    final baseStyle = TextStyle(
+      color: textColor,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w900,
+      letterSpacing: 1.0,
+      height: 1.15,
+    );
+
+    return Stack(
+      children: [
+        Opacity(
+          opacity: 0,
+          child: ExcludeSemantics(
+            child: Text(
+              '${_cleanText}_',
+              style: baseStyle,
+              textAlign: widget.textAlign,
             ),
-        ],
-      ),
-      textAlign: widget.textAlign,
+          ),
+        ),
+        Positioned.fill(
+          child: Semantics(
+            label: '${_cleanText}_',
+            child: Text.rich(
+              TextSpan(
+                style: baseStyle,
+                children: [
+                  TextSpan(text: shown),
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.baseline,
+                    baseline: TextBaseline.alphabetic,
+                    child: disabled
+                        ? Text(
+                            '_',
+                            style: TextStyle(
+                              color: cursorColor,
+                              fontSize: fontSize,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          )
+                        : AnimatedBuilder(
+                            animation: _cursorCtrl,
+                            builder: (_, __) => Opacity(
+                              opacity: _cursorCtrl.value < 0.5 ? 1 : 0,
+                              child: Text(
+                                '_',
+                                style: TextStyle(
+                                  color: cursorColor,
+                                  fontSize: fontSize,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
+                ],
+              ),
+              textAlign: widget.textAlign,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -262,6 +277,7 @@ class WrappedReveal extends StatefulWidget {
   final bool active;
   final int index;
   final String resetToken;
+  final bool fadeOnly;
   final Widget child;
 
   const WrappedReveal({
@@ -269,6 +285,7 @@ class WrappedReveal extends StatefulWidget {
     required this.active,
     this.index = 0,
     this.resetToken = '',
+    this.fadeOnly = false,
     required this.child,
   });
 
@@ -317,16 +334,19 @@ class _WrappedRevealState extends State<WrappedReveal> {
   Widget build(BuildContext context) {
     if (wrappedAnimationsDisabled(context)) return widget.child;
 
-    return AnimatedOpacity(
+    final animated = AnimatedOpacity(
       opacity: _shown ? 1 : 0.28,
       duration: WrappedMotionTokens.blockFade,
       curve: WrappedMotionTokens.easeOutCubic,
-      child: AnimatedSlide(
-        offset: _shown ? Offset.zero : const Offset(0, 0.04),
-        duration: WrappedMotionTokens.blockFade,
-        curve: WrappedMotionTokens.easeOutCubic,
-        child: widget.child,
-      ),
+      child: widget.fadeOnly
+          ? widget.child
+          : AnimatedSlide(
+              offset: _shown ? Offset.zero : const Offset(0, 0.02),
+              duration: WrappedMotionTokens.blockFade,
+              curve: WrappedMotionTokens.easeOutCubic,
+              child: widget.child,
+            ),
     );
+    return animated;
   }
 }

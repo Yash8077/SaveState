@@ -100,7 +100,7 @@ class TrophyTiersSlide extends StatelessWidget {
             if (i > 0) const SizedBox(width: 10),
             Flexible(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 140),
+                constraints: BoxConstraints(maxWidth: desktop ? 180 : 140),
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
@@ -153,7 +153,7 @@ class TrophyTiersSlide extends StatelessWidget {
     );
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 520),
+      constraints: BoxConstraints(maxWidth: desktop ? 640 : 540),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

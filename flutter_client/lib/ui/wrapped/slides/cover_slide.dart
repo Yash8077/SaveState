@@ -74,38 +74,15 @@ class _CoverSlideState extends State<CoverSlide>
           active: widget.active,
           resetToken: widget.resetToken,
           index: 0,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: widget.palette.heroBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: widget.palette.heroBorder),
-                ),
-                child: const SaveStateMark(size: 28),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                decoration: BoxDecoration(
-                  color: widget.palette.heroBg,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: accent),
-                ),
-                child: Text(
-                  widget.data.yearTheme.word,
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: desktop ? 13 : 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2.0,
-                  ),
-                ),
-              ),
-            ],
+          fadeOnly: true,
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: widget.palette.heroBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: widget.palette.heroBorder),
+            ),
+            child: const SaveStateMark(size: 28),
           ),
         ),
         const SizedBox(height: 14),

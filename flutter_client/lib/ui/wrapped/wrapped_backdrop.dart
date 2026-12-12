@@ -228,7 +228,7 @@ class WrappedSlideFrame extends StatelessWidget {
                       28,
                     ),
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: desktop ? 1240 : 920),
+                      constraints: BoxConstraints(maxWidth: desktop ? 1320 : 920),
                       child: child,
                     ),
                   ),

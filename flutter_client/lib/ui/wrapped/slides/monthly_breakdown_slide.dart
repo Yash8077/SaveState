@@ -34,8 +34,10 @@ class MonthlyBreakdownSlide extends StatelessWidget {
     final desktop = size.width >= 900;
     final accent = accentColor ?? palette.accentB;
     final showTrophies = data.hasTrophies;
-    final fraction = desktop ? 0.30 : 0.74;
-    final height = desktop ? 470.0 : math.max(440.0, size.height * 0.60);
+    final trackW = math.max(320.0, size.width - (desktop ? 120.0 : 32.0));
+    final fraction =
+        desktop ? (312.0 / trackW).clamp(0.28, 0.42) : 0.74;
+    final height = desktop ? 500.0 : math.max(440.0, size.height * 0.60);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -235,14 +237,14 @@ class MonthlyBreakdownSlide extends StatelessWidget {
           label,
           style: TextStyle(
             color: palette.textMuted,
-            fontSize: desktop ? 13 : 12,
+            fontSize: desktop ? 15 : 13,
           ),
         ),
         Text(
           value,
           style: TextStyle(
             color: palette.text,
-            fontSize: desktop ? 14 : 12.5,
+            fontSize: desktop ? 15.5 : 13,
             fontWeight: FontWeight.w900,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
@@ -266,7 +268,7 @@ class MonthlyBreakdownSlide extends StatelessWidget {
           '$count',
           style: TextStyle(
             color: palette.text,
-            fontSize: 11.5,
+            fontSize: 13.5,
             fontWeight: FontWeight.w900,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),

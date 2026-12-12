@@ -35,7 +35,7 @@ class YearGridSlide extends StatelessWidget {
     );
 
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: desktop ? 860 : 540),
+      constraints: BoxConstraints(maxWidth: desktop ? 980 : 540),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -53,9 +53,10 @@ class YearGridSlide extends StatelessWidget {
             itemCount: data.months.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: desktop ? 4 : 3,
-              crossAxisSpacing: desktop ? 12 : 8,
-              mainAxisSpacing: desktop ? 12 : 8,
-              childAspectRatio: desktop ? 1.45 : 1.15,
+              crossAxisSpacing: desktop ? 14 : 8,
+              mainAxisSpacing: desktop ? 14 : 8,
+              childAspectRatio: desktop ? 1.42 : 1.12,
+              mainAxisExtent: desktop ? 132 : null,
             ),
             itemBuilder: (_, idx) {
               final m = data.months[idx];
@@ -63,7 +64,8 @@ class YearGridSlide extends StatelessWidget {
               return WrappedReveal(
                 active: active,
                 resetToken: resetToken,
-                index: idx % 6,
+                index: idx % 5,
+                fadeOnly: true,
                 child: Material(
                   color: palette.panelHigh,
                   borderRadius: BorderRadius.circular(16),
@@ -71,9 +73,9 @@ class YearGridSlide extends StatelessWidget {
                   child: InkWell(
                     onTap: () => onSelectMonth(idx),
                     child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: WrappedMotionTokens.minTapTarget,
-                        minHeight: WrappedMotionTokens.minTapTarget,
+                      constraints: BoxConstraints(
+                        minWidth: desktop ? 110 : WrappedMotionTokens.minTapTarget,
+                        minHeight: desktop ? 110 : WrappedMotionTokens.minTapTarget,
                       ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),

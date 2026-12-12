@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/wrapped_demo.dart';
-import '../wrapped_fx.dart';
+import '../../../models/wrapped_derived.dart';
 import '../wrapped_motion.dart';
 import '../wrapped_palette.dart';
+import '../wrapped_poster.dart';
 
 class LookingBackSlide extends StatelessWidget {
   final WrappedData data;
@@ -26,6 +27,7 @@ class LookingBackSlide extends StatelessWidget {
     final desktop = MediaQuery.sizeOf(context).width >= 900;
     final accent = accentColor ?? palette.heroAccentA;
     final newCount = data.totals.newGamesTried;
+    final mosaic = lookingBackMosaic(data, 15);
 
     final heroPanel = Column(
       crossAxisAlignment:
@@ -44,33 +46,40 @@ class LookingBackSlide extends StatelessWidget {
         WrappedReveal(
           active: active,
           resetToken: resetToken,
-          index: 1,
-          child: Text(
-            'You jumped into',
-            style: TextStyle(
-              color: palette.heroMuted,
-              fontSize: desktop ? 21 : 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        CountUpText(
-          value: data.totals.gamesPlayed,
-          active: active,
-          resetToken: resetToken,
-          style: TextStyle(
-            color: accent,
-            fontSize: desktop ? 116 : 84,
-            fontWeight: FontWeight.w900,
-            height: 0.96,
-          ),
-        ),
-        Text(
-          'games',
-          style: TextStyle(
-            color: palette.heroText,
-            fontSize: desktop ? 28 : 22,
-            fontWeight: FontWeight.w900,
+          index: 0,
+          fadeOnly: true,
+          child: Column(
+            crossAxisAlignment:
+                desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+              Text(
+                'You jumped into',
+                style: TextStyle(
+                  color: palette.heroMuted,
+                  fontSize: desktop ? 21 : 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              CountUpText(
+                value: data.totals.gamesPlayed,
+                active: active,
+                resetToken: resetToken,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: desktop ? 116 : 84,
+                  fontWeight: FontWeight.w900,
+                  height: 0.96,
+                ),
+              ),
+              Text(
+                'games',
+                style: TextStyle(
+                  color: palette.heroText,
+                  fontSize: desktop ? 28 : 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 18),
@@ -108,21 +117,60 @@ class LookingBackSlide extends StatelessWidget {
       ],
     );
 
-    final heroStack = WrappedHeroStack(
-      games: data.topGames,
-      trophiesAvailable: data.hasTrophies,
-      palette: palette,
+    final mosaicGrid = WrappedReveal(
       active: active,
-      accentColor: accent,
+      resetToken: resetToken,
+      index: 0,
+      fadeOnly: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: desktop ? 600 : 420),
+        child: GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: mosaic.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 5,
+            crossAxisSpacing: desktop ? 10 : 6,
+            mainAxisSpacing: desktop ? 10 : 6,
+            childAspectRatio: 0.75,
+          ),
+          itemBuilder: (_, idx) {
+            final g = mosaic[idx];
+            return WrappedReveal(
+              active: active,
+              resetToken: resetToken,
+              index: idx % 5,
+              fadeOnly: true,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: palette.heroBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: idx == 0 ? accent : palette.heroBorder,
+                    width: idx == 0 ? 1.8 : 1,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: WrappedPoster(
+                  title: g.title,
+                  coverUrl: g.coverUrl,
+                  compact: true,
+                  showTitle: false,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
 
     if (desktop) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Expanded(flex: 6, child: heroPanel),
-          const SizedBox(width: 48),
-          Expanded(flex: 5, child: Center(child: heroStack)),
+          Expanded(flex: 7, child: Center(child: mosaicGrid)),
+          const SizedBox(width: 44),
+          Expanded(flex: 5, child: heroPanel),
         ],
       );
     }
@@ -130,9 +178,9 @@ class LookingBackSlide extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        heroPanel,
+        mosaicGrid,
         const SizedBox(height: 22),
-        heroStack,
+        heroPanel,
       ],
     );
   }

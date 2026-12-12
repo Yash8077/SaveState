@@ -32,8 +32,10 @@ class TopDetailsSlide extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final desktop = size.width >= 900;
     final accent = accentColor ?? palette.accentA;
-    final fraction = desktop ? 0.30 : 0.74;
-    final height = desktop ? 470.0 : math.max(460.0, size.height * 0.62);
+    final trackW = math.max(320.0, size.width - (desktop ? 120.0 : 32.0));
+    final fraction =
+        desktop ? (290.0 / trackW).clamp(0.28, 0.38) : 0.74;
+    final height = desktop ? 480.0 : math.max(460.0, size.height * 0.62);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
