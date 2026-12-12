@@ -74,14 +74,14 @@ export function WrappedShareCard({
   }
 
   return (
-    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-6 min-[900px]:grid-cols-12 min-[900px]:gap-10">
+    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-3 min-[900px]:grid-cols-12 min-[900px]:gap-10">
       {/* Live Share Preview matching true 9:16 or 1:1 ratio */}
       <div className="flex justify-center min-[900px]:col-span-6">
         <div
-          className={`relative flex w-full flex-col justify-between overflow-hidden rounded-3xl border-2 p-4 shadow-2xl transition-all duration-300 ${
+          className={`relative flex w-full flex-col justify-between overflow-hidden rounded-3xl border-2 p-2.5 shadow-2xl transition-all duration-300 min-[900px]:p-4 ${
             isStory
-              ? "aspect-[9/16] max-h-[66dvh] w-auto max-w-[330px] sm:max-w-[360px]"
-              : "aspect-square max-h-[62dvh] max-w-[390px] sm:max-w-[440px]"
+              ? "aspect-[9/16] max-h-[42dvh] w-auto max-w-[235px] sm:max-w-[300px] min-[900px]:max-h-[66dvh] min-[900px]:max-w-[360px]"
+              : "aspect-square max-h-[38dvh] max-w-[270px] sm:max-w-[360px] min-[900px]:max-h-[62dvh] min-[900px]:max-w-[440px]"
           }`}
           style={{
             backgroundColor: activeVariant.bg,
@@ -111,19 +111,19 @@ export function WrappedShareCard({
 
           {/* Header badges */}
           <div className="relative z-10 text-left">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1 min-[900px]:gap-1.5">
               <span
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider"
+                className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[7.5px] font-black uppercase tracking-wider min-[900px]:px-2.5 min-[900px]:text-[10px]"
                 style={{
                   backgroundColor: activeVariant.chipBg,
                   color: activeVariant.chipText,
                 }}
               >
-                <BrandMark className="size-3" title="SaveState" />
+                <BrandMark className="size-2.5 min-[900px]:size-3" title="SaveState" />
                 SAVESTATE {data.year}
               </span>
               <span
-                className="rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-wider"
+                className="rounded-full border px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider min-[900px]:px-2 min-[900px]:text-[9px]"
                 style={{
                   borderColor: activeVariant.accentAlt,
                   color: activeVariant.accentAlt,
@@ -133,29 +133,29 @@ export function WrappedShareCard({
                 {data.yearTheme.word}
               </span>
             </div>
-            <h3 className="mt-2 truncate text-base font-black tracking-tight sm:text-lg">
+            <h3 className="mt-1 truncate text-xs font-black tracking-tight min-[900px]:mt-2 min-[900px]:text-lg">
               {data.profile.name}&rsquo;s {data.year} Wrap-Up
             </h3>
           </div>
 
           {/* Hero hours + chips */}
-          <div className="relative z-10 my-auto py-2 text-left">
+          <div className="relative z-10 my-0.5 py-0.5 text-left min-[900px]:my-auto min-[900px]:py-2">
             <p
-              className="text-[10px] font-extrabold uppercase tracking-[0.2em]"
+              className="text-[7.5px] font-extrabold uppercase tracking-[0.18em] min-[900px]:text-[10px] min-[900px]:tracking-[0.2em]"
               style={{ color: activeVariant.muted }}
             >
               HOURS PLAYED
             </p>
             <p
-              className="text-4xl font-black leading-none tabular-nums sm:text-5xl"
+              className="text-xl font-black leading-none tabular-nums min-[900px]:text-5xl"
               style={{ color: activeVariant.accent }}
             >
               {data.totals.hours.toLocaleString()}
             </p>
 
-            <div className="mt-2.5 flex flex-wrap gap-1.5 text-[10px] font-extrabold">
+            <div className="mt-1 flex flex-wrap gap-1 text-[7.5px] font-extrabold min-[900px]:mt-2.5 min-[900px]:gap-1.5 min-[900px]:text-[10px]">
               <span
-                className="rounded-full border px-2.5 py-1 tabular-nums"
+                className="rounded-full border px-1.5 py-0.5 tabular-nums min-[900px]:px-2.5 min-[900px]:py-1"
                 style={{
                   backgroundColor: activeVariant.cardBg,
                   borderColor: activeVariant.border,
@@ -164,7 +164,7 @@ export function WrappedShareCard({
                 {data.rhythm.daysPlayed} days played
               </span>
               <span
-                className="whitespace-nowrap rounded-full border px-2.5 py-1 tabular-nums"
+                className="whitespace-nowrap rounded-full border px-1.5 py-0.5 tabular-nums min-[900px]:px-2.5 min-[900px]:py-1"
                 style={{
                   backgroundColor: activeVariant.cardBg,
                   borderColor: activeVariant.border,
@@ -173,7 +173,7 @@ export function WrappedShareCard({
                 {streakLabel(data.rhythm.longestStreak)}
               </span>
               <span
-                className="rounded-full border px-2.5 py-1 tabular-nums"
+                className="rounded-full border px-1.5 py-0.5 tabular-nums min-[900px]:px-2.5 min-[900px]:py-1"
                 style={{
                   backgroundColor: activeVariant.cardBg,
                   borderColor: activeVariant.border,
@@ -185,7 +185,7 @@ export function WrappedShareCard({
 
             {/* Top 3-5 posters row */}
             <div
-              className="mt-3 grid gap-1.5"
+              className="mt-1.5 grid gap-1 min-[900px]:mt-3 min-[900px]:gap-1.5"
               style={{
                 gridTemplateColumns: `repeat(${Math.max(1, posters.length)}, minmax(0, 1fr))`,
               }}
@@ -211,11 +211,11 @@ export function WrappedShareCard({
 
             {/* Genre strip */}
             {data.genres.length > 0 && (
-              <div className="mt-2.5 flex flex-wrap gap-1 text-[9px] font-extrabold">
+              <div className="mt-1 flex flex-wrap gap-1 text-[7.5px] font-extrabold min-[900px]:mt-2.5 min-[900px]:text-[9px]">
                 {data.genres.slice(0, 3).map((g) => (
                   <span
                     key={g.name}
-                    className="rounded-full border px-2 py-0.5"
+                    className="rounded-full border px-1.5 py-0.5 min-[900px]:px-2"
                     style={{
                       borderColor: activeVariant.accentAlt,
                       backgroundColor: activeVariant.cardBg,
@@ -229,11 +229,11 @@ export function WrappedShareCard({
 
             {/* Trophy counts ONLY if available */}
             {showTrophies && data.trophies && (
-              <div className="mt-2.5 grid grid-cols-4 gap-1.5">
+              <div className="mt-1 grid grid-cols-4 gap-1 min-[900px]:mt-2.5 min-[900px]:gap-1.5">
                 {trophyTiers.map((tier) => (
                   <div
                     key={tier}
-                    className="flex flex-col items-center rounded-lg border py-1.5"
+                    className="flex flex-col items-center rounded-lg border py-0.5 min-[900px]:py-1.5"
                     style={{
                       backgroundColor: activeVariant.cardBg,
                       borderColor: activeVariant.border,
@@ -242,9 +242,9 @@ export function WrappedShareCard({
                     <img
                       src={trophyTierSrc(tier)}
                       alt={tier}
-                      className="h-5 w-auto object-contain"
+                      className="h-3 w-auto object-contain min-[900px]:h-5"
                     />
-                    <span className="mt-1 text-[10px] font-black tabular-nums">
+                    <span className="mt-0.5 text-[7.5px] font-black tabular-nums min-[900px]:mt-1 min-[900px]:text-[10px]">
                       {data.trophies!.tiers[tier]}
                     </span>
                   </div>
@@ -254,7 +254,7 @@ export function WrappedShareCard({
           </div>
 
           <p
-            className="relative z-10 text-center text-[10px] font-bold tracking-wide"
+            className="relative z-10 text-center text-[8px] font-bold tracking-wide min-[900px]:text-[10px]"
             style={{ color: activeVariant.muted }}
           >
             made with SaveState

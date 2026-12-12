@@ -176,7 +176,7 @@ export function WrappedSlideFrame({
       }
     >
       <WrappedBackdrop theme={theme} heroAccent={heroAccent} />
-      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center px-4 pb-8 pt-24 sm:px-8 min-[900px]:px-14 min-[900px]:pr-20">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-start px-4 pb-8 pt-28 sm:px-8 min-[900px]:justify-center min-[900px]:px-14 min-[900px]:pr-20 min-[900px]:pt-20">
         {children}
       </div>
     </section>

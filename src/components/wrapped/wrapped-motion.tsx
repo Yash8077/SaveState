@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useWrappedReducedMotion } from "./wrapped-hooks";
 import { WRAPPED_MOTION } from "./wrapped-tokens";
@@ -20,22 +20,26 @@ export function WrappedTypeHeading({
   const reduced = useWrappedReducedMotion();
   const cleanText = text.endsWith("_") ? text.slice(0, -1) : text;
   const [visibleChars, setVisibleChars] = useState(() => cleanText.length);
-  const [started, setStarted] = useState(false);
+  const hasTypedRef = useRef(false);
+  const [typingActive, setTypingActive] = useState(false);
 
   useEffect(() => {
     if (reduced) {
+      hasTypedRef.current = false;
+      setTypingActive(false);
       setVisibleChars(cleanText.length);
-      setStarted(true);
       return;
     }
     if (!seen) {
-      setStarted(false);
+      hasTypedRef.current = false;
+      setTypingActive(false);
       setVisibleChars(cleanText.length);
       return;
     }
-    if (started) return;
+    if (hasTypedRef.current) return;
 
-    setStarted(true);
+    hasTypedRef.current = true;
+    setTypingActive(true);
     setVisibleChars(1);
     const id = window.setInterval(() => {
       setVisibleChars((prev) => {
@@ -47,9 +51,9 @@ export function WrappedTypeHeading({
       });
     }, WRAPPED_MOTION.headingCharMs);
     return () => window.clearInterval(id);
-  }, [seen, cleanText, reduced, started]);
+  }, [seen, cleanText, reduced]);
 
-  const count = reduced || !started ? cleanText.length : visibleChars;
+  const count = reduced || !typingActive ? cleanText.length : visibleChars;
   const shown = cleanText.slice(0, count);
   const remainder = cleanText.slice(count);
   const cursorCol =

@@ -20,7 +20,7 @@ export function YearGridSlide({
   onSelectMonth: (monthIdx: number) => void;
 }) {
   return (
-    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-8 text-center min-[900px]:grid-cols-12 min-[900px]:gap-10 min-[900px]:text-left">
+    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-3.5 text-center min-[900px]:grid-cols-12 min-[900px]:gap-10 min-[900px]:text-left">
       <div className="order-1 flex flex-col items-center min-[900px]:order-2 min-[900px]:col-span-4 min-[900px]:items-start">
         <WrappedTypeHeading
           text="HOW IT PLAYED OUT"
@@ -29,22 +29,22 @@ export function YearGridSlide({
           className="min-[900px]:text-left"
         />
 
-        <WrappedReveal seen={seen} index={7} className="mt-5 w-full">
+        <WrappedReveal seen={seen} index={7} className="mt-3 w-full min-[900px]:mt-5">
           <div
-            className="rounded-3xl border p-5 text-center min-[900px]:p-6 min-[900px]:text-left"
+            className="rounded-2xl border p-3.5 text-center min-[900px]:rounded-3xl min-[900px]:p-6 min-[900px]:text-left"
             style={{
               backgroundColor: "var(--w-panel-high)",
               borderColor: "var(--w-border)",
             }}
           >
             <p
-              className="text-4xl font-black tabular-nums min-[900px]:text-5xl"
+              className="text-3xl font-black tabular-nums min-[900px]:text-5xl"
               style={{ color: accent }}
             >
               {data.rhythm.daysPlayed} days
             </p>
             <p
-              className="mt-2 text-sm font-semibold text-balance min-[900px]:text-base"
+              className="mt-1 text-xs font-semibold text-balance min-[900px]:mt-2 min-[900px]:text-base"
               style={{ color: "var(--w-text-muted)" }}
             >
               You showed up across {data.year}.{" "}
@@ -66,7 +66,7 @@ export function YearGridSlide({
         </WrappedReveal>
       </div>
 
-      <div className="order-2 mx-auto grid w-full max-w-[520px] grid-cols-3 gap-2.5 sm:grid-cols-4 min-[900px]:order-1 min-[900px]:col-span-8 min-[900px]:max-w-none min-[900px]:gap-4">
+      <div className="order-2 mx-auto grid w-full max-w-[520px] grid-cols-3 gap-2 sm:grid-cols-4 min-[900px]:order-1 min-[900px]:col-span-8 min-[900px]:max-w-none min-[900px]:gap-4">
         {data.months.map((m, idx) => (
           <WrappedReveal key={m.month} seen={seen} index={Math.min(idx, 6)}>
             <button
@@ -80,7 +80,7 @@ export function YearGridSlide({
                 outlineColor: accent,
               }}
             >
-              <div className="aspect-[4/3.6] w-full overflow-hidden">
+              <div className="aspect-[4/2.5] w-full overflow-hidden min-[900px]:aspect-[4/3.6]">
                 <WrappedPoster
                   title={m.topGame.title}
                   coverUrl={m.topGame.coverUrl}

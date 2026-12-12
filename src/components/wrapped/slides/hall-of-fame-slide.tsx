@@ -21,7 +21,7 @@ export function HallOfFameSlide({
         accentColor={accent}
       />
 
-      <div className="mt-7 grid w-full max-w-5xl grid-cols-2 gap-3.5 sm:grid-cols-3 min-[900px]:mt-10 min-[900px]:grid-cols-5 min-[900px]:gap-5">
+      <div className="mt-5 grid w-full max-w-5xl grid-cols-3 gap-2.5 sm:gap-3.5 min-[900px]:mt-10 min-[900px]:grid-cols-5 min-[900px]:gap-5">
         {data.hallOfFame.map((entry, idx) => (
           <WrappedReveal key={entry.year} seen={seen} index={idx + 1}>
             <div
@@ -35,6 +35,7 @@ export function HallOfFameSlide({
                 <WrappedPoster
                   title={entry.title}
                   coverUrl={entry.coverUrl}
+                  showTitle={false}
                   className="size-full"
                 />
               </div>

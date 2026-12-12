@@ -27,9 +27,11 @@ export function WrappedPoster({
   const baseHue = spec.hue;
   const shiftHue = (spec.hue + 38) % 360;
 
+  const hasPos = /\b(?:absolute|fixed|sticky)\b/.test(className);
+
   return (
     <div
-      className={`relative overflow-hidden ${className}`}
+      className={`${hasPos ? "" : "relative "}overflow-hidden ${className}`}
       style={{
         background: `linear-gradient(150deg, hsl(${baseHue} 62% 24%), hsl(${shiftHue} 56% 12%))`,
       }}
