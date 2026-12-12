@@ -21,6 +21,12 @@ export type WrappedTopGame = {
 export type WrappedGenre = {
   name: string;
   pct: number;
+  topGameCover?: string | null;
+};
+
+export type WrappedMosaicGame = {
+  title: string;
+  coverUrl: string | null;
 };
 
 export type WrappedRhythm = {
@@ -82,7 +88,7 @@ export type WrappedTrophiesData = {
 };
 
 export type WrappedYearTheme = {
-  word: string;
+  word?: string | null;
   glitchPattern: 0 | 1 | 2;
   accentOrder: [number, number, number];
 };
@@ -101,6 +107,7 @@ export type WrappedData = {
     newGamesTried: number;
   };
   topGames: WrappedTopGame[];
+  mosaicGames?: WrappedMosaicGame[];
   genres: WrappedGenre[];
   rhythm: WrappedRhythm;
   months: WrappedMonthSummary[];
@@ -318,4 +325,179 @@ export function titlePosterSpec(title: string): {
       ? `${words[0]![0] ?? ""}${words[1]![0] ?? ""}`.toUpperCase()
       : (words[0]?.slice(0, 2) ?? "SS").toUpperCase();
   return { hue, motif, monogram };
+}
+
+/**
+ * Unique titles with play time in the year for Looking Back's poster mosaic,
+ * capped by both `limit` and `totals.gamesPlayed`.
+ */
+export function lookingBackMosaic(
+  data: WrappedData,
+  limit = 15,
+): WrappedMosaicGame[] {
+  const cap = Math.min(limit, Math.max(0, data.totals.gamesPlayed));
+  if (cap === 0) return [];
+  const source: Array<{ title: string; coverUrl: string | null }> =
+    data.mosaicGames && data.mosaicGames.length > 0
+      ? data.mosaicGames
+      : [
+          ...data.topGames.map((g) => ({ title: g.title, coverUrl: g.coverUrl })),
+          ...data.months.map((m) => ({
+            title: m.topGame.title,
+            coverUrl: m.topGame.coverUrl,
+          })),
+        ];
+  const seen = new Set<string>();
+  const out: WrappedMosaicGame[] = [];
+  for (const item of source) {
+    const key = item.title.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ title: item.title, coverUrl: item.coverUrl ?? null });
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+/**
+ * Returns descriptive errors for internal contradictions inside a WrappedData
+ * payload (e.g. newGamesTried > gamesPlayed, month sum != total hours,
+ * tier counts != total trophies).
+ */
+export function findWrappedContractErrors(
+  data: WrappedData,
+  options: { strictSums?: boolean } = {},
+): string[] {
+  const strictSums = options.strictSums ?? true;
+  const errors: string[] = [];
+
+  if (data.totals.hours < 0 || data.totals.gamesPlayed < 0 || data.totals.newGamesTried < 0) {
+    errors.push("Totals cannot contain negative numbers.");
+  }
+  if (data.totals.newGamesTried > data.totals.gamesPlayed) {
+    errors.push(
+      `newGamesTried (${data.totals.newGamesTried}) cannot exceed gamesPlayed (${data.totals.gamesPlayed}).`,
+    );
+  }
+  if (data.totals.gamesPlayed < data.topGames.length) {
+    errors.push(
+      `gamesPlayed (${data.totals.gamesPlayed}) cannot be less than topGames (${data.topGames.length}).`,
+    );
+  }
+
+  const topSeen = new Set<string>();
+  for (const game of data.topGames) {
+    const key = game.title.trim().toLowerCase();
+    if (!key) {
+      errors.push(`topGames rank ${game.rank} has an empty title.`);
+    } else if (topSeen.has(key)) {
+      errors.push(`Duplicate game "${game.title}" in topGames.`);
+    } else {
+      topSeen.add(key);
+    }
+  }
+
+  if (data.mosaicGames && data.mosaicGames.length > 0) {
+    const mosaicSeen = new Set<string>();
+    for (const item of data.mosaicGames) {
+      const key = item.title.trim().toLowerCase();
+      if (!key) {
+        errors.push("mosaicGames contains an empty title.");
+      } else if (mosaicSeen.has(key)) {
+        errors.push(`Duplicate game "${item.title}" in mosaicGames.`);
+      } else {
+        mosaicSeen.add(key);
+      }
+    }
+    if (data.mosaicGames.length > data.totals.gamesPlayed) {
+      errors.push(
+        `mosaicGames (${data.mosaicGames.length}) exceeds gamesPlayed (${data.totals.gamesPlayed}).`,
+      );
+    }
+    const expectedMosaic = Math.min(15, data.totals.gamesPlayed);
+    if (strictSums && data.mosaicGames.length !== expectedMosaic) {
+      errors.push(
+        `mosaicGames count (${data.mosaicGames.length}) must equal min(15, gamesPlayed) (${expectedMosaic}).`,
+      );
+    }
+  }
+
+  if (data.months.length > 0) {
+    const monthHoursSum = data.months.reduce((s, m) => s + m.hours, 0);
+    if (strictSums && monthHoursSum !== data.totals.hours) {
+      errors.push(
+        `Sum of month hours (${monthHoursSum}) does not equal totals.hours (${data.totals.hours}).`,
+      );
+    }
+    if (strictSums && data.months.length === 12 && data.totals.gamesPlayed >= 12) {
+      const distinctMonths = new Set(
+        data.months.map((m) => m.topGame.title.trim().toLowerCase()).filter(Boolean),
+      );
+      if (distinctMonths.size < 12) {
+        errors.push(
+          `Expected 12 distinct month top games when gamesPlayed >= 12, got ${distinctMonths.size}.`,
+        );
+      }
+    }
+  }
+
+  if (data.rhythm.weekdayHours.length !== 7) {
+    errors.push(`Expected 7 weekdayHours values, got ${data.rhythm.weekdayHours.length}.`);
+  } else if (strictSums) {
+    const weekdaySum = data.rhythm.weekdayHours.reduce((s, h) => s + h, 0);
+    if (weekdaySum !== data.totals.hours) {
+      errors.push(
+        `Sum of weekdayHours (${weekdaySum}) does not equal totals.hours (${data.totals.hours}).`,
+      );
+    }
+  }
+
+  if (data.trophies && data.trophies.available) {
+    const { tiers, total } = data.trophies;
+    const tierSum = tiers.platinum + tiers.gold + tiers.silver + tiers.bronze;
+    if (tierSum !== total) {
+      errors.push(`Trophy tier sum (${tierSum}) does not equal trophies.total (${total}).`);
+    }
+    let mTotal = 0;
+    let mp = 0;
+    let mg = 0;
+    let ms = 0;
+    let mb = 0;
+    let hasMonthTrophies = false;
+    for (const m of data.months) {
+      if (!m.trophies) continue;
+      hasMonthTrophies = true;
+      const mt = m.trophies;
+      const subSum = mt.platinum + mt.gold + mt.silver + mt.bronze;
+      if (subSum !== mt.total) {
+        errors.push(
+          `Month ${m.month} trophy tier sum (${subSum}) does not equal month total (${mt.total}).`,
+        );
+      }
+      mTotal += mt.total;
+      mp += mt.platinum;
+      mg += mt.gold;
+      ms += mt.silver;
+      mb += mt.bronze;
+    }
+    if (strictSums && hasMonthTrophies) {
+      if (mTotal !== total || mp !== tiers.platinum || mg !== tiers.gold || ms !== tiers.silver || mb !== tiers.bronze) {
+        errors.push(
+          `Sum of monthly trophy counts (${mTotal}) does not match annual trophies.total (${total}).`,
+        );
+      }
+    }
+  }
+
+  return errors;
+}
+
+export function assertValidWrappedContract(
+  data: WrappedData,
+  options: { strictSums?: boolean } = {},
+): void {
+  const errors = findWrappedContractErrors(data, options);
+  if (errors.length > 0) {
+    throw new Error(`Invalid Wrapped contract:\n- ${errors.join("\n- ")}`);
+  }
 }

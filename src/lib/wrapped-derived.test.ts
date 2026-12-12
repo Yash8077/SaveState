@@ -5,32 +5,54 @@ import {
   loadWrappedFixture,
 } from "./wrapped-demo.ts";
 import {
+  assertValidWrappedContract,
   busiestMonth,
   busiestWeekday,
   computeSharePct,
+  findWrappedContractErrors,
   formatWrappedDay,
   hasTrophyHighlights,
   hasTrophySection,
   isEmptyWrapped,
+  lookingBackMosaic,
   streakLabel,
   titlePosterSpec,
   visibleSlideIds,
 } from "./wrapped-derived.ts";
 
 describe("wrapped-derived and fixture contract", () => {
-  it("keeps fixture-2026 sums internally consistent", () => {
-    const data = WRAPPED_FIXTURES.withTrophies;
-    const monthHours = data.months.reduce((sum, m) => sum + m.hours, 0);
-    const weekdaySum = data.rhythm.weekdayHours.reduce((sum, h) => sum + h, 0);
-    assert.equal(monthHours, data.totals.hours);
-    assert.equal(weekdaySum, data.totals.hours);
-    assert.ok(data.trophies?.available);
-    const tierSum =
-      data.trophies.tiers.platinum +
-      data.trophies.tiers.gold +
-      data.trophies.tiers.silver +
-      data.trophies.tiers.bronze;
-    assert.equal(tierSum, data.trophies.total);
+  it("keeps both shared fixtures internally consistent via assertValidWrappedContract", () => {
+    assertValidWrappedContract(WRAPPED_FIXTURES.withTrophies);
+    assertValidWrappedContract(WRAPPED_FIXTURES.noTrophies);
+    assert.equal(WRAPPED_FIXTURES.withTrophies.totals.gamesPlayed, 15);
+    assert.ok(
+      WRAPPED_FIXTURES.withTrophies.totals.newGamesTried <=
+        WRAPPED_FIXTURES.withTrophies.totals.gamesPlayed,
+    );
+    assert.equal(lookingBackMosaic(WRAPPED_FIXTURES.withTrophies, 15).length, 15);
+    assert.equal(lookingBackMosaic(WRAPPED_FIXTURES.noTrophies, 15).length, 12);
+  });
+
+  it("rejects contradictory totals, month sums, and trophy tier sums", () => {
+    const base = WRAPPED_FIXTURES.withTrophies;
+    assert.ok(
+      findWrappedContractErrors({
+        ...base,
+        totals: { ...base.totals, gamesPlayed: 15, newGamesTried: 28 },
+      }).some((e) => e.includes("newGamesTried")),
+    );
+    assert.ok(
+      findWrappedContractErrors({
+        ...base,
+        totals: { ...base.totals, hours: base.totals.hours + 10 },
+      }).some((e) => e.includes("month hours")),
+    );
+    assert.ok(
+      findWrappedContractErrors({
+        ...base,
+        trophies: { ...base.trophies!, total: base.trophies!.total + 5 },
+      }).some((e) => e.includes("tier sum")),
+    );
   });
 
   it("gates trophy slides and Hall of Fame cleanly", () => {

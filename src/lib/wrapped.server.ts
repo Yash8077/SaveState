@@ -199,7 +199,7 @@ export async function buildWrappedForUser(
 
   // Backfill missing artwork through the existing catalog/library cache.
   const artByCatalog = new Map<string, string | null>();
-  for (const row of yearGamesRaw.slice(0, 12)) {
+  for (const row of yearGamesRaw.slice(0, 15)) {
     if (!row.catalogId) continue;
     if (row.coverUrl) {
       artByCatalog.set(row.catalogId, row.coverUrl);
@@ -240,7 +240,19 @@ export async function buildWrappedForUser(
   const totalHours = Math.round(
     resolvedGames.reduce((sum, g) => sum + g.seconds, 0) / 3600,
   );
-  const gamesPlayed = resolvedGames.length;
+  // Count distinct titles with positive play time in the year, and build the 15-card mosaic.
+  const seenPlayedTitles = new Set<string>();
+  const mosaicGames: Array<{ title: string; coverUrl: string | null }> = [];
+  for (const g of resolvedGames) {
+    if (g.seconds <= 0) continue;
+    const key = g.titleName.trim().toLowerCase();
+    if (!key || seenPlayedTitles.has(key)) continue;
+    seenPlayedTitles.add(key);
+    if (mosaicGames.length < 15) {
+      mosaicGames.push({ title: g.titleName, coverUrl: g.coverUrl });
+    }
+  }
+  const gamesPlayed = seenPlayedTitles.size;
 
   const newGameRows = await sql.query<{ count: number | string }>(
     `select count(*)::bigint as count
@@ -249,7 +261,7 @@ export async function buildWrappedForUser(
         and substr(coalesce(ge.started_at::text, ge.created_at::text), 1, 5) = $2`,
     [userId, yearPrefix],
   );
-  const newGamesTried = Number(newGameRows[0]?.count ?? 0);
+  const newGamesTried = Math.min(gamesPlayed, Number(newGameRows[0]?.count ?? 0));
 
   const dailyRows = await sql.query<DailyRow>(
     `select substr(e.created_date, 1, 10) as date,
@@ -380,11 +392,15 @@ export async function buildWrappedForUser(
       };
     });
 
-  // Top genres weighted by playtime across library-matched games.
+  // Top genres weighted by playtime across library-matched games, capturing top game cover.
   const genreWeights = new Map<string, number>();
+  const genreTopCover = new Map<string, string | null>();
   for (const g of resolvedGames) {
     for (const genre of g.genres) {
       genreWeights.set(genre, (genreWeights.get(genre) ?? 0) + g.seconds);
+      if (!genreTopCover.get(genre) && g.coverUrl) {
+        genreTopCover.set(genre, g.coverUrl);
+      }
     }
   }
   const genreSum = [...genreWeights.values()].reduce((s, v) => s + v, 0);
@@ -394,6 +410,7 @@ export async function buildWrappedForUser(
     .map(([name, w]) => ({
       name,
       pct: genreSum > 0 ? Math.max(1, Math.round((w / genreSum) * 100)) : 0,
+      topGameCover: genreTopCover.get(name) ?? null,
     }));
 
   // Prior-year Hall of Fame (< year).
@@ -536,6 +553,7 @@ export async function buildWrappedForUser(
       newGamesTried,
     },
     topGames,
+    mosaicGames,
     genres,
     rhythm: {
       daysPlayed: dayTotals.size,
@@ -555,7 +573,6 @@ export async function buildWrappedForUser(
     hallOfFame,
     trophies: trophiesBlock,
     yearTheme: {
-      word: year === 2026 ? "ODYSSEY" : `LOG-${year}`,
       glitchPattern: (year % 3) as 0 | 1 | 2,
       accentOrder: [0, 1, 2],
     },

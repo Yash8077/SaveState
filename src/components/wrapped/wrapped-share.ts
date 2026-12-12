@@ -71,7 +71,7 @@ export async function renderShareCardPng(
 
   const pad = isStory ? 68 : 56;
 
-  // 2. SAVESTATE 2026 + yearTheme.word wordmark header
+  // 2. SAVESTATE 2026 badge (+ optional top-genre year pill when available)
   const badgeW = drawPill(
     ctx,
     `SAVESTATE ${data.year}`,
@@ -84,18 +84,20 @@ export async function renderShareCardPng(
     26,
     52,
   );
-  drawPill(
-    ctx,
-    data.yearTheme.word,
-    pad + badgeW + 14,
-    pad,
-    `${variant.cardBg}cc`,
-    variant.accentAlt,
-    variant.accentAlt,
-    20,
-    22,
-    52,
-  );
+  if (data.genres[0]?.name) {
+    drawPill(
+      ctx,
+      `${data.genres[0].name.toUpperCase()} YEAR`,
+      pad + badgeW + 14,
+      pad,
+      `${variant.cardBg}cc`,
+      variant.accentAlt,
+      variant.accentAlt,
+      20,
+      22,
+      52,
+    );
+  }
 
   ctx.fillStyle = variant.text;
   ctx.font = `900 ${isStory ? 54 : 44}px system-ui, -apple-system, sans-serif`;

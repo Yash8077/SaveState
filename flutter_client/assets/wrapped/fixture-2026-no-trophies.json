@@ -8,8 +8,8 @@
   },
   "totals": {
     "hours": 864,
-    "gamesPlayed": 24,
-    "newGamesTried": 9
+    "gamesPlayed": 12,
+    "newGamesTried": 5
   },
   "topGames": [
     {
@@ -58,16 +58,90 @@
       "trophies": null
     }
   ],
+  "mosaicGames": [
+    {
+      "title": "Hades II",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F0%2F0c%2FHades_2_cover_art.jpeg"
+    },
+    {
+      "title": "Slay the Spire",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fb%2Fb7%2FSlay_the_spire_cover.jpg"
+    },
+    {
+      "title": "Outer Wilds",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Ff%2Ff6%2FOuter_Wilds_Steam_artwork.jpg"
+    },
+    {
+      "title": "Hollow Knight",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fd%2Fde%2FHollow_Knight_2026_cover_art.jpg"
+    },
+    {
+      "title": "Celeste",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2F0%2F0f%2FCeleste_box_art_full.png%2F330px-Celeste_box_art_full.png"
+    },
+    {
+      "title": "Balatro",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fen%2Fthumb%2F8%2F89%2FBalatro_cover.jpg%2F330px-Balatro_cover.jpg"
+    },
+    {
+      "title": "Astro Bot",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fa%2Fa9%2FAstro_Bot_cover_art.jpg"
+    },
+    {
+      "title": "God of War",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fa%2Fa7%2FGod_of_War_4_cover.jpg"
+    },
+    {
+      "title": "Ghost of Tsushima",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fb%2Fb6%2FGhost_of_Tsushima.jpg"
+    },
+    {
+      "title": "Uncharted 4",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F1%2F1a%2FUncharted_4_box_artwork.jpg"
+    },
+    {
+      "title": "Red Dead Redemption 2",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F4%2F44%2FRed_Dead_Redemption_II.jpg"
+    },
+    {
+      "title": "Hades",
+      "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fc%2Fcc%2FHades_cover_art.jpg"
+    }
+  ],
   "genres": [
-    { "name": "Action Roguelike", "pct": 38 },
-    { "name": "Metroidvania", "pct": 28 },
-    { "name": "Deckbuilder", "pct": 21 },
-    { "name": "Puzzle Adventure", "pct": 13 }
+    {
+      "name": "Action Roguelike",
+      "pct": 38,
+      "topGameCover": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F0%2F0c%2FHades_2_cover_art.jpeg"
+    },
+    {
+      "name": "Metroidvania",
+      "pct": 28,
+      "topGameCover": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fd%2Fde%2FHollow_Knight_2026_cover_art.jpg"
+    },
+    {
+      "name": "Deckbuilder",
+      "pct": 21,
+      "topGameCover": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fb%2Fb7%2FSlay_the_spire_cover.jpg"
+    },
+    {
+      "name": "Puzzle Adventure",
+      "pct": 13,
+      "topGameCover": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Ff%2Ff6%2FOuter_Wilds_Steam_artwork.jpg"
+    }
   ],
   "rhythm": {
     "daysPlayed": 218,
     "longestStreak": 31,
-    "weekdayHours": [98, 106, 94, 114, 136, 172, 144],
+    "weekdayHours": [
+      98,
+      106,
+      94,
+      114,
+      136,
+      172,
+      144
+    ],
     "biggestDay": {
       "date": "2026-08-22",
       "hours": 9,
@@ -139,9 +213,9 @@
       "hours": 82,
       "gamesPlayed": 4,
       "topGame": {
-        "title": "Hades II",
-        "hours": 52,
-        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F0%2F0c%2FHades_2_cover_art.jpeg"
+        "title": "Balatro",
+        "hours": 42,
+        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fen%2Fthumb%2F8%2F89%2FBalatro_cover.jpg%2F330px-Balatro_cover.jpg"
       },
       "trophies": null
     },
@@ -150,9 +224,9 @@
       "hours": 76,
       "gamesPlayed": 3,
       "topGame": {
-        "title": "Slay the Spire",
+        "title": "Astro Bot",
         "hours": 41,
-        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fb%2Fb7%2FSlay_the_spire_cover.jpg"
+        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fa%2Fa9%2FAstro_Bot_cover_art.jpg"
       },
       "trophies": null
     },
@@ -161,9 +235,9 @@
       "hours": 96,
       "gamesPlayed": 4,
       "topGame": {
-        "title": "Hades II",
-        "hours": 64,
-        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F0%2F0c%2FHades_2_cover_art.jpeg"
+        "title": "God of War",
+        "hours": 54,
+        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fa%2Fa7%2FGod_of_War_4_cover.jpg"
       },
       "trophies": null
     },
@@ -172,9 +246,9 @@
       "hours": 70,
       "gamesPlayed": 3,
       "topGame": {
-        "title": "Outer Wilds",
+        "title": "Ghost of Tsushima",
         "hours": 34,
-        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Ff%2Ff6%2FOuter_Wilds_Steam_artwork.jpg"
+        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fb%2Fb6%2FGhost_of_Tsushima.jpg"
       },
       "trophies": null
     },
@@ -183,9 +257,9 @@
       "hours": 68,
       "gamesPlayed": 3,
       "topGame": {
-        "title": "Hollow Knight",
+        "title": "Uncharted 4",
         "hours": 36,
-        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fd%2Fde%2FHollow_Knight_2026_cover_art.jpg"
+        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F1%2F1a%2FUncharted_4_box_artwork.jpg"
       },
       "trophies": null
     },
@@ -194,9 +268,9 @@
       "hours": 74,
       "gamesPlayed": 4,
       "topGame": {
-        "title": "Hades II",
+        "title": "Red Dead Redemption 2",
         "hours": 38,
-        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F0%2F0c%2FHades_2_cover_art.jpeg"
+        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2F4%2F44%2FRed_Dead_Redemption_II.jpg"
       },
       "trophies": null
     },
@@ -205,9 +279,9 @@
       "hours": 64,
       "gamesPlayed": 3,
       "topGame": {
-        "title": "Celeste",
+        "title": "Hades",
         "hours": 29,
-        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fthumb.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2F0%2F0f%2FCeleste_box_art_full.png%2F330px-Celeste_box_art_full.png"
+        "coverUrl": "/api/catalog/art?src=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fen%2Fc%2Fcc%2FHades_cover_art.jpg"
       },
       "trophies": null
     }
@@ -231,8 +305,11 @@
   ],
   "trophies": null,
   "yearTheme": {
-    "word": "HORIZON",
     "glitchPattern": 2,
-    "accentOrder": [1, 2, 0]
+    "accentOrder": [
+      1,
+      2,
+      0
+    ]
   }
 }

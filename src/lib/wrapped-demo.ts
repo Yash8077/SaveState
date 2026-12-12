@@ -33,6 +33,7 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
   const themeObj = (obj.yearTheme as Record<string, unknown>) ?? {};
 
   const topGamesRaw = Array.isArray(obj.topGames) ? obj.topGames.slice(0, 5) : [];
+  const mosaicGamesRaw = Array.isArray(obj.mosaicGames) ? obj.mosaicGames.slice(0, 15) : [];
   const genresRaw = Array.isArray(obj.genres) ? obj.genres.slice(0, 4) : [];
   const monthsRaw = Array.isArray(obj.months) ? obj.months : [];
   const hallRaw = Array.isArray(obj.hallOfFame) ? obj.hallOfFame : [];
@@ -105,9 +106,21 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
         trophies: typeof g.trophies === "number" ? asInt(g.trophies) : null,
       };
     }),
+    mosaicGames: mosaicGamesRaw.map((item) => {
+      const g = (item as Record<string, unknown>) ?? {};
+      return {
+        title: asStr(g.title),
+        coverUrl: typeof g.coverUrl === "string" && g.coverUrl ? g.coverUrl : null,
+      };
+    }),
     genres: genresRaw.map((item) => {
       const g = (item as Record<string, unknown>) ?? {};
-      return { name: asStr(g.name), pct: asInt(g.pct) };
+      return {
+        name: asStr(g.name),
+        pct: asInt(g.pct),
+        topGameCover:
+          typeof g.topGameCover === "string" && g.topGameCover ? g.topGameCover : null,
+      };
     }),
     rhythm: {
       daysPlayed: asInt(rhythmObj.daysPlayed),
@@ -161,7 +174,9 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
     }),
     trophies,
     yearTheme: {
-      word: asStr(themeObj.word, "WRAP-UP"),
+      ...(typeof themeObj.word === "string" && themeObj.word.trim()
+        ? { word: themeObj.word.trim() }
+        : {}),
       glitchPattern,
       accentOrder: [
         asInt(orderRaw[0], 0),
