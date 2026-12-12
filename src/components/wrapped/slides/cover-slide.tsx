@@ -25,8 +25,8 @@ export function CoverSlide({
   return (
     <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-4 py-1 text-center min-[900px]:grid-cols-12 min-[900px]:gap-10 min-[900px]:py-4 min-[900px]:text-left">
       <div className="flex flex-col items-center min-[900px]:col-span-6 min-[900px]:items-start">
-        <WrappedReveal seen={seen} index={0}>
-          <div className="flex flex-col items-center min-[900px]:items-start">
+        <WrappedReveal seen={seen} index={0} fadeOnly>
+          <div data-wrapped-hero="true" className="flex flex-col items-center min-[900px]:items-start">
             <div
               className="mb-2 grid size-11 place-items-center rounded-2xl border p-2 min-[900px]:mb-3 min-[900px]:size-16 min-[900px]:p-2.5"
               style={{
@@ -37,16 +37,6 @@ export function CoverSlide({
             >
               <BrandMark className="size-7 min-[900px]:size-10" title="SaveState" />
             </div>
-            <span
-              className="mb-2 inline-flex items-center rounded-full border px-3 py-0.5 text-[11px] font-black uppercase tracking-[0.2em] min-[900px]:mb-3 min-[900px]:px-3.5 min-[900px]:py-1 min-[900px]:text-sm"
-              style={{
-                backgroundColor: "var(--w-hero-bg)",
-                borderColor: "var(--w-hero-accent-a)",
-                color: "var(--w-hero-accent-a)",
-              }}
-            >
-              {data.yearTheme.word}
-            </span>
             <h1
               className="text-3xl font-black uppercase tracking-[0.04em] sm:text-5xl min-[900px]:text-[68px] min-[900px]:leading-[1.02]"
               style={{ color: "var(--w-hero-text)" }}

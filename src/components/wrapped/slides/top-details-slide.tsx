@@ -28,22 +28,23 @@ export function TopDetailsSlide({
   onSelectGame: (game: WrappedTopGame) => void;
 }) {
   return (
-    <div className="w-full max-w-[1240px] text-center">
+    <div className="w-full max-w-[1320px] text-center">
       <WrappedTypeHeading
         text="YOUR TOP GAMES IN DETAIL"
         seen={seen}
         accentColor={accent}
       />
 
-      <WrappedReveal seen={seen} index={1} className="mt-5 min-[900px]:mt-7">
-        <WrappedCarousel label="Top games in detail" progressColor={accent}>
-          {data.topGames.map((game) => {
-            const pct =
-              game.pctOfTotal || computeSharePct(game.hours, data.totals.hours);
-            return (
-              <div
-                key={game.rank}
-                className="relative h-[62dvh] min-h-[440px] max-h-[580px] w-[74vw] overflow-hidden rounded-3xl border-2 text-left min-[900px]:h-[480px] min-[900px]:w-[296px] xl:w-[320px]"
+      <WrappedReveal seen={seen} index={0} fadeOnly className="mt-5 min-[900px]:mt-7">
+        <div data-wrapped-hero="true">
+          <WrappedCarousel label="Top games in detail" progressColor={accent}>
+            {data.topGames.map((game) => {
+              const pct =
+                game.pctOfTotal || computeSharePct(game.hours, data.totals.hours);
+              return (
+                <div
+                  key={game.rank}
+                  className="relative h-[62dvh] min-h-[440px] max-h-[580px] w-[74vw] overflow-hidden rounded-3xl border-2 text-left min-[900px]:h-[480px] min-[900px]:w-[280px] min-[1180px]:w-[320px]"
                 style={{
                   borderColor: accent,
                   backgroundColor: "var(--w-hero-bg)",
@@ -110,6 +111,7 @@ export function TopDetailsSlide({
             );
           })}
         </WrappedCarousel>
+        </div>
       </WrappedReveal>
 
       <WrappedReveal seen={seen} index={2}>

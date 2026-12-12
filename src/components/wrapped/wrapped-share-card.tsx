@@ -22,10 +22,12 @@ export function WrappedShareCard({
   data,
   palette,
   controlsSlot,
+  bottomSlot,
 }: {
   data: WrappedData;
   palette: WrappedPalette;
   controlsSlot?: React.ReactNode;
+  bottomSlot?: React.ReactNode;
 }) {
   const variants = buildShareVariants(palette);
   const [variantIdx, setVariantIdx] = useState(0);
@@ -74,15 +76,17 @@ export function WrappedShareCard({
   }
 
   return (
-    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-3 min-[900px]:grid-cols-12 min-[900px]:gap-10">
-      {/* Live Share Preview matching true 9:16 or 1:1 ratio */}
-      <div className="flex justify-center min-[900px]:col-span-6">
-        <div
-          className={`relative flex w-full flex-col justify-between overflow-hidden rounded-3xl border-2 p-2.5 shadow-2xl transition-all duration-300 min-[900px]:p-4 ${
-            isStory
-              ? "aspect-[9/16] max-h-[42dvh] w-auto max-w-[235px] sm:max-w-[300px] min-[900px]:max-h-[66dvh] min-[900px]:max-w-[360px]"
-              : "aspect-square max-h-[38dvh] max-w-[270px] sm:max-w-[360px] min-[900px]:max-h-[62dvh] min-[900px]:max-w-[440px]"
-          }`}
+    <div className="w-full max-w-[1280px]">
+      <div className="grid w-full grid-cols-1 items-center gap-4 min-[900px]:grid-cols-12 min-[900px]:gap-10">
+        {/* Live Share Preview matching true 9:16 or 1:1 ratio: large (>=60dvh laptop, full-width phone) */}
+        <div className="flex w-full justify-center min-[900px]:col-span-6">
+          <div
+            data-wrapped-hero="true"
+            className={`relative flex w-full flex-col justify-between overflow-hidden rounded-3xl border-2 p-3 shadow-2xl transition-all duration-300 min-[900px]:p-5 ${
+              isStory
+                ? "aspect-[9/16] max-h-[58dvh] min-[900px]:w-auto min-[900px]:h-[64dvh] min-[900px]:min-h-[540px] min-[900px]:max-h-[72dvh] min-[900px]:max-w-[390px]"
+                : "aspect-square max-w-[356px] min-[900px]:w-auto min-[900px]:h-[62dvh] min-[900px]:min-h-[520px] min-[900px]:max-h-[68dvh] min-[900px]:max-w-[560px]"
+            }`}
           style={{
             backgroundColor: activeVariant.bg,
             borderColor: activeVariant.border,
@@ -122,16 +126,18 @@ export function WrappedShareCard({
                 <BrandMark className="size-2.5 min-[900px]:size-3" title="SaveState" />
                 SAVESTATE {data.year}
               </span>
-              <span
-                className="rounded-full border px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider min-[900px]:px-2 min-[900px]:text-[9px]"
-                style={{
-                  borderColor: activeVariant.accentAlt,
-                  color: activeVariant.accentAlt,
-                  backgroundColor: activeVariant.cardBg,
-                }}
-              >
-                {data.yearTheme.word}
-              </span>
+              {data.genres[0]?.name && (
+                <span
+                  className="rounded-full border px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider min-[900px]:px-2 min-[900px]:text-[9px]"
+                  style={{
+                    borderColor: activeVariant.accentAlt,
+                    color: activeVariant.accentAlt,
+                    backgroundColor: activeVariant.cardBg,
+                  }}
+                >
+                  {data.genres[0].name} Year
+                </span>
+              )}
             </div>
             <h3 className="mt-1 truncate text-xs font-black tracking-tight min-[900px]:mt-2 min-[900px]:text-lg">
               {data.profile.name}&rsquo;s {data.year} Wrap-Up
@@ -333,7 +339,7 @@ export function WrappedShareCard({
             type="button"
             disabled={busy}
             onClick={onExport}
-            className="inline-flex h-11 min-w-11 items-center gap-2 rounded-full px-5 text-sm font-black transition disabled:opacity-60"
+            className="inline-flex h-11 min-w-11 items-center gap-2 rounded-full px-6 text-sm font-black transition disabled:opacity-60"
             style={{
               backgroundColor: "var(--w-hero-accent-a)",
               color: "var(--w-on-accent-a)",
@@ -344,11 +350,7 @@ export function WrappedShareCard({
             ) : (
               <Download className="size-4" />
             )}
-            <span>
-              {busy
-                ? "Rendering PNG..."
-                : `Export ${SHARE_DIMENSIONS[format].width}x${SHARE_DIMENSIONS[format].height}`}
-            </span>
+            <span>{busy ? "Rendering PNG..." : "Save image"}</span>
           </button>
 
           {canCopyShareImage() && (
@@ -364,7 +366,7 @@ export function WrappedShareCard({
               }}
             >
               {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-              <span>{copied ? "Copied" : "Copy image"}</span>
+              <span>{copied ? "Copied" : "Copy"}</span>
             </button>
           )}
         </div>
@@ -378,7 +380,12 @@ export function WrappedShareCard({
             {feedback}
           </p>
         )}
+        </div>
       </div>
+
+      {bottomSlot && (
+        <div className="mt-4 flex justify-center min-[900px]:mt-6">{bottomSlot}</div>
+      )}
     </div>
   );
 }

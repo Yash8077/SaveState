@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { motion } from "motion/react";
 import { useWrappedReducedMotion } from "./wrapped-hooks";
 import { WRAPPED_MOTION } from "./wrapped-tokens";
-export { WrappedHeroStack } from "./wrapped-hero-stack";
 
 export function WrappedTypeHeading({
   text,
@@ -55,28 +54,29 @@ export function WrappedTypeHeading({
 
   const count = reduced || !typingActive ? cleanText.length : visibleChars;
   const shown = cleanText.slice(0, count);
-  const remainder = cleanText.slice(count);
   const cursorCol =
     accentColor ?? (onHero ? "var(--w-hero-accent-a)" : "var(--w-accent-a)");
 
   return (
     <h2
-      className={`text-balance text-center text-2xl font-black uppercase tracking-[0.06em] sm:text-3xl min-[900px]:text-[40px] min-[900px]:leading-[1.12] ${className}`}
+      aria-label={`${cleanText}_`}
+      data-wrapped-heading="true"
+      className={`relative text-balance text-center text-2xl font-black uppercase tracking-[0.06em] sm:text-3xl min-[900px]:text-[44px] min-[900px]:leading-[1.12] ${className}`}
       style={{ color: onHero ? "var(--w-hero-text)" : "var(--w-text)" }}
     >
-      <span>{shown}</span>
-      <span
-        aria-hidden
-        className={reduced ? "inline-block" : "wrapped-cursor-blink inline-block"}
-        style={{ color: cursorCol }}
-      >
-        _
+      {/* Reserve final multi-line heading height/width from frame 0 */}
+      <span aria-hidden className="pointer-events-none block select-none opacity-0">
+        {cleanText}_
       </span>
-      {remainder && (
-        <span aria-hidden className="pointer-events-none opacity-0 select-none">
-          {remainder}
+      <span aria-hidden className="absolute inset-0 block">
+        <span>{shown}</span>
+        <span
+          className={reduced ? "inline-block" : "wrapped-cursor-blink inline-block"}
+          style={{ color: cursorCol }}
+        >
+          _
         </span>
-      )}
+      </span>
     </h2>
   );
 }
@@ -84,11 +84,13 @@ export function WrappedTypeHeading({
 export function WrappedReveal({
   seen,
   index = 0,
+  fadeOnly = false,
   children,
   className = "",
 }: {
   seen: boolean;
   index?: number;
+  fadeOnly?: boolean;
   children: ReactNode;
   className?: string;
 }) {
@@ -102,9 +104,11 @@ export function WrappedReveal({
       className={className}
       initial={false}
       animate={
-        seen
-          ? { opacity: 1, y: 0 }
-          : { opacity: 0.28, y: WRAPPED_MOTION.blockOffsetY }
+        fadeOnly
+          ? { opacity: seen ? 1 : 0.25 }
+          : seen
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0.28, y: WRAPPED_MOTION.blockOffsetY }
       }
       transition={{
         duration: WRAPPED_MOTION.blockFadeMs / 1000,
@@ -250,36 +254,88 @@ export function WrappedPieChart({
   );
 }
 
+export type WrappedWipeController = {
+  setProgress: (frac: number) => void;
+  settle: () => void;
+};
+
+const GLITCH_BANDS = {
+  0: [
+    { top: "10%", h: "15%", dir: 1 },
+    { top: "48%", h: "12%", dir: -1 },
+    { top: "68%", h: "14%", dir: 1 },
+  ],
+  1: [
+    { top: "14%", h: "12%", dir: -1 },
+    { top: "42%", h: "18%", dir: 1 },
+    { top: "74%", h: "10%", dir: -1 },
+  ],
+  2: [
+    { top: "22%", h: "16%", dir: 1 },
+    { top: "54%", h: "14%", dir: -1 },
+    { top: "82%", h: "8%", dir: 1 },
+  ],
+} as const;
+
+/**
+ * Scroll-linked RGB scanline wipe: opacity and band sweep are driven directly by
+ * container scroll progress (`sin(frac * PI)`) and snap to exact 0 on settle/scrollend.
+ */
 export function WrappedScanlineWipe({
-  wipeId,
+  controllerRef,
   glitchPattern,
   onHero,
 }: {
-  wipeId: number;
+  controllerRef: RefObject<WrappedWipeController | null>;
   glitchPattern: 0 | 1 | 2;
   onHero: boolean;
 }) {
   const reduced = useWrappedReducedMotion();
-  if (reduced || wipeId === 0) return null;
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const bandRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const bands = GLITCH_BANDS[glitchPattern];
 
-  const bands =
-    glitchPattern === 1
-      ? [
-          { top: "14%", h: "12%", dir: -1 },
-          { top: "42%", h: "18%", dir: 1 },
-          { top: "74%", h: "10%", dir: -1 },
-        ]
-      : glitchPattern === 2
-        ? [
-            { top: "22%", h: "16%", dir: 1 },
-            { top: "54%", h: "14%", dir: -1 },
-            { top: "82%", h: "8%", dir: 1 },
-          ]
-        : [
-            { top: "10%", h: "15%", dir: 1 },
-            { top: "48%", h: "12%", dir: -1 },
-            { top: "68%", h: "14%", dir: 1 },
-          ];
+  useEffect(() => {
+    if (reduced) {
+      controllerRef.current = {
+        setProgress: () => {},
+        settle: () => {
+          if (overlayRef.current) overlayRef.current.style.opacity = "0";
+        },
+      };
+      return () => {
+        controllerRef.current = null;
+      };
+    }
+
+    controllerRef.current = {
+      setProgress: (frac: number) => {
+        const overlay = overlayRef.current;
+        if (!overlay) return;
+        if (frac <= 0.018 || frac >= 0.982) {
+          overlay.style.opacity = "0";
+          return;
+        }
+        const intensity = Math.sin(frac * Math.PI);
+        overlay.style.opacity = (intensity * 0.86).toFixed(3);
+        for (let i = 0; i < bands.length; i++) {
+          const el = bandRefs.current[i];
+          if (!el) continue;
+          const shift = (frac - 0.5) * 116 * bands[i]!.dir;
+          el.style.transform = `translate3d(${shift.toFixed(1)}%, 0, 0)`;
+        }
+      },
+      settle: () => {
+        const overlay = overlayRef.current;
+        if (overlay) overlay.style.opacity = "0";
+      },
+    };
+    return () => {
+      controllerRef.current = null;
+    };
+  }, [bands, controllerRef, reduced]);
+
+  if (reduced) return null;
 
   const a = onHero ? "var(--w-hero-accent-a)" : "var(--w-accent-a)";
   const b = onHero ? "var(--w-hero-accent-b)" : "var(--w-accent-b)";
@@ -287,49 +343,42 @@ export function WrappedScanlineWipe({
   const split = WRAPPED_MOTION.wipeRgbSplitPx;
 
   return (
-    <AnimatePresence>
-      <motion.div
-        key={wipeId}
-        aria-hidden
-        className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
-        initial={{ opacity: 0.92 }}
-        animate={{ opacity: 0 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: WRAPPED_MOTION.wipeMs / 1000, ease: "easeOut" }}
-      >
-        {bands.map((band, i) => (
-          <motion.div
-            key={i}
-            className="absolute inset-x-0"
-            style={{ top: band.top, height: band.h }}
-            initial={{ x: `${band.dir * 38}%`, opacity: 0.88 }}
-            animate={{ x: `${band.dir * -108}%`, opacity: 0 }}
-            transition={{
-              duration: WRAPPED_MOTION.wipeMs / 1000,
-              ease: [...WRAPPED_MOTION.easeOutCubic],
+    <div
+      ref={overlayRef}
+      data-wrapped-wipe-overlay="true"
+      aria-hidden
+      className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
+      style={{ opacity: 0 }}
+    >
+      {bands.map((band, i) => (
+        <div
+          key={i}
+          ref={(el) => {
+            bandRefs.current[i] = el;
+          }}
+          className="absolute inset-x-0"
+          style={{ top: band.top, height: band.h, opacity: 0.82 }}
+        >
+          <div
+            className="absolute inset-0 opacity-75"
+            style={{
+              backgroundColor: a,
+              transform: `translateX(${-split}px)`,
             }}
-          >
-            <div
-              className="absolute inset-0 opacity-75"
-              style={{
-                backgroundColor: a,
-                transform: `translateX(${-split}px)`,
-              }}
-            />
-            <div
-              className="absolute inset-0 opacity-80"
-              style={{ backgroundColor: b }}
-            />
-            <div
-              className="absolute inset-0 opacity-75"
-              style={{
-                backgroundColor: c,
-                transform: `translateX(${split}px)`,
-              }}
-            />
-          </motion.div>
-        ))}
-      </motion.div>
-    </AnimatePresence>
+          />
+          <div
+            className="absolute inset-0 opacity-80"
+            style={{ backgroundColor: b }}
+          />
+          <div
+            className="absolute inset-0 opacity-75"
+            style={{
+              backgroundColor: c,
+              transform: `translateX(${split}px)`,
+            }}
+          />
+        </div>
+      ))}
+    </div>
   );
 }

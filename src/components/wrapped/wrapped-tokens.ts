@@ -1,9 +1,9 @@
 export const WRAPPED_MOTION = {
   headingCharMs: 28,
   cursorBlinkMs: 1100,
-  blockFadeMs: 420,
-  blockStaggerMs: 60,
-  blockOffsetY: 14,
+  blockFadeMs: 280,
+  blockStaggerMs: 45,
+  blockOffsetY: 6,
   countUpMs: 1100,
   barGrowMs: 900,
   springBezier: [0.34, 1.45, 0.64, 1] as const,

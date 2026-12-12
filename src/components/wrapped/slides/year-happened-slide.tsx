@@ -1,10 +1,6 @@
-import { hasTrophySection, type WrappedData } from "@/lib/wrapped-derived";
+import { type WrappedData } from "@/lib/wrapped-derived";
 import { useCountUp } from "../wrapped-hooks";
-import {
-  WrappedHeroStack,
-  WrappedReveal,
-  WrappedTypeHeading,
-} from "../wrapped-motion";
+import { WrappedReveal, WrappedTypeHeading } from "../wrapped-motion";
 
 export function YearHappenedSlide({
   data,
@@ -24,18 +20,30 @@ export function YearHappenedSlide({
       : "0";
 
   return (
-    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-8 text-center min-[900px]:grid-cols-12 min-[900px]:gap-12 min-[900px]:text-left">
+    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-6 text-center min-[900px]:grid-cols-12 min-[900px]:gap-12 min-[900px]:text-left">
       <WrappedReveal
         seen={seen}
-        index={1}
+        index={0}
+        fadeOnly
         className="flex justify-center min-[900px]:col-span-6"
       >
-        <WrappedHeroStack
-          games={data.topGames}
-          trophiesAvailable={hasTrophySection(data)}
-          seen={seen}
-          accentColor={heroAccent}
-        />
+        <div
+          data-wrapped-hero="true"
+          className="relative flex w-full items-center justify-center py-2"
+        >
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 m-auto size-[min(76vw,440px)] rounded-full blur-3xl min-[900px]:size-[min(42vw,540px)]"
+            style={{
+              background: `radial-gradient(circle, color-mix(in srgb, ${heroAccent} 42%, transparent) 0%, transparent 70%)`,
+            }}
+          />
+          <img
+            src="/wrapped/ps5-slim-dualsense.webp"
+            alt="PlayStation 5 console and DualSense controller"
+            className="wrapped-float-idle relative z-10 h-[40dvh] w-auto max-w-full object-contain drop-shadow-[0_24px_48px_rgba(0,0,0,0.65)] min-[900px]:h-[55dvh]"
+          />
+        </div>
       </WrappedReveal>
 
       <div className="flex flex-col items-center min-[900px]:col-span-6 min-[900px]:items-start">
@@ -47,7 +55,7 @@ export function YearHappenedSlide({
           className="min-[900px]:text-left"
         />
 
-        <WrappedReveal seen={seen} index={2} className="mt-6">
+        <WrappedReveal seen={seen} index={1} fadeOnly className="mt-5 min-[900px]:mt-6">
           <p
             className="text-xs font-bold uppercase tracking-[0.2em] min-[900px]:text-sm"
             style={{ color: "var(--w-hero-muted)" }}
@@ -68,7 +76,7 @@ export function YearHappenedSlide({
           </p>
         </WrappedReveal>
 
-        <WrappedReveal seen={seen} index={3} className="mt-6">
+        <WrappedReveal seen={seen} index={2} className="mt-5 min-[900px]:mt-6">
           <p
             className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium min-[900px]:text-base"
             style={{

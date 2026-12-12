@@ -43,7 +43,10 @@ export function TrophyTiersSlide({
   ] as const;
 
   return (
-    <div className="mx-auto flex w-full max-w-[520px] flex-col items-center text-center">
+    <div
+      data-wrapped-hero="true"
+      className="mx-auto flex w-full max-w-[560px] flex-col items-center text-center min-[900px]:max-w-[640px]"
+    >
       <WrappedTypeHeading
         text="YOU EARNED THEM"
         seen={seen}
@@ -51,7 +54,7 @@ export function TrophyTiersSlide({
       />
 
       {/* Centered Platinum hero */}
-      <WrappedReveal seen={seen} index={1} className="mt-7 w-full">
+      <WrappedReveal seen={seen} index={0} fadeOnly className="mt-7 w-full">
         <div
           className="mx-auto flex max-w-[280px] flex-col items-center rounded-3xl border-2 px-6 py-6 shadow-lg min-[900px]:max-w-[320px] min-[900px]:py-7"
           style={{
@@ -79,17 +82,17 @@ export function TrophyTiersSlide({
         </div>
       </WrappedReveal>
 
-      {/* Compact 3-up row of upright chips, max 140px each, PNG height 64px width auto */}
-      <div className="mt-5 grid w-full grid-cols-3 justify-items-center gap-3">
+      {/* Compact 3-up row of upright chips, max 140px mobile / 180px desktop, PNG height 64px width auto */}
+      <div className="mt-5 grid w-full grid-cols-3 justify-items-center gap-3 min-[900px]:gap-5">
         {secondaryTiers.map((row, idx) => (
           <WrappedReveal
             key={row.tier}
             seen={seen}
-            index={idx + 2}
-            className="flex w-full max-w-[140px] justify-center"
+            index={idx + 1}
+            className="flex w-full max-w-[140px] justify-center min-[900px]:max-w-[180px]"
           >
             <div
-              className="flex w-full max-w-[140px] flex-col items-center rounded-2xl border px-3 py-4 text-center"
+              className="flex w-full max-w-[140px] flex-col items-center rounded-2xl border px-3 py-4 text-center min-[900px]:max-w-[180px] min-[900px]:py-5"
               style={{
                 backgroundColor: "var(--w-panel)",
                 borderColor: "var(--w-border)",

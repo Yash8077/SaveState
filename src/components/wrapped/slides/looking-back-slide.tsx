@@ -1,10 +1,7 @@
-import { hasTrophySection, type WrappedData } from "@/lib/wrapped-derived";
+import { lookingBackMosaic, type WrappedData } from "@/lib/wrapped-derived";
 import { useCountUp } from "../wrapped-hooks";
-import {
-  WrappedHeroStack,
-  WrappedReveal,
-  WrappedTypeHeading,
-} from "../wrapped-motion";
+import { WrappedReveal, WrappedTypeHeading } from "../wrapped-motion";
+import { WrappedPoster } from "../wrapped-poster";
 
 export function LookingBackSlide({
   data,
@@ -19,23 +16,49 @@ export function LookingBackSlide({
 }) {
   const gamesCount = useCountUp(data.totals.gamesPlayed, seen, resetKey);
   const newGamesCount = useCountUp(data.totals.newGamesTried, seen, resetKey);
+  const mosaic = lookingBackMosaic(data, 15);
 
   return (
-    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-8 text-center min-[900px]:grid-cols-12 min-[900px]:gap-12 min-[900px]:text-left">
+    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-6 text-center min-[900px]:grid-cols-12 min-[900px]:gap-10 min-[900px]:text-left">
       <WrappedReveal
         seen={seen}
-        index={1}
-        className="flex justify-center min-[900px]:col-span-6"
+        index={0}
+        fadeOnly
+        className="min-[900px]:col-span-7"
       >
-        <WrappedHeroStack
-          games={data.topGames}
-          trophiesAvailable={hasTrophySection(data)}
-          seen={seen}
-          accentColor={heroAccent}
-        />
+        <div
+          data-wrapped-hero="true"
+          className="mx-auto grid w-full max-w-[440px] grid-cols-5 gap-2 sm:gap-2.5 min-[900px]:max-w-none min-[900px]:gap-3"
+        >
+          {mosaic.map((item, idx) => (
+            <WrappedReveal
+              key={item.title}
+              seen={seen}
+              index={idx % 5}
+              fadeOnly
+            >
+              <div
+                className="aspect-[3/4] overflow-hidden rounded-xl border shadow-md"
+                style={{
+                  borderColor:
+                    idx === 0 ? heroAccent : "var(--w-hero-border)",
+                  backgroundColor: "var(--w-hero-bg)",
+                }}
+              >
+                <WrappedPoster
+                  title={item.title}
+                  coverUrl={item.coverUrl}
+                  showTitle={false}
+                  compact
+                  className="size-full"
+                />
+              </div>
+            </WrappedReveal>
+          ))}
+        </div>
       </WrappedReveal>
 
-      <div className="flex flex-col items-center min-[900px]:col-span-6 min-[900px]:items-start">
+      <div className="flex flex-col items-center min-[900px]:col-span-5 min-[900px]:items-start">
         <WrappedTypeHeading
           text="LOOKING BACK"
           seen={seen}
@@ -44,7 +67,7 @@ export function LookingBackSlide({
           className="min-[900px]:text-left"
         />
 
-        <WrappedReveal seen={seen} index={2} className="mt-6">
+        <WrappedReveal seen={seen} index={1} fadeOnly className="mt-5 min-[900px]:mt-6">
           <p
             className="text-xs font-bold uppercase tracking-[0.2em] min-[900px]:text-sm"
             style={{ color: "var(--w-hero-muted)" }}
@@ -65,7 +88,7 @@ export function LookingBackSlide({
           </p>
         </WrappedReveal>
 
-        <WrappedReveal seen={seen} index={3} className="mt-6">
+        <WrappedReveal seen={seen} index={2} className="mt-5 min-[900px]:mt-6">
           <p
             className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium min-[900px]:text-base"
             style={{

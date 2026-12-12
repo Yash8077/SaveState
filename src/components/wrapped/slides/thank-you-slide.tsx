@@ -18,8 +18,8 @@ export function ThankYouSlide({
   heroAccent?: string;
   onReplay: () => void;
 }) {
-  const headingAndReplay = (
-    <div className="flex flex-col items-center gap-3 text-center min-[900px]:items-start min-[900px]:text-left">
+  const headingBlock = (
+    <div className="flex flex-col items-center gap-2 text-center min-[900px]:items-start min-[900px]:text-left">
       <WrappedTypeHeading
         text="THANK YOU"
         seen={seen}
@@ -31,43 +31,47 @@ export function ThankYouSlide({
         className="text-sm min-[900px]:text-base"
         style={{ color: "var(--w-hero-muted)" }}
       >
-        Every hour from your {data.year} log, ready to save, copy, or share.
+        Every hour from your {data.year} log, ready to save or copy.
       </p>
-      <div className="flex flex-wrap items-center justify-center gap-2.5 min-[900px]:justify-start">
-        <button
-          type="button"
-          onClick={onReplay}
-          className="inline-flex h-11 min-w-11 items-center gap-2 rounded-full border px-4 text-xs font-bold transition"
-          style={{
-            backgroundColor: "var(--w-hero-bg)",
-            borderColor: "var(--w-hero-border)",
-            color: "var(--w-hero-text)",
-          }}
-        >
-          <RotateCcw className="size-4" />
-          <span>Replay from start</span>
-        </button>
+    </div>
+  );
 
-        <Link
-          to="/stats"
-          className="inline-flex h-11 min-w-11 items-center rounded-full border px-4 text-xs font-bold transition"
-          style={{
-            borderColor: "var(--w-hero-border)",
-            color: "var(--w-hero-text)",
-          }}
-        >
-          <span>Back to Stats</span>
-        </Link>
-      </div>
+  const bottomLinks = (
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      <button
+        type="button"
+        onClick={onReplay}
+        className="inline-flex h-11 min-w-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold opacity-85 transition hover:opacity-100"
+        style={{
+          backgroundColor: "var(--w-hero-bg)",
+          borderColor: "var(--w-hero-border)",
+          color: "var(--w-hero-text)",
+        }}
+      >
+        <RotateCcw className="size-3.5" />
+        <span>Replay</span>
+      </button>
+
+      <Link
+        to="/stats"
+        className="inline-flex h-11 min-w-11 items-center rounded-full border px-3.5 text-xs font-bold opacity-85 transition hover:opacity-100"
+        style={{
+          borderColor: "var(--w-hero-border)",
+          color: "var(--w-hero-text)",
+        }}
+      >
+        <span>Back to Stats</span>
+      </Link>
     </div>
   );
 
   return (
-    <WrappedReveal seen={seen} index={0} className="w-full">
+    <WrappedReveal seen={seen} index={0} fadeOnly className="w-full">
       <WrappedShareCard
         data={data}
         palette={palette}
-        controlsSlot={headingAndReplay}
+        controlsSlot={headingBlock}
+        bottomSlot={bottomLinks}
       />
     </WrappedReveal>
   );

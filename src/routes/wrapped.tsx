@@ -8,7 +8,10 @@ import {
   useWrappedReducedMotion,
   WRAPPED_SLIDE_META,
 } from "@/components/wrapped/wrapped-hooks";
-import { WrappedScanlineWipe } from "@/components/wrapped/wrapped-motion";
+import {
+  WrappedScanlineWipe,
+  type WrappedWipeController,
+} from "@/components/wrapped/wrapped-motion";
 import { WrappedNav, type WrappedNavSlide } from "@/components/wrapped/wrapped-nav";
 import { WrappedSlideBody } from "@/components/wrapped/wrapped-slide-switch";
 import {
@@ -68,14 +71,36 @@ export function WrappedPage() {
   const [seenSlides, setSeenSlides] = useState<Set<number>>(() => new Set([0]));
   const [replayEpoch, setReplayEpoch] = useState(0);
   const [hasMoved, setHasMoved] = useState(false);
-  const [wipeId, setWipeId] = useState(0);
+  const [fontsReady, setFontsReady] = useState(() =>
+    typeof document === "undefined" || !("fonts" in document)
+      ? true
+      : document.fonts.status === "loaded",
+  );
   const [selectedGame, setSelectedGame] = useState<WrappedTopGame | null>(null);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
   const trackRef = useRef<HTMLDivElement>(null);
   const slideRefs = useRef<Array<HTMLElement | null>>([]);
   const monthlyJumpRef = useRef<((index: number) => void) | null>(null);
+  const wipeControllerRef = useRef<WrappedWipeController | null>(null);
   const prevSlideRef = useRef(0);
+
+  useEffect(() => {
+    if (fontsReady || typeof document === "undefined" || !("fonts" in document)) {
+      return;
+    }
+    let cancelled = false;
+    const fallback = window.setTimeout(() => {
+      if (!cancelled) setFontsReady(true);
+    }, 600);
+    void document.fonts.ready.then(() => {
+      if (!cancelled) setFontsReady(true);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(fallback);
+    };
+  }, [fontsReady]);
 
   const markSeen = useCallback((idx: number) => {
     setSeenSlides((prev) => {
@@ -150,7 +175,6 @@ export function WrappedPage() {
         prevSlideRef.current = clamped;
         setActiveSlide(clamped);
         setHasMoved(true);
-        if (!reduced) setWipeId((n) => n + 1);
       }
     },
     [markSeen, reduced, slideIds.length],
@@ -162,6 +186,7 @@ export function WrappedPage() {
     setSeenSlides(new Set([0]));
     setReplayEpoch((n) => n + 1);
     setHasMoved(false);
+    wipeControllerRef.current?.settle();
     slideRefs.current[0]?.scrollIntoView({
       block: "start",
       behavior: reduced ? "auto" : "smooth",
@@ -200,7 +225,6 @@ export function WrappedPage() {
             prevSlideRef.current = idx;
             setActiveSlide(idx);
             if (idx > 0) setHasMoved(true);
-            if (!reduced) setWipeId((n) => n + 1);
           }
         }
       },
@@ -210,7 +234,49 @@ export function WrappedPage() {
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-  }, [markSeen, reduced, slideIds]);
+  }, [markSeen, slideIds]);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || slideIds.length === 0) return;
+    let settleTimer: number | null = null;
+
+    const handleScroll = () => {
+      const h = track.clientHeight || 1;
+      const rawPage = track.scrollTop / h;
+      const frac = rawPage - Math.floor(rawPage);
+      wipeControllerRef.current?.setProgress(frac);
+
+      // Latch seen on destination slide the instant scrolling starts toward it.
+      if (frac > 0.03 && frac < 0.97) {
+        markSeen(Math.floor(rawPage));
+        markSeen(Math.ceil(rawPage));
+      }
+
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        wipeControllerRef.current?.settle();
+      }, 120);
+    };
+
+    const handleScrollEnd = () => {
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer);
+        settleTimer = null;
+      }
+      wipeControllerRef.current?.settle();
+    };
+
+    const refHandle = wipeControllerRef;
+    track.addEventListener("scroll", handleScroll, { passive: true });
+    track.addEventListener("scrollend", handleScrollEnd, { passive: true });
+    return () => {
+      track.removeEventListener("scroll", handleScroll);
+      track.removeEventListener("scrollend", handleScrollEnd);
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+      refHandle.current?.settle();
+    };
+  }, [markSeen, slideIds]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -238,7 +304,7 @@ export function WrappedPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeSlide, jumpToSlide, selectedGame, slideIds.length]);
 
-  if (loading) {
+  if (loading || !fontsReady) {
     return (
       <div className="wrapped-root" style={rootVars}>
         <WrappedLoadingSkeleton />
@@ -308,7 +374,7 @@ export function WrappedPage() {
       />
 
       <WrappedScanlineWipe
-        wipeId={wipeId}
+        controllerRef={wipeControllerRef}
         glitchPattern={data.yearTheme.glitchPattern}
         onHero={onHero}
       />

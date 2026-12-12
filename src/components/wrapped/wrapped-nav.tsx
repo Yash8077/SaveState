@@ -49,7 +49,7 @@ export function WrappedNav({
   return (
     <>
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2">
+        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-2">
           <div className="pointer-events-auto flex items-center gap-1.5">
             <Link
               to="/stats"

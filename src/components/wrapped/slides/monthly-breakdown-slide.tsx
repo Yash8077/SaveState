@@ -32,20 +32,21 @@ export function MonthlyBreakdownSlide({
         accentColor={accent}
       />
 
-      <WrappedReveal seen={seen} index={1} className="mt-5 min-[900px]:mt-7">
-        <WrappedCarousel
-          label="Monthly breakdown"
-          progressColor={accent}
-          onReady={onCarouselReady}
-        >
-          {data.months.map((m) => (
-            <div
-              key={m.month}
-              className="flex h-[62dvh] min-h-[440px] max-h-[590px] w-[74vw] flex-col text-left min-[900px]:h-[490px] min-[900px]:w-[300px] xl:w-[320px]"
-            >
-              <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] min-[900px]:text-sm">
-                {monthFullName(m.month)}
-              </p>
+      <WrappedReveal seen={seen} index={0} fadeOnly className="mt-5 min-[900px]:mt-7">
+        <div data-wrapped-hero="true">
+          <WrappedCarousel
+            label="Monthly breakdown"
+            progressColor={accent}
+            onReady={onCarouselReady}
+          >
+            {data.months.map((m) => (
+              <div
+                key={m.month}
+                className="flex h-[62dvh] min-h-[440px] max-h-[590px] w-[74vw] flex-col text-left min-[900px]:h-[504px] min-[900px]:w-[310px] min-[1280px]:w-[336px]"
+              >
+                <p className="mb-2 text-sm font-black uppercase tracking-[0.14em] min-[900px]:text-base">
+                  {monthFullName(m.month)}
+                </p>
               <div
                 className="flex flex-1 flex-col overflow-hidden rounded-3xl border-2"
                 style={{
@@ -82,7 +83,7 @@ export function MonthlyBreakdownSlide({
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-between gap-2.5 p-4 text-xs min-[900px]:p-5 min-[900px]:text-sm">
+                <div className="flex flex-col justify-between gap-2.5 p-4 text-sm min-[900px]:p-5 min-[900px]:text-base">
                   <div className="flex items-center justify-between">
                     <span style={{ color: "var(--w-text-muted)" }}>
                       Total Hours Played
@@ -118,7 +119,7 @@ export function MonthlyBreakdownSlide({
                             className="flex flex-col items-center gap-1"
                           >
                             <TrophyTierIcon type={tier} size={22} graded={false} />
-                            <span className="text-xs font-black tabular-nums">
+                            <span className="text-sm font-black tabular-nums">
                               {m.trophies![tier]}
                             </span>
                           </div>
@@ -130,7 +131,8 @@ export function MonthlyBreakdownSlide({
               </div>
             </div>
           ))}
-        </WrappedCarousel>
+          </WrappedCarousel>
+        </div>
       </WrappedReveal>
 
       <WrappedReveal seen={seen} index={2}>
