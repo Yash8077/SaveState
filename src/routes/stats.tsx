@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
 import { RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { useLibrary } from "@/hooks/use-library";
 import { getActivity, type WebActivity, type WebActivityGame } from "@/lib/web-activity";
+import { fetchLiveWrapped } from "@/lib/wrapped-demo";
+import { WrappedStatsTeaser } from "@/components/wrapped/wrapped-stats-teaser";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/stats")({ component: StatsPage });
@@ -195,6 +196,13 @@ function StatsPage() {
   const month = monthKey(monthCursor);
   const summaryActivity = useQuery({ queryKey: ["play-history-summary"], queryFn: ({ signal }) => getActivity(signal), enabled: Boolean(user), staleTime: 2 * 60_000 });
   const monthActivity = useQuery({ queryKey: ["play-history-month", month], queryFn: ({ signal }) => getActivity(signal, month), enabled: Boolean(user), staleTime: 2 * 60_000 });
+  const wrappedQuery = useQuery({
+    queryKey: ["wrapped-summary", 2026],
+    queryFn: ({ signal }) => fetchLiveWrapped(2026, signal),
+    enabled: Boolean(user),
+    staleTime: 5 * 60_000,
+    retry: 0,
+  });
 
   useEffect(() => {
     if (!selectedDate.startsWith(month)) setSelectedDate(month === monthKey(new Date()) ? dateKey(new Date()) : `${month}-01`);
@@ -236,14 +244,8 @@ function StatsPage() {
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Stats</h1>
           <p className="mt-1 text-sm text-muted">Every hour, tracked and told.</p>
         </div>
-        <Link
-          to="/wrapped"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-sm font-semibold text-accent-fg shadow-sm transition hover:brightness-110"
-        >
-          <Sparkles className="size-4" />
-          2026 Wrap-Up (Demo)
-        </Link>
       </header>
+      <WrappedStatsTeaser wrapped={wrappedQuery.data} />
       <div><p className="text-xs font-medium uppercase tracking-[0.2em] text-faint">Play history</p><h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Your gaming life, recorded.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Actual PlayStation sessions power your playtime, dates, and activity timeline.</p></div>
       <section className="relative overflow-hidden rounded-[2rem] bg-elevated p-5 sm:p-7">
         {games[0]?.headerUrl ? <img src={games[0].headerUrl} alt="" referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover opacity-20 blur-[1px]" /> : null}

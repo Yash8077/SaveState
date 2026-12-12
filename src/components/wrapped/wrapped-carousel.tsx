@@ -132,7 +132,7 @@ export function WrappedCarousel({
           aria-label={label}
           onScroll={measure}
           onKeyDown={onKeyDown}
-          className="wrapped-carousel-track flex w-full gap-4 overflow-x-auto px-[12%] py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 sm:px-[16%]"
+          className="wrapped-carousel-track flex w-full gap-3 overflow-x-auto px-[13vw] py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 min-[900px]:gap-5 min-[900px]:px-6"
           style={{ outlineColor: progressColor }}
         >
           {items.map((child, idx) => {
@@ -142,6 +142,7 @@ export function WrappedCarousel({
               <div
                 key={idx}
                 data-carousel-item
+                data-carousel-active={isCenter ? "true" : "false"}
                 onClick={() => {
                   if (!isCenter) scrollToIndex(idx);
                 }}

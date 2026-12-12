@@ -6,91 +6,103 @@ import { WrappedReveal, WrappedTypeHeading } from "../wrapped-motion";
 
 export function TrophiesHappenedSlide({
   data,
-  active,
+  seen,
   resetKey,
+  heroAccent = "var(--w-hero-accent-c)",
 }: {
   data: WrappedData;
-  active: boolean;
+  seen: boolean;
   resetKey: string;
+  heroAccent?: string;
 }) {
   const trophies = data.trophies;
-  const totalCount = useCountUp(trophies?.total ?? 0, active, resetKey);
+  const totalCount = useCountUp(trophies?.total ?? 0, seen, resetKey);
   if (!trophies) return null;
 
   return (
-    <div className="flex w-full max-w-2xl flex-col items-center text-center">
-      <WrappedTypeHeading text="TROPHIES HAPPENED" active={active} onHero />
+    <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-8 text-center min-[900px]:grid-cols-12 min-[900px]:gap-12 min-[900px]:text-left">
+      <WrappedReveal
+        seen={seen}
+        index={1}
+        className="flex justify-center min-[900px]:col-span-6"
+      >
+        <div className="mx-auto flex items-end justify-center">
+          <img
+            src={trophyTierSrc("platinum")}
+            alt="Platinum trophy"
+            className="z-10 h-28 w-auto object-contain drop-shadow-2xl min-[900px]:h-44"
+          />
+          <img
+            src={trophyTierSrc("gold")}
+            alt="Gold trophy"
+            className="-ml-5 h-24 w-auto object-contain drop-shadow-xl min-[900px]:-ml-7 min-[900px]:h-36"
+          />
+          <img
+            src={trophyTierSrc("silver")}
+            alt="Silver trophy"
+            className="-ml-5 h-20 w-auto object-contain drop-shadow-xl min-[900px]:-ml-7 min-[900px]:h-32"
+          />
+          <img
+            src={trophyTierSrc("bronze")}
+            alt="Bronze trophy"
+            className="-ml-5 h-16 w-auto object-contain drop-shadow-lg min-[900px]:-ml-6 min-[900px]:h-28"
+          />
+        </div>
+      </WrappedReveal>
 
-      <div className="mt-8 grid w-full grid-cols-1 items-center gap-8 sm:grid-cols-2">
-        <WrappedReveal active={active} index={1}>
-          <div className="mx-auto flex items-end justify-center gap-1">
-            <img
-              src={trophyTierSrc("platinum")}
-              alt="Platinum trophy"
-              className="z-10 size-22 drop-shadow-2xl"
-            />
-            <img
-              src={trophyTierSrc("gold")}
-              alt="Gold trophy"
-              className="-ml-5 size-18 drop-shadow-xl"
-            />
-            <img
-              src={trophyTierSrc("silver")}
-              alt="Silver trophy"
-              className="-ml-5 size-16 drop-shadow-xl"
-            />
-            <img
-              src={trophyTierSrc("bronze")}
-              alt="Bronze trophy"
-              className="-ml-5 size-14 drop-shadow-lg"
-            />
-          </div>
-        </WrappedReveal>
+      <div className="flex flex-col items-center min-[900px]:col-span-6 min-[900px]:items-start">
+        <WrappedTypeHeading
+          text="TROPHIES HAPPENED"
+          seen={seen}
+          onHero
+          accentColor={heroAccent}
+          className="min-[900px]:text-left"
+        />
 
-        <WrappedReveal active={active} index={2}>
+        <WrappedReveal seen={seen} index={2} className="mt-6">
           <p
-            className="text-xs font-bold uppercase tracking-[0.2em]"
+            className="text-xs font-bold uppercase tracking-[0.2em] min-[900px]:text-sm"
             style={{ color: "var(--w-hero-muted)" }}
           >
-            You earned
+            Total earned across synced games
           </p>
           <p
-            className="mt-1 text-6xl font-black leading-none tabular-nums sm:text-7xl"
-            style={{ color: "var(--w-hero-accent-c)" }}
+            className="mt-2 text-7xl font-black leading-none tabular-nums min-[900px]:text-9xl"
+            style={{ color: heroAccent }}
           >
             {totalCount.toLocaleString()}
           </p>
           <p
-            className="mt-1 text-lg font-extrabold"
+            className="mt-2 text-xl font-extrabold min-[900px]:text-3xl"
             style={{ color: "var(--w-hero-text)" }}
           >
-            of them!
+            trophies unlocked
           </p>
         </WrappedReveal>
-      </div>
 
-      <WrappedReveal active={active} index={3} className="mt-8">
-        <div
-          className="inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium"
-          style={{
-            backgroundColor: "var(--w-hero-bg)",
-            borderColor: "var(--w-hero-border)",
-            color: "var(--w-hero-muted)",
-          }}
-        >
-          <Star
-            className="size-4 fill-current"
-            style={{ color: "var(--w-trophy-gold)" }}
-          />
-          <span>And your trophy level climbed to</span>
-          <strong
-            className="font-black tabular-nums"
-            style={{ color: "var(--w-hero-accent-c)" }}
+        <WrappedReveal seen={seen} index={3} className="mt-6">
+          <div
+            className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-sm font-medium min-[900px]:text-base"
+            style={{
+              backgroundColor: "var(--w-hero-bg)",
+              borderColor: "var(--w-hero-border)",
+              color: "var(--w-hero-muted)",
+            }}
           >
-            {trophies.level}
-          </strong>
-        </div>
-      </WrappedReveal>
+            <Star
+              className="size-4 fill-current"
+              style={{ color: "var(--w-trophy-gold)" }}
+            />
+            <span>Current trophy level</span>
+            <strong
+              className="font-black tabular-nums min-[900px]:text-lg"
+              style={{ color: heroAccent }}
+            >
+              {trophies.level}
+            </strong>
+          </div>
+        </WrappedReveal>
+      </div>
     </div>
   );
 }

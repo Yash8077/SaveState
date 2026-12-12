@@ -62,17 +62,19 @@ export function WrappedEmptyState({
         </p>
 
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-          <button
-            type="button"
-            onClick={onPreviewSample}
-            className="inline-flex h-11 min-w-11 items-center gap-2 rounded-full px-5 text-sm font-bold"
-            style={{
-              backgroundColor: "var(--w-accent-a)",
-              color: "var(--w-on-accent-a)",
-            }}
-          >
-            <span>Preview 2026 Fixture</span>
-          </button>
+          {import.meta.env.DEV && (
+            <button
+              type="button"
+              onClick={onPreviewSample}
+              className="inline-flex h-11 min-w-11 items-center gap-2 rounded-full px-5 text-sm font-bold"
+              style={{
+                backgroundColor: "var(--w-accent-a)",
+                color: "var(--w-on-accent-a)",
+              }}
+            >
+              <span>Preview 2026 Fixture</span>
+            </button>
+          )}
           <Link
             to="/stats"
             className="inline-flex h-11 min-w-11 items-center gap-2 rounded-full border px-5 text-sm font-bold"

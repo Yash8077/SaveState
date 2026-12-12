@@ -18,6 +18,7 @@ import {
 } from "@/components/wrapped/wrapped-states";
 import { isDarkAppearance } from "@/lib/appearance";
 import {
+  fetchLiveWrapped,
   loadWrappedFixture,
   type WrappedFixtureVariant,
 } from "@/lib/wrapped-demo";
@@ -35,7 +36,13 @@ import {
 
 export const Route = createFileRoute("/wrapped")({ component: WrappedPage });
 
-function WrappedPage() {
+const HERO_VAR_POOL = [
+  "var(--w-hero-accent-a)",
+  "var(--w-hero-accent-b)",
+  "var(--w-hero-accent-c)",
+] as const;
+
+export function WrappedPage() {
   const { appearance, setAppearance, dynamicAccent } = useAppearance();
   const reduced = useWrappedReducedMotion();
   const isDark = isDarkAppearance(appearance);
@@ -51,11 +58,15 @@ function WrappedPage() {
   );
   const rootVars = useMemo(() => paletteToCssVars(palette), [palette]);
 
-  const [variant, setVariant] = useState<WrappedFixtureVariant>("with-trophies");
+  const [variant, setVariant] = useState<WrappedFixtureVariant>(() =>
+    import.meta.env.DEV ? "with-trophies" : "live",
+  );
   const [data, setData] = useState<WrappedData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeSlide, setActiveSlide] = useState(0);
+  const [seenSlides, setSeenSlides] = useState<Set<number>>(() => new Set([0]));
+  const [replayEpoch, setReplayEpoch] = useState(0);
   const [hasMoved, setHasMoved] = useState(false);
   const [wipeId, setWipeId] = useState(0);
   const [selectedGame, setSelectedGame] = useState<WrappedTopGame | null>(null);
@@ -66,14 +77,34 @@ function WrappedPage() {
   const monthlyJumpRef = useRef<((index: number) => void) | null>(null);
   const prevSlideRef = useRef(0);
 
+  const markSeen = useCallback((idx: number) => {
+    setSeenSlides((prev) => {
+      if (prev.has(idx)) return prev;
+      const next = new Set(prev);
+      next.add(idx);
+      return next;
+    });
+  }, []);
+
   const loadData = useCallback(async (nextVariant: WrappedFixtureVariant) => {
     setLoading(true);
     setError(null);
     setSelectedGame(null);
     try {
-      const next = await loadWrappedFixture(nextVariant);
+      let next: WrappedData;
+      if (nextVariant === "live" || !import.meta.env.DEV) {
+        try {
+          next = await fetchLiveWrapped(2026);
+        } catch (err) {
+          if (!import.meta.env.DEV) throw err;
+          next = await loadWrappedFixture("with-trophies");
+        }
+      } else {
+        next = await loadWrappedFixture(nextVariant);
+      }
       setData(next);
       setActiveSlide(0);
+      setSeenSlides(new Set([0]));
       prevSlideRef.current = 0;
       setHasMoved(false);
     } catch (err) {
@@ -110,6 +141,7 @@ function WrappedPage() {
   const jumpToSlide = useCallback(
     (index: number) => {
       const clamped = Math.max(0, Math.min(slideIds.length - 1, index));
+      markSeen(clamped);
       slideRefs.current[clamped]?.scrollIntoView({
         block: "start",
         behavior: reduced ? "auto" : "smooth",
@@ -121,8 +153,20 @@ function WrappedPage() {
         if (!reduced) setWipeId((n) => n + 1);
       }
     },
-    [reduced, slideIds.length],
+    [markSeen, reduced, slideIds.length],
   );
+
+  const handleReplay = useCallback(() => {
+    prevSlideRef.current = 0;
+    setActiveSlide(0);
+    setSeenSlides(new Set([0]));
+    setReplayEpoch((n) => n + 1);
+    setHasMoved(false);
+    slideRefs.current[0]?.scrollIntoView({
+      block: "start",
+      behavior: reduced ? "auto" : "smooth",
+    });
+  }, [reduced]);
 
   const jumpToMonth = useCallback(
     (monthIdx: number) => {
@@ -143,26 +187,30 @@ function WrappedPage() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
-            const idx = Number(
-              (entry.target as HTMLElement).dataset.slideIndex ?? 0,
-            );
-            if (!Number.isNaN(idx) && idx !== prevSlideRef.current) {
-              prevSlideRef.current = idx;
-              setActiveSlide(idx);
-              if (idx > 0) setHasMoved(true);
-              if (!reduced) setWipeId((n) => n + 1);
-            }
+          if (!entry.isIntersecting) continue;
+          const idx = Number(
+            (entry.target as HTMLElement).dataset.slideIndex ?? 0,
+          );
+          if (Number.isNaN(idx)) continue;
+          // Latch `seen` immediately on partial entry (6%) so scrolling never reveals a blank slide.
+          if (entry.intersectionRatio >= 0.06) {
+            markSeen(idx);
+          }
+          if (entry.intersectionRatio >= 0.55 && idx !== prevSlideRef.current) {
+            prevSlideRef.current = idx;
+            setActiveSlide(idx);
+            if (idx > 0) setHasMoved(true);
+            if (!reduced) setWipeId((n) => n + 1);
           }
         }
       },
-      { root: track, threshold: [0.55] },
+      { root: track, threshold: [0.06, 0.55] },
     );
     for (const el of slideRefs.current) {
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-  }, [reduced, slideIds]);
+  }, [markSeen, reduced, slideIds]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -224,14 +272,21 @@ function WrappedPage() {
   }
 
   const activeId = slideIds[activeSlide] ?? "cover";
-  const onHero = isHeroStageTheme(WRAPPED_SLIDE_META[activeId].theme);
+  const activeTheme = WRAPPED_SLIDE_META[activeId].theme;
+  const onHero = isHeroStageTheme(activeTheme);
+  const rootBg =
+    activeTheme === "cobalt" || activeTheme === "outro"
+      ? "var(--w-intro-bg)"
+      : activeTheme === "glitch"
+        ? "var(--w-hero-bg)"
+        : "var(--w-stage-bg)";
 
   return (
     <div
-      className="wrapped-root relative h-dvh w-full overflow-hidden"
+      className="wrapped-root relative h-dvh w-full overflow-hidden transition-colors duration-200 ease-out"
       style={{
         ...rootVars,
-        backgroundColor: "var(--w-stage-bg)",
+        backgroundColor: rootBg,
         color: "var(--w-text)",
       }}
     >
@@ -265,6 +320,8 @@ function WrappedPage() {
       >
         {slideIds.map((id, index) => {
           const meta = WRAPPED_SLIDE_META[id];
+          const heroIdx =
+            (data.yearTheme.accentOrder[index % 3] ?? index) % 3;
           return (
             <WrappedSlideFrame
               key={id}
@@ -272,16 +329,18 @@ function WrappedPage() {
               totalSlides={slideIds.length}
               label={meta.label}
               theme={meta.theme}
+              heroAccent={HERO_VAR_POOL[Math.abs(heroIdx) % 3]}
               setRef={(el) => {
                 slideRefs.current[index] = el;
               }}
             >
               <WrappedSlideBody
                 id={id}
+                slideIndex={index}
                 data={data}
                 palette={palette}
-                active={index === activeSlide}
-                resetKey={variant}
+                seen={seenSlides.has(index)}
+                resetKey={`${variant}-${replayEpoch}`}
                 showHint={index === 0 && !hasMoved}
                 isTouchDevice={isTouchDevice}
                 onSelectGame={setSelectedGame}
@@ -289,7 +348,7 @@ function WrappedPage() {
                 onMonthlyReady={(fn) => {
                   monthlyJumpRef.current = fn;
                 }}
-                onReplay={() => jumpToSlide(0)}
+                onReplay={handleReplay}
               />
             </WrappedSlideFrame>
           );

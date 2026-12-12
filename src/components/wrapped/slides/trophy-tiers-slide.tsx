@@ -5,18 +5,20 @@ import { WrappedReveal, WrappedTypeHeading } from "../wrapped-motion";
 
 export function TrophyTiersSlide({
   data,
-  active,
+  seen,
   resetKey,
+  accent = "var(--w-accent-a)",
 }: {
   data: WrappedData;
-  active: boolean;
+  seen: boolean;
   resetKey: string;
+  accent?: string;
 }) {
   const trophies = data.trophies;
-  const plat = useCountUp(trophies?.tiers.platinum ?? 0, active, resetKey);
-  const gold = useCountUp(trophies?.tiers.gold ?? 0, active, resetKey);
-  const silver = useCountUp(trophies?.tiers.silver ?? 0, active, resetKey);
-  const bronze = useCountUp(trophies?.tiers.bronze ?? 0, active, resetKey);
+  const plat = useCountUp(trophies?.tiers.platinum ?? 0, seen, resetKey);
+  const gold = useCountUp(trophies?.tiers.gold ?? 0, seen, resetKey);
+  const silver = useCountUp(trophies?.tiers.silver ?? 0, seen, resetKey);
+  const bronze = useCountUp(trophies?.tiers.bronze ?? 0, seen, resetKey);
   if (!trophies) return null;
 
   const secondaryTiers = [
@@ -41,77 +43,90 @@ export function TrophyTiersSlide({
   ] as const;
 
   return (
-    <div className="flex w-full max-w-xl flex-col items-center text-center">
-      <WrappedTypeHeading text="YOU EARNED THEM" active={active} />
+    <div className="mx-auto flex w-full max-w-[520px] flex-col items-center text-center">
+      <WrappedTypeHeading
+        text="YOU EARNED THEM"
+        seen={seen}
+        accentColor={accent}
+      />
 
-      <div className="mt-8 grid w-full grid-cols-1 items-center gap-8 sm:grid-cols-2">
-        <WrappedReveal active={active} index={1}>
-          <div
-            className="flex flex-col items-center rounded-3xl border p-6"
-            style={{
-              backgroundColor: "var(--w-panel-high)",
-              borderColor: "var(--w-border)",
-            }}
+      {/* Centered Platinum hero */}
+      <WrappedReveal seen={seen} index={1} className="mt-7 w-full">
+        <div
+          className="mx-auto flex max-w-[280px] flex-col items-center rounded-3xl border-2 px-6 py-6 shadow-lg min-[900px]:max-w-[320px] min-[900px]:py-7"
+          style={{
+            backgroundColor: "var(--w-panel-high)",
+            borderColor: accent,
+          }}
+        >
+          <img
+            src={trophyTierSrc("platinum")}
+            alt="Platinum trophy"
+            className="h-24 w-auto object-contain drop-shadow-2xl min-[900px]:h-28"
+          />
+          <p
+            className="mt-3 text-5xl font-black leading-none tabular-nums min-[900px]:text-6xl"
+            style={{ color: "var(--w-trophy-platinum)" }}
           >
-            <img
-              src={trophyTierSrc("platinum")}
-              alt="Platinum trophy"
-              className="size-24 drop-shadow-2xl"
-            />
-            <p
-              className="mt-2 text-5xl font-black tabular-nums"
-              style={{ color: "var(--w-trophy-platinum)" }}
-            >
-              +{plat.toLocaleString()}
-            </p>
-            <p className="text-sm font-bold" style={{ color: "var(--w-text-muted)" }}>
-              Platinum
-            </p>
-          </div>
-        </WrappedReveal>
-
-        <div className="space-y-3">
-          {secondaryTiers.map((row, idx) => (
-            <WrappedReveal key={row.tier} active={active} index={idx + 2}>
-              <div
-                className="flex items-center gap-4 rounded-2xl border p-3.5 text-left"
-                style={{
-                  backgroundColor: "var(--w-panel)",
-                  borderColor: "var(--w-border)",
-                }}
-              >
-                <img
-                  src={trophyTierSrc(row.tier)}
-                  alt={`${row.label} trophy`}
-                  className="size-13 shrink-0"
-                />
-                <div>
-                  <p
-                    className="text-2xl font-black tabular-nums"
-                    style={{ color: row.colorVar }}
-                  >
-                    +{row.count.toLocaleString()}
-                  </p>
-                  <p
-                    className="text-xs font-bold"
-                    style={{ color: "var(--w-text-muted)" }}
-                  >
-                    {row.label}
-                  </p>
-                </div>
-              </div>
-            </WrappedReveal>
-          ))}
+            {plat.toLocaleString()}
+          </p>
+          <p
+            className="mt-1.5 text-sm font-extrabold uppercase tracking-wider"
+            style={{ color: "var(--w-text-muted)" }}
+          >
+            Platinum
+          </p>
         </div>
+      </WrappedReveal>
+
+      {/* Compact 3-up row of upright chips, max 140px each, PNG height 64px width auto */}
+      <div className="mt-5 grid w-full grid-cols-3 justify-items-center gap-3">
+        {secondaryTiers.map((row, idx) => (
+          <WrappedReveal
+            key={row.tier}
+            seen={seen}
+            index={idx + 2}
+            className="flex w-full max-w-[140px] justify-center"
+          >
+            <div
+              className="flex w-full max-w-[140px] flex-col items-center rounded-2xl border px-3 py-4 text-center"
+              style={{
+                backgroundColor: "var(--w-panel)",
+                borderColor: "var(--w-border)",
+              }}
+            >
+              <img
+                src={trophyTierSrc(row.tier)}
+                alt={`${row.label} trophy`}
+                className="h-16 w-auto object-contain drop-shadow-md"
+              />
+              <p
+                className="mt-2.5 text-2xl font-black leading-none tabular-nums min-[900px]:text-3xl"
+                style={{ color: row.colorVar }}
+              >
+                {row.count.toLocaleString()}
+              </p>
+              <p
+                className="mt-1.5 text-xs font-extrabold uppercase tracking-wider"
+                style={{ color: "var(--w-text-muted)" }}
+              >
+                {row.label}
+              </p>
+            </div>
+          </WrappedReveal>
+        ))}
       </div>
 
-      <WrappedReveal active={active} index={5} className="mt-7">
-        <p className="text-sm" style={{ color: "var(--w-text-muted)" }}>
-          Your trophy collection grew by{" "}
-          <strong style={{ color: "var(--w-accent-c)" }}>
-            {trophies.growthPct}%
+      <WrappedReveal seen={seen} index={5} className="mt-6">
+        <p
+          className="text-sm font-medium min-[900px]:text-base"
+          style={{ color: "var(--w-text-muted)" }}
+        >
+          Every tier counts toward your{" "}
+          <strong className="font-black" style={{ color: accent }}>
+            {trophies.total.toLocaleString()}
           </strong>{" "}
-          this year.
+          tracked trophies.
         </p>
       </WrappedReveal>
     </div>

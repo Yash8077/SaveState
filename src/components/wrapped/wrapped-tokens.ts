@@ -15,8 +15,8 @@ export const WRAPPED_MOTION = {
   introFloatMs: 6000,
   introTiltDeg: 6,
   carouselCenterScale: 1,
-  carouselNeighborScale: 0.92,
-  carouselNeighborOpacity: 0.7,
+  carouselNeighborScale: 0.94,
+  carouselNeighborOpacity: 0.85,
   carouselParallaxPx: 8,
 } as const;
 

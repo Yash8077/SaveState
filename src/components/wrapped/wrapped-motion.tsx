@@ -1,36 +1,42 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { TrophyTierIcon } from "@/components/trophy-tier";
-import { type WrappedTopGame } from "@/lib/wrapped-derived";
 import { useWrappedReducedMotion } from "./wrapped-hooks";
-import { WrappedPoster } from "./wrapped-poster";
 import { WRAPPED_MOTION } from "./wrapped-tokens";
+export { WrappedHeroStack } from "./wrapped-hero-stack";
 
 export function WrappedTypeHeading({
   text,
-  active,
+  seen,
   onHero = false,
+  accentColor,
   className = "",
 }: {
   text: string;
-  active: boolean;
+  seen: boolean;
   onHero?: boolean;
+  accentColor?: string;
   className?: string;
 }) {
   const reduced = useWrappedReducedMotion();
   const cleanText = text.endsWith("_") ? text.slice(0, -1) : text;
-  const [visibleChars, setVisibleChars] = useState(() =>
-    reduced ? cleanText.length : 0,
-  );
+  const [visibleChars, setVisibleChars] = useState(() => cleanText.length);
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
     if (reduced) {
       setVisibleChars(cleanText.length);
+      setStarted(true);
       return;
     }
-    if (!active) return;
+    if (!seen) {
+      setStarted(false);
+      setVisibleChars(cleanText.length);
+      return;
+    }
+    if (started) return;
 
-    setVisibleChars(0);
+    setStarted(true);
+    setVisibleChars(1);
     const id = window.setInterval(() => {
       setVisibleChars((prev) => {
         if (prev >= cleanText.length) {
@@ -41,36 +47,43 @@ export function WrappedTypeHeading({
       });
     }, WRAPPED_MOTION.headingCharMs);
     return () => window.clearInterval(id);
-  }, [active, cleanText, reduced]);
+  }, [seen, cleanText, reduced, started]);
 
-  const shown = reduced ? cleanText : cleanText.slice(0, visibleChars);
+  const count = reduced || !started ? cleanText.length : visibleChars;
+  const shown = cleanText.slice(0, count);
+  const remainder = cleanText.slice(count);
+  const cursorCol =
+    accentColor ?? (onHero ? "var(--w-hero-accent-a)" : "var(--w-accent-a)");
 
   return (
     <h2
-      className={`text-center text-2xl font-black uppercase tracking-[0.06em] sm:text-3xl ${className}`}
+      className={`text-balance text-center text-2xl font-black uppercase tracking-[0.06em] sm:text-3xl min-[900px]:text-[40px] min-[900px]:leading-[1.12] ${className}`}
       style={{ color: onHero ? "var(--w-hero-text)" : "var(--w-text)" }}
     >
       <span>{shown}</span>
       <span
         aria-hidden
         className={reduced ? "inline-block" : "wrapped-cursor-blink inline-block"}
-        style={{
-          color: onHero ? "var(--w-hero-accent-a)" : "var(--w-accent-a)",
-        }}
+        style={{ color: cursorCol }}
       >
         _
       </span>
+      {remainder && (
+        <span aria-hidden className="pointer-events-none opacity-0 select-none">
+          {remainder}
+        </span>
+      )}
     </h2>
   );
 }
 
 export function WrappedReveal({
-  active,
+  seen,
   index = 0,
   children,
   className = "",
 }: {
-  active: boolean;
+  seen: boolean;
   index?: number;
   children: ReactNode;
   className?: string;
@@ -83,15 +96,15 @@ export function WrappedReveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: WRAPPED_MOTION.blockOffsetY }}
+      initial={false}
       animate={
-        active
+        seen
           ? { opacity: 1, y: 0 }
-          : { opacity: 0, y: WRAPPED_MOTION.blockOffsetY }
+          : { opacity: 0.28, y: WRAPPED_MOTION.blockOffsetY }
       }
       transition={{
         duration: WRAPPED_MOTION.blockFadeMs / 1000,
-        delay: (index * WRAPPED_MOTION.blockStaggerMs) / 1000,
+        delay: seen ? (index * WRAPPED_MOTION.blockStaggerMs) / 1000 : 0,
         ease: [...WRAPPED_MOTION.easeOutCubic],
       }}
     >
@@ -103,20 +116,20 @@ export function WrappedReveal({
 export function WrappedSpringBar({
   value,
   max = 100,
-  active,
+  seen,
   color,
   vertical = false,
   className = "",
 }: {
   value: number;
   max?: number;
-  active: boolean;
+  seen: boolean;
   color: string;
   vertical?: boolean;
   className?: string;
 }) {
   const reduced = useWrappedReducedMotion();
-  const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  const ratio = max > 0 ? Math.max(0.06, Math.min(1, value / max)) : 0.06;
 
   if (reduced) {
     return (
@@ -140,15 +153,15 @@ export function WrappedSpringBar({
         height: "100%",
         transformOrigin: vertical ? "bottom center" : "left center",
       }}
-      initial={vertical ? { scaleY: 0 } : { scaleX: 0 }}
+      initial={false}
       animate={
-        active
+        seen
           ? vertical
             ? { scaleY: ratio }
             : { scaleX: ratio }
           : vertical
-            ? { scaleY: 0 }
-            : { scaleX: 0 }
+            ? { scaleY: 0.14 }
+            : { scaleX: 0.14 }
       }
       transition={{
         duration: WRAPPED_MOTION.barGrowMs / 1000,
@@ -161,13 +174,13 @@ export function WrappedSpringBar({
 export function WrappedPieChart({
   percent,
   color,
-  active,
-  size = 90,
+  seen,
+  size = 96,
   onHero = true,
 }: {
   percent: number;
   color: string;
-  active: boolean;
+  seen: boolean;
   size?: number;
   onHero?: boolean;
 }) {
@@ -176,6 +189,7 @@ export function WrappedPieChart({
   const circ = 2 * Math.PI * r;
   const clamped = Math.max(2, Math.min(100, percent));
   const targetOffset = circ * (1 - clamped / 100);
+  const startOffset = circ * 0.85;
 
   return (
     <div
@@ -213,8 +227,8 @@ export function WrappedPieChart({
             strokeWidth="12"
             strokeDasharray={circ}
             strokeLinecap="round"
-            initial={{ strokeDashoffset: circ }}
-            animate={{ strokeDashoffset: active ? targetOffset : circ }}
+            initial={false}
+            animate={{ strokeDashoffset: seen ? targetOffset : startOffset }}
             transition={{
               duration: WRAPPED_MOTION.barGrowMs / 1000,
               ease: [...WRAPPED_MOTION.springBezier],
@@ -223,7 +237,7 @@ export function WrappedPieChart({
         )}
       </svg>
       <span
-        className="absolute text-base font-black tabular-nums"
+        className="absolute text-base font-black tabular-nums min-[900px]:text-lg"
         style={{ color: onHero ? "var(--w-hero-text)" : "var(--w-text)" }}
       >
         {percent}%
@@ -274,7 +288,7 @@ export function WrappedScanlineWipe({
         key={wipeId}
         aria-hidden
         className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
-        initial={{ opacity: 0.95 }}
+        initial={{ opacity: 0.92 }}
         animate={{ opacity: 0 }}
         exit={{ opacity: 0 }}
         transition={{ duration: WRAPPED_MOTION.wipeMs / 1000, ease: "easeOut" }}
@@ -284,7 +298,7 @@ export function WrappedScanlineWipe({
             key={i}
             className="absolute inset-x-0"
             style={{ top: band.top, height: band.h }}
-            initial={{ x: `${band.dir * 38}%`, opacity: 0.9 }}
+            initial={{ x: `${band.dir * 38}%`, opacity: 0.88 }}
             animate={{ x: `${band.dir * -108}%`, opacity: 0 }}
             transition={{
               duration: WRAPPED_MOTION.wipeMs / 1000,
@@ -313,86 +327,5 @@ export function WrappedScanlineWipe({
         ))}
       </motion.div>
     </AnimatePresence>
-  );
-}
-
-export function WrappedHeroStack({
-  games,
-  trophiesAvailable,
-  active,
-}: {
-  games: readonly WrappedTopGame[];
-  trophiesAvailable: boolean;
-  active: boolean;
-}) {
-  const reduced = useWrappedReducedMotion();
-  const lead = games[0];
-  const second = games[1] ?? lead;
-  const third = games[2] ?? second;
-  if (!lead) return null;
-
-  return (
-    <div
-      className={`relative mx-auto my-2 flex h-44 w-64 items-center justify-center sm:h-48 sm:w-72 ${
-        !reduced && active ? "wrapped-float-idle" : ""
-      }`}
-    >
-      {third && (
-        <motion.div
-          className="absolute left-3 top-5 h-32 w-24 overflow-hidden rounded-xl border shadow-xl"
-          style={{ borderColor: "var(--w-hero-border)" }}
-          initial={reduced ? false : { opacity: 0, rotate: -14, x: -12 }}
-          animate={{ opacity: 0.85, rotate: -9, x: 0 }}
-          transition={{ duration: 0.55, ease: [...WRAPPED_MOTION.easeOutCubic] }}
-        >
-          <WrappedPoster title={third.title} coverUrl={third.coverUrl} className="size-full" />
-        </motion.div>
-      )}
-
-      {second && (
-        <motion.div
-          className="absolute right-3 top-5 h-32 w-24 overflow-hidden rounded-xl border shadow-xl"
-          style={{ borderColor: "var(--w-hero-border)" }}
-          initial={reduced ? false : { opacity: 0, rotate: 14, x: 12 }}
-          animate={{ opacity: 0.85, rotate: 8, x: 0 }}
-          transition={{ duration: 0.55, ease: [...WRAPPED_MOTION.easeOutCubic] }}
-        >
-          <WrappedPoster title={second.title} coverUrl={second.coverUrl} className="size-full" />
-        </motion.div>
-      )}
-
-      <motion.div
-        className="relative z-10 h-38 w-28 overflow-hidden rounded-2xl border-2 shadow-2xl"
-        style={{ borderColor: "var(--w-hero-accent-a)" }}
-        initial={reduced ? false : { opacity: 0, scale: 0.88 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: [...WRAPPED_MOTION.easeOutCubic] }}
-      >
-        <WrappedPoster title={lead.title} coverUrl={lead.coverUrl} className="size-full" />
-      </motion.div>
-
-      {trophiesAvailable && (
-        <>
-          <div
-            className="absolute -bottom-1 left-9 z-20 rounded-full border p-1.5 backdrop-blur-md"
-            style={{
-              backgroundColor: "var(--w-hero-bg)",
-              borderColor: "var(--w-hero-border)",
-            }}
-          >
-            <TrophyTierIcon type="platinum" size={24} graded={false} />
-          </div>
-          <div
-            className="absolute -bottom-1 right-9 z-20 rounded-full border p-1.5 backdrop-blur-md"
-            style={{
-              backgroundColor: "var(--w-hero-bg)",
-              borderColor: "var(--w-hero-border)",
-            }}
-          >
-            <TrophyTierIcon type="gold" size={22} graded={false} />
-          </div>
-        </>
-      )}
-    </div>
   );
 }

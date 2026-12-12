@@ -7,12 +7,14 @@ export function WrappedPoster({
   className = "",
   parallaxX = 0,
   compact = false,
+  showTitle = true,
 }: {
   title: string;
   coverUrl: string | null | undefined;
   className?: string;
   parallaxX?: number;
   compact?: boolean;
+  showTitle?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
 
@@ -115,10 +117,10 @@ export function WrappedPoster({
             </span>
           )}
 
-          {title ? (
+          {showTitle && title ? (
             <span
               className={`relative z-10 line-clamp-3 font-black uppercase leading-tight tracking-tight ${
-                compact ? "text-[10px]" : "text-sm sm:text-base"
+                compact ? "text-[10px]" : "text-sm sm:text-base min-[900px]:text-lg"
               }`}
               style={{ color: `hsl(${baseHue} 30% 96%)` }}
             >

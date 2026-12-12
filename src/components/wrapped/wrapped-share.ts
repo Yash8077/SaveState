@@ -1,221 +1,220 @@
-import { titlePosterSpec, type WrappedData } from "@/lib/wrapped-derived";
-import { hslToHex, type WrappedPalette } from "@/lib/wrapped-palette";
+import { trophyTierSrc, trophyTiers } from "@/components/trophy-tier";
+import { hasTrophySection, streakLabel, type WrappedData } from "@/lib/wrapped-derived";
+import {
+  SHARE_DIMENSIONS,
+  type ShareCardFormat,
+  type ShareCardVariant,
+  drawCoverImage,
+  drawPill,
+  drawPosterBox,
+  loadBitmap,
+  roundRectPath,
+} from "./wrapped-share-canvas";
 
-export type ShareCardVariant = {
-  id: number;
-  label: string;
-  bg: string;
-  cardBg: string;
-  border: string;
-  accent: string;
-  text: string;
-  muted: string;
-  chipBg: string;
-  chipText: string;
-};
-
-export function buildShareVariants(palette: WrappedPalette): ShareCardVariant[] {
-  return [
-    {
-      id: 0,
-      label: "Primary",
-      bg: palette.introBg,
-      cardBg: palette.heroBg,
-      border: palette.heroBorder,
-      accent: palette.heroAccentA,
-      text: palette.heroText,
-      muted: palette.heroMuted,
-      chipBg: palette.accentA,
-      chipText: palette.onAccentA,
-    },
-    {
-      id: 1,
-      label: "Editorial",
-      bg: palette.panelHigh,
-      cardBg: palette.panel,
-      border: palette.border,
-      accent: palette.accentB,
-      text: palette.text,
-      muted: palette.textMuted,
-      chipBg: palette.accentB,
-      chipText: palette.onAccentB,
-    },
-    {
-      id: 2,
-      label: "Signal",
-      bg: palette.heroBg,
-      cardBg: palette.introBg,
-      border: palette.heroAccentC,
-      accent: palette.heroAccentC,
-      text: palette.heroText,
-      muted: palette.heroMuted,
-      chipBg: palette.accentC,
-      chipText: palette.onAccentC,
-    },
-  ];
-}
-
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function loadBitmap(url: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.referrerPolicy = "no-referrer";
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = url;
-  });
-}
+export {
+  SHARE_DIMENSIONS,
+  type ShareCardFormat,
+  type ShareCardVariant,
+  buildShareVariants,
+} from "./wrapped-share-canvas";
 
 export async function renderShareCardPng(
   data: WrappedData,
   variant: ShareCardVariant,
+  format: ShareCardFormat = "story",
 ): Promise<Blob> {
-  const width = 1200;
-  const height = 680;
+  const { width, height } = SHARE_DIMENSIONS[format];
+  const isStory = format === "story";
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas context unavailable");
 
-  // Stage backdrop + subtle radial glow
+  const posters = data.topGames.slice(0, isStory ? 5 : 4);
+  const showTrophies = hasTrophySection(data) && Boolean(data.trophies);
+  const [posterBitmaps, trophyBitmaps] = await Promise.all([
+    Promise.all(posters.map((g) => (g.coverUrl ? loadBitmap(g.coverUrl) : Promise.resolve(null)))),
+    showTrophies
+      ? Promise.all(trophyTiers.map((tier) => loadBitmap(trophyTierSrc(tier))))
+      : Promise.resolve([null, null, null, null]),
+  ]);
+
+  // 1. Blurred full-bleed top-game cover backdrop (safe gradient fallback)
   ctx.fillStyle = variant.bg;
   ctx.fillRect(0, 0, width, height);
 
-  const glow = ctx.createRadialGradient(260, 120, 40, 260, 120, 720);
-  glow.addColorStop(0, `${variant.accent}44`);
-  glow.addColorStop(1, "transparent");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, width, height);
-
-  // Inner card panel
-  drawRoundedRect(ctx, 48, 48, width - 96, height - 96, 36);
-  ctx.fillStyle = variant.cardBg;
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = variant.border;
-  ctx.stroke();
-
-  // Top badge + user identity
-  drawRoundedRect(ctx, 92, 92, 232, 46, 23);
-  ctx.fillStyle = variant.chipBg;
-  ctx.fill();
-  ctx.fillStyle = variant.chipText;
-  ctx.font = "900 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`SAVESTATE ${data.year}`, 118, 122);
-
-  ctx.fillStyle = variant.text;
-  ctx.font = "900 54px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`${data.profile.name}'s ${data.year} Wrap-Up`, 92, 206);
-
-  // 4 core stats strictly from contract
-  const stats = [
-    { label: "HOURS PLAYED", value: data.totals.hours.toLocaleString() },
-    { label: "GAMES PLAYED", value: data.totals.gamesPlayed.toLocaleString() },
-    { label: "DAYS PLAYED", value: data.rhythm.daysPlayed.toLocaleString() },
-    { label: "LONGEST STREAK", value: `${data.rhythm.longestStreak}d` },
-  ];
-
-  stats.forEach((stat, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const sx = 92 + col * 310;
-    const sy = 266 + row * 144;
-
-    drawRoundedRect(ctx, sx, sy, 286, 118, 22);
-    ctx.fillStyle = variant.bg;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = variant.border;
-    ctx.stroke();
-
-    ctx.fillStyle = variant.accent;
-    ctx.font = "900 46px system-ui, -apple-system, sans-serif";
-    ctx.fillText(stat.value, sx + 24, sy + 64);
-
-    ctx.fillStyle = variant.muted;
-    ctx.font = "700 16px system-ui, -apple-system, sans-serif";
-    ctx.fillText(stat.label, sx + 24, sy + 96);
-  });
-
-  // Right column: #1 Game poster (network bitmap if CORS clean, else deterministic poster)
-  const lead = data.topGames[0];
-  const posterX = 768;
-  const posterY = 104;
-  const posterW = 340;
-  const posterH = 448;
-
-  ctx.save();
-  drawRoundedRect(ctx, posterX, posterY, posterW, posterH, 28);
-  ctx.clip();
-
-  const bitmap = lead?.coverUrl ? await loadBitmap(lead.coverUrl) : null;
-  if (bitmap) {
-    ctx.drawImage(bitmap, posterX, posterY, posterW, posterH);
-  } else {
-    const spec = titlePosterSpec(lead?.title ?? "SaveState");
-    const c1 = hslToHex(spec.hue, 0.62, 0.24);
-    const c2 = hslToHex((spec.hue + 38) % 360, 0.56, 0.12);
-    const grad = ctx.createLinearGradient(posterX, posterY, posterX + posterW, posterY + posterH);
-    grad.addColorStop(0, c1);
-    grad.addColorStop(1, c2);
-    ctx.fillStyle = grad;
-    ctx.fillRect(posterX, posterY, posterW, posterH);
-
-    ctx.strokeStyle = hslToHex(spec.hue, 0.8, 0.72);
-    ctx.globalAlpha = 0.24;
-    ctx.lineWidth = 18;
-    if (spec.motif === "circle") {
-      ctx.beginPath();
-      ctx.arc(posterX + posterW - 44, posterY + 90, 108, 0, Math.PI * 2);
-      ctx.stroke();
-    } else {
-      ctx.beginPath();
-      ctx.moveTo(posterX - 40, posterY + posterH);
-      ctx.lineTo(posterX + posterW + 40, posterY + 60);
-      ctx.stroke();
+  const leadBitmap = posterBitmaps[0] ?? null;
+  if (leadBitmap) {
+    try {
+      ctx.save();
+      ctx.filter = "blur(36px) saturate(1.25)";
+      drawCoverImage(ctx, leadBitmap, -60, -60, width + 120, height + 120);
+      ctx.restore();
+    } catch {
+      // keep solid backdrop gradient
     }
-    ctx.globalAlpha = 1;
   }
 
-  // Scrim + #1 label inside poster
-  const scrim = ctx.createLinearGradient(0, posterY + 180, 0, posterY + posterH);
-  scrim.addColorStop(0, "transparent");
-  scrim.addColorStop(1, "rgba(0,0,0,0.88)");
-  ctx.fillStyle = scrim;
-  ctx.fillRect(posterX, posterY, posterW, posterH);
+  const overlay = ctx.createLinearGradient(0, 0, 0, height);
+  overlay.addColorStop(0, `${variant.cardBg}d8`);
+  overlay.addColorStop(0.45, `${variant.bg}cf`);
+  overlay.addColorStop(1, `${variant.cardBg}f2`);
+  ctx.fillStyle = overlay;
+  ctx.fillRect(0, 0, width, height);
+
+  // Diagonal editorial accents
+  ctx.fillStyle = `${variant.accent}22`;
+  ctx.beginPath();
+  ctx.arc(width * 0.85, height * 0.14, width * 0.42, 0, Math.PI * 2);
+  ctx.fill();
+
+  const pad = isStory ? 68 : 56;
+
+  // 2. SAVESTATE 2026 + yearTheme.word wordmark header
+  const badgeW = drawPill(
+    ctx,
+    `SAVESTATE ${data.year}`,
+    pad,
+    pad,
+    variant.chipBg,
+    variant.chipBg,
+    variant.chipText,
+    22,
+    26,
+    52,
+  );
+  drawPill(
+    ctx,
+    data.yearTheme.word,
+    pad + badgeW + 14,
+    pad,
+    `${variant.cardBg}cc`,
+    variant.accentAlt,
+    variant.accentAlt,
+    20,
+    22,
+    52,
+  );
+
+  ctx.fillStyle = variant.text;
+  ctx.font = `900 ${isStory ? 54 : 44}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(`${data.profile.name}'s ${data.year} Wrap-Up`, pad, pad + (isStory ? 132 : 114));
+
+  // 3. Giant hours numeral as the hero
+  const heroY = isStory ? 340 : 260;
+  ctx.fillStyle = variant.muted;
+  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("HOURS PLAYED", pad, heroY);
 
   ctx.fillStyle = variant.accent;
-  ctx.font = "900 18px system-ui, -apple-system, sans-serif";
-  ctx.fillText("#1 GAME OF THE YEAR", posterX + 26, posterY + posterH - 76);
+  ctx.font = `900 ${isStory ? 196 : 148}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(data.totals.hours.toLocaleString(), pad, heroY + (isStory ? 182 : 138));
 
-  ctx.fillStyle = "rgb(255 255 255)";
-  ctx.font = "900 28px system-ui, -apple-system, sans-serif";
-  const leadTitle = (lead?.title ?? "Top Game").slice(0, 24);
-  ctx.fillText(leadTitle, posterX + 26, posterY + posterH - 36);
-  ctx.restore();
+  // 4. Stat chips: days played, longest streak, games
+  const chipsY = heroY + (isStory ? 236 : 178);
+  const chipLabels = [
+    `${data.rhythm.daysPlayed} days played`,
+    streakLabel(data.rhythm.longestStreak),
+    `${data.totals.gamesPlayed} games`,
+  ];
+  let cx = pad;
+  let cy = chipsY;
+  for (const label of chipLabels) {
+    ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+    const estW = Math.ceil(ctx.measureText(label).width) + 44;
+    if (cx + estW > width - pad) {
+      cx = pad;
+      cy += 62;
+    }
+    const w = drawPill(ctx, label, cx, cy, `${variant.cardBg}e0`, variant.border, variant.text, 22, 22, 50);
+    cx += w + 12;
+  }
 
-  ctx.strokeStyle = variant.accent;
-  ctx.lineWidth = 3;
-  drawRoundedRect(ctx, posterX, posterY, posterW, posterH, 28);
-  ctx.stroke();
+  // 5. Row of top 3-5 posters
+  const rowTop = isStory ? cy + 104 : cy + 88;
+  const gap = 18;
+  const count = Math.max(1, posters.length);
+  const posterW = Math.floor((width - pad * 2 - gap * (count - 1)) / count);
+  const posterH = Math.round(posterW * (isStory ? 1.42 : 1.32));
+  posters.forEach((game, idx) => {
+    const px = pad + idx * (posterW + gap);
+    drawPosterBox(
+      ctx,
+      game.title,
+      posterBitmaps[idx] ?? null,
+      px,
+      rowTop,
+      posterW,
+      posterH,
+      20,
+      idx === 0 ? variant.accent : variant.border,
+    );
+  });
+
+  // 6. Genre strip
+  const genreY = rowTop + posterH + (isStory ? 56 : 42);
+  let gx = pad;
+  let gy = genreY;
+  for (const genre of data.genres.slice(0, 4)) {
+    const text = `${genre.name} · ${genre.pct}%`;
+    ctx.font = "800 20px system-ui, -apple-system, sans-serif";
+    const estW = Math.ceil(ctx.measureText(text).width) + 38;
+    if (gx + estW > width - pad) {
+      gx = pad;
+      gy += 54;
+    }
+    const w = drawPill(ctx, text, gx, gy, `${variant.cardBg}cc`, variant.accentAlt, variant.text, 20, 19, 44);
+    gx += w + 10;
+  }
+
+  // 7. Tier counts ONLY if trophies?.available (with proportional unstretched trophy PNGs)
+  if (showTrophies && data.trophies) {
+    const tierY = isStory ? gy + 94 : height - 168;
+    const boxW = Math.floor((width - pad * 2 - 36) / 4);
+    const boxH = isStory ? 148 : 88;
+    const tierVals = [
+      data.trophies.tiers.platinum,
+      data.trophies.tiers.gold,
+      data.trophies.tiers.silver,
+      data.trophies.tiers.bronze,
+    ];
+    trophyTiers.forEach((tier, idx) => {
+      const bx = pad + idx * (boxW + 12);
+      roundRectPath(ctx, bx, tierY, boxW, boxH, 22);
+      ctx.fillStyle = `${variant.cardBg}d8`;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = variant.border;
+      ctx.stroke();
+
+      const img = trophyBitmaps[idx];
+      if (img && img.naturalHeight > 0) {
+        const dh = isStory ? 56 : 36;
+        const dw = Math.round(dh * (img.naturalWidth / img.naturalHeight));
+        const ix = isStory ? bx + (boxW - dw) / 2 : bx + 18;
+        const iy = isStory ? tierY + 18 : tierY + (boxH - dh) / 2;
+        ctx.drawImage(img, ix, iy, dw, dh);
+      }
+
+      ctx.fillStyle = variant.text;
+      ctx.font = `900 ${isStory ? 30 : 24}px system-ui, -apple-system, sans-serif`;
+      if (isStory) {
+        const valStr = tierVals[idx]!.toLocaleString();
+        const tw = ctx.measureText(valStr).width;
+        ctx.fillText(valStr, bx + (boxW - tw) / 2, tierY + boxH - 28);
+      } else {
+        ctx.fillText(tierVals[idx]!.toLocaleString(), bx + 68, tierY + boxH / 2 + 9);
+      }
+    });
+  }
+
+  // 8. Subtle footer
+  ctx.fillStyle = variant.muted;
+  ctx.font = "700 20px system-ui, -apple-system, sans-serif";
+  const footer = "made with SaveState";
+  const fw = ctx.measureText(footer).width;
+  ctx.fillText(footer, (width - fw) / 2, height - (isStory ? 44 : 30));
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -225,12 +224,34 @@ export async function renderShareCardPng(
   });
 }
 
+export function canCopyShareImage(): boolean {
+  return (
+    typeof ClipboardItem !== "undefined" &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.clipboard?.write === "function"
+  );
+}
+
+export async function copyWrappedPng(
+  data: WrappedData,
+  variant: ShareCardVariant,
+  format: ShareCardFormat,
+): Promise<void> {
+  if (!canCopyShareImage()) {
+    throw new Error("Clipboard image copy not supported in this browser");
+  }
+  const blob = await renderShareCardPng(data, variant, format);
+  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+}
+
 export async function shareOrDownloadWrappedPng(
   data: WrappedData,
   variant: ShareCardVariant,
+  format: ShareCardFormat = "story",
 ): Promise<"shared" | "downloaded"> {
-  const blob = await renderShareCardPng(data, variant);
-  const filename = `savestate-wrapped-${data.year}.png`;
+  const blob = await renderShareCardPng(data, variant, format);
+  const { width, height } = SHARE_DIMENSIONS[format];
+  const filename = `savestate-wrapped-${data.year}-${width}x${height}.png`;
   const file = new File([blob], filename, { type: "image/png" });
 
   if (

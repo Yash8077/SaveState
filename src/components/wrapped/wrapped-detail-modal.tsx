@@ -39,6 +39,7 @@ export function WrappedDetailModal({
           <WrappedPoster
             title={game.title}
             coverUrl={game.coverUrl}
+            showTitle={false}
             className="size-full"
           />
           <button

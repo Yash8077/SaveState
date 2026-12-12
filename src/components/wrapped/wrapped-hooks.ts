@@ -27,7 +27,7 @@ export const WRAPPED_SLIDE_META: Record<
   "your-rhythm": { label: "Your Rhythm", theme: "dots" },
   "trophies-happened": { label: "Trophies Happened", theme: "glitch" },
   "you-earned-them": { label: "Trophy Tiers", theme: "waves" },
-  "remember-moments": { label: "Milestones", theme: "waves" },
+  "remember-moments": { label: "Highlights", theme: "waves" },
   "thank-you": { label: "Thank You", theme: "outro" },
 };
 
@@ -41,35 +41,35 @@ export function useWrappedReducedMotion(): boolean {
 
 export function useCountUp(
   target: number,
-  active: boolean,
+  seen: boolean,
   resetKey?: string | number,
 ): number {
   const reduced = useWrappedReducedMotion();
-  const seenRef = useRef(false);
+  const completedRef = useRef(false);
   const keyRef = useRef(resetKey);
-  const [value, setValue] = useState(() => (reduced ? target : 0));
+  const [value, setValue] = useState(() => (reduced ? target : target));
 
   if (keyRef.current !== resetKey) {
     keyRef.current = resetKey;
-    seenRef.current = false;
+    completedRef.current = false;
   }
 
   useEffect(() => {
     if (reduced) {
       setValue(target);
-      seenRef.current = true;
+      completedRef.current = true;
       return;
     }
-    if (!active) {
-      if (!seenRef.current) setValue(0);
+    if (!seen) {
       return;
     }
-    if (seenRef.current) {
+    if (completedRef.current) {
       setValue(target);
       return;
     }
 
-    seenRef.current = true;
+    completedRef.current = true;
+    setValue(0);
     let raf = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -83,7 +83,7 @@ export function useCountUp(
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [active, reduced, target, resetKey]);
+  }, [seen, reduced, target, resetKey]);
 
   return reduced ? target : value;
 }

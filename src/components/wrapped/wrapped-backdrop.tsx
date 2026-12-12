@@ -1,15 +1,20 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { isHeroStageTheme, type WrappedStageTheme } from "./wrapped-hooks";
 
-export function WrappedBackdrop({ theme }: { theme: WrappedStageTheme }) {
+export function WrappedBackdrop({
+  theme,
+  heroAccent = "var(--w-hero-accent-a)",
+}: {
+  theme: WrappedStageTheme;
+  heroAccent?: string;
+}) {
   if (theme === "cobalt") {
     return (
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        className="pointer-events-none absolute inset-0 overflow-hidden transition-colors duration-200"
         style={{
-          background:
-            "radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--w-hero-accent-a) 22%, var(--w-intro-bg)) 0%, var(--w-intro-bg) 72%)",
+          background: `radial-gradient(circle at 50% 24%, color-mix(in srgb, ${heroAccent} 24%, var(--w-intro-bg)) 0%, var(--w-intro-bg) 72%)`,
         }}
       >
         <div className="wrapped-scanlines absolute inset-0 opacity-60" />
@@ -41,25 +46,19 @@ export function WrappedBackdrop({ theme }: { theme: WrappedStageTheme }) {
     return (
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-        style={{ backgroundColor: "var(--w-hero-bg)" }}
+        className="pointer-events-none absolute inset-0 overflow-hidden transition-colors duration-200"
+        style={{
+          background: `radial-gradient(circle at 38% 36%, color-mix(in srgb, ${heroAccent} 28%, var(--w-hero-bg)) 0%, var(--w-hero-bg) 68%)`,
+        }}
       >
         <div
-          className="absolute inset-0 opacity-35"
+          className="absolute -left-24 -top-12 h-[130%] w-[52%] -skew-x-12 opacity-18"
           style={{
-            background:
-              "radial-gradient(circle at 38% 42%, var(--w-hero-accent-a), transparent 62%)",
+            background: `linear-gradient(180deg, ${heroAccent} 0%, transparent 80%)`,
           }}
         />
         <div
-          className="absolute -left-24 -top-12 h-[130%] w-[52%] -skew-x-12 opacity-15"
-          style={{
-            background:
-              "linear-gradient(180deg, var(--w-hero-accent-a) 0%, transparent 80%)",
-          }}
-        />
-        <div
-          className="absolute right-[-10%] top-[28%] h-40 w-[55%] -skew-x-12 opacity-15"
+          className="absolute right-[-10%] top-[28%] h-40 w-[55%] -skew-x-12 opacity-16"
           style={{ backgroundColor: "var(--w-hero-accent-c)" }}
         />
         <div className="wrapped-scanlines absolute inset-0 opacity-75" />
@@ -148,6 +147,7 @@ export function WrappedSlideFrame({
   totalSlides,
   label,
   theme,
+  heroAccent,
   setRef,
   children,
 }: {
@@ -155,6 +155,7 @@ export function WrappedSlideFrame({
   totalSlides: number;
   label: string;
   theme: WrappedStageTheme;
+  heroAccent?: string;
   setRef: (el: HTMLElement | null) => void;
   children: ReactNode;
 }) {
@@ -165,17 +166,17 @@ export function WrappedSlideFrame({
       ref={setRef}
       data-slide-index={index}
       aria-label={`${label}, slide ${index + 1} of ${totalSlides}`}
-      className="relative flex min-h-dvh w-full snap-start flex-col items-center overflow-hidden border-b"
+      className="relative flex min-h-dvh w-full snap-start flex-col items-center overflow-hidden border-b transition-colors duration-200"
       style={
         {
           borderColor: onHero ? "var(--w-hero-border)" : "var(--w-border)",
           color: onHero ? "var(--w-hero-text)" : "var(--w-text)",
           "--w-stage-ink": onHero ? "var(--w-hero-text)" : "var(--w-text)",
-        } as React.CSSProperties
+        } as CSSProperties
       }
     >
-      <WrappedBackdrop theme={theme} />
-      <div className="relative z-10 mx-auto flex w-full max-w-[960px] flex-1 flex-col items-center justify-center px-4 pb-8 pt-20 sm:px-10 md:pr-16">
+      <WrappedBackdrop theme={theme} heroAccent={heroAccent} />
+      <div className="relative z-10 mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center px-4 pb-8 pt-24 sm:px-8 min-[900px]:px-14 min-[900px]:pr-20">
         {children}
       </div>
     </section>

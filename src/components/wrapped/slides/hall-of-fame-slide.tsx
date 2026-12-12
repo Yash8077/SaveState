@@ -4,26 +4,34 @@ import { WrappedReveal, WrappedTypeHeading } from "../wrapped-motion";
 
 export function HallOfFameSlide({
   data,
-  active,
+  seen,
+  accent = "var(--w-accent-c)",
+  onAccent = "var(--w-on-accent-c)",
 }: {
   data: WrappedData;
-  active: boolean;
+  seen: boolean;
+  accent?: string;
+  onAccent?: string;
 }) {
   return (
-    <div className="flex w-full max-w-2xl flex-col items-center text-center">
-      <WrappedTypeHeading text="YOUR TOP GAME HALL OF FAME" active={active} />
+    <div className="flex w-full max-w-6xl flex-col items-center text-center">
+      <WrappedTypeHeading
+        text="YOUR TOP GAME HALL OF FAME"
+        seen={seen}
+        accentColor={accent}
+      />
 
-      <div className="mt-7 flex flex-wrap justify-center gap-3">
+      <div className="mt-7 grid w-full max-w-5xl grid-cols-2 gap-3.5 sm:grid-cols-3 min-[900px]:mt-10 min-[900px]:grid-cols-5 min-[900px]:gap-5">
         {data.hallOfFame.map((entry, idx) => (
-          <WrappedReveal key={entry.year} active={active} index={idx + 1}>
+          <WrappedReveal key={entry.year} seen={seen} index={idx + 1}>
             <div
-              className="w-24 overflow-hidden rounded-lg border shadow-md sm:w-28"
+              className="overflow-hidden rounded-2xl border-2 shadow-xl"
               style={{
-                borderColor: "var(--w-border)",
+                borderColor: idx === 0 ? accent : "var(--w-border)",
                 backgroundColor: "var(--w-panel-high)",
               }}
             >
-              <div className="aspect-square w-full">
+              <div className="aspect-[3/4] w-full">
                 <WrappedPoster
                   title={entry.title}
                   coverUrl={entry.coverUrl}
@@ -31,10 +39,10 @@ export function HallOfFameSlide({
                 />
               </div>
               <div
-                className="py-1 text-center text-xs font-black tabular-nums"
+                className="py-1.5 text-center text-xs font-black tabular-nums min-[900px]:py-2 min-[900px]:text-sm"
                 style={{
-                  backgroundColor: "var(--w-accent-a)",
-                  color: "var(--w-on-accent-a)",
+                  backgroundColor: accent,
+                  color: onAccent,
                 }}
               >
                 {entry.year}
@@ -45,13 +53,13 @@ export function HallOfFameSlide({
       </div>
 
       {data.profile.joinedYear !== null && (
-        <WrappedReveal active={active} index={data.hallOfFame.length + 1}>
-          <p className="mt-6 text-sm" style={{ color: "var(--w-text-muted)" }}>
+        <WrappedReveal seen={seen} index={data.hallOfFame.length + 1}>
+          <p
+            className="mt-6 text-sm min-[900px]:text-base"
+            style={{ color: "var(--w-text-muted)" }}
+          >
             Prior-year champions on record since{" "}
-            <strong
-              className="font-black"
-              style={{ color: "var(--w-accent-a)" }}
-            >
+            <strong className="font-black" style={{ color: accent }}>
               {data.profile.joinedYear}
             </strong>
             .
