@@ -77,15 +77,15 @@ export function WrappedShareCard({
 
   return (
     <div className="w-full max-w-[1280px]">
-      <div className="grid w-full grid-cols-1 items-center gap-4 min-[900px]:grid-cols-12 min-[900px]:gap-10">
+      <div className="grid w-full grid-cols-1 items-center gap-2.5 min-[900px]:grid-cols-12 min-[900px]:gap-10">
         {/* Live Share Preview matching true 9:16 or 1:1 ratio: large (>=60dvh laptop, full-width phone) */}
         <div className="flex w-full justify-center min-[900px]:col-span-6">
           <div
             data-wrapped-hero="true"
             className={`relative flex w-full flex-col justify-between overflow-hidden rounded-3xl border-2 p-3 shadow-2xl transition-all duration-300 min-[900px]:p-5 ${
               isStory
-                ? "aspect-[9/16] max-h-[58dvh] min-[900px]:w-auto min-[900px]:h-[64dvh] min-[900px]:min-h-[540px] min-[900px]:max-h-[72dvh] min-[900px]:max-w-[390px]"
-                : "aspect-square max-w-[356px] min-[900px]:w-auto min-[900px]:h-[62dvh] min-[900px]:min-h-[520px] min-[900px]:max-h-[68dvh] min-[900px]:max-w-[560px]"
+                ? "aspect-[9/16] max-h-[46dvh] min-[900px]:w-auto min-[900px]:h-[64dvh] min-[900px]:min-h-[540px] min-[900px]:max-h-[72dvh] min-[900px]:max-w-[390px]"
+                : "aspect-square max-w-[356px] max-h-[44dvh] min-[900px]:w-auto min-[900px]:h-[62dvh] min-[900px]:min-h-[520px] min-[900px]:max-h-[68dvh] min-[900px]:max-w-[560px]"
             }`}
           style={{
             backgroundColor: activeVariant.bg,
@@ -269,68 +269,74 @@ export function WrappedShareCard({
       </div>
 
       {/* Format, Palette Variants, Share/Save/Copy, and Slot Controls */}
-      <div className="flex flex-col items-center gap-4 min-[900px]:col-span-6 min-[900px]:items-start">
+      <div className="flex flex-col items-center gap-2 min-[900px]:col-span-6 min-[900px]:items-start min-[900px]:gap-4">
         {controlsSlot}
 
-        {/* Export format toggle: Story 1080x1920 vs Square 1080x1080 */}
-        <div
-          className="inline-flex items-center gap-1 rounded-full border p-1"
-          style={{
-            backgroundColor: "var(--w-hero-bg)",
-            borderColor: "var(--w-hero-border)",
-          }}
-        >
-          {(["story", "square"] as const).map((key) => {
-            const active = format === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFormat(key)}
-                className="inline-flex h-11 min-w-11 items-center rounded-full px-4 text-xs font-extrabold transition"
-                style={{
-                  backgroundColor: active ? "var(--w-hero-accent-b)" : "transparent",
-                  color: active ? "var(--w-on-accent-b)" : "var(--w-hero-text)",
-                }}
-              >
-                {SHARE_DIMENSIONS[key].label}
-              </button>
-            );
-          })}
-        </div>
+        {/* Export format + 3 color variants */}
+        <div className="flex flex-wrap items-center justify-center gap-2 min-[900px]:flex-col min-[900px]:items-start min-[900px]:gap-3">
+          <div
+            className="inline-flex items-center gap-1 rounded-full border p-1"
+            style={{
+              backgroundColor: "var(--w-hero-bg)",
+              borderColor: "var(--w-hero-border)",
+            }}
+          >
+            {(["story", "square"] as const).map((key) => {
+              const active = format === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFormat(key)}
+                  className="inline-flex h-11 min-w-11 items-center rounded-full px-3 text-xs font-extrabold transition min-[900px]:px-4"
+                  style={{
+                    backgroundColor: active ? "var(--w-hero-accent-b)" : "transparent",
+                    color: active ? "var(--w-on-accent-b)" : "var(--w-hero-text)",
+                  }}
+                >
+                  <span className="min-[900px]:hidden">
+                    {key === "story" ? "Story" : "Square"}
+                  </span>
+                  <span className="hidden min-[900px]:inline">
+                    {SHARE_DIMENSIONS[key].label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        {/* 3 color variants */}
-        <div
-          className="inline-flex flex-wrap items-center gap-1 rounded-full border p-1"
-          style={{
-            backgroundColor: "var(--w-hero-bg)",
-            borderColor: "var(--w-hero-border)",
-          }}
-        >
-          {variants.map((v, idx) => {
-            const active = idx === variantIdx;
-            return (
-              <button
-                key={v.id}
-                type="button"
-                aria-label={`Share card color variant: ${v.label}`}
-                aria-pressed={active}
-                onClick={() => setVariantIdx(idx)}
-                className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-bold transition"
-                style={{
-                  backgroundColor: active ? v.chipBg : "transparent",
-                  color: active ? v.chipText : "var(--w-hero-text)",
-                }}
-              >
-                <span
-                  className="size-3 rounded-full border"
-                  style={{ backgroundColor: v.accent, borderColor: v.border }}
-                />
-                <span>{v.label}</span>
-              </button>
-            );
-          })}
+          <div
+            className="inline-flex flex-wrap items-center gap-1 rounded-full border p-1"
+            style={{
+              backgroundColor: "var(--w-hero-bg)",
+              borderColor: "var(--w-hero-border)",
+            }}
+          >
+            {variants.map((v, idx) => {
+              const active = idx === variantIdx;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-label={`Share card color variant: ${v.label}`}
+                  aria-pressed={active}
+                  onClick={() => setVariantIdx(idx)}
+                  className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-bold transition min-[900px]:px-3"
+                  style={{
+                    backgroundColor: active ? v.chipBg : "transparent",
+                    color: active ? v.chipText : "var(--w-hero-text)",
+                  }}
+                >
+                  <span
+                    className="size-3.5 rounded-full border min-[900px]:size-3"
+                    style={{ backgroundColor: v.accent, borderColor: v.border }}
+                  />
+                  <span className="hidden min-[900px]:inline">{v.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Export / Copy action buttons */}
@@ -384,7 +390,7 @@ export function WrappedShareCard({
       </div>
 
       {bottomSlot && (
-        <div className="mt-4 flex justify-center min-[900px]:mt-6">{bottomSlot}</div>
+        <div className="mt-2.5 flex justify-center min-[900px]:mt-6">{bottomSlot}</div>
       )}
     </div>
   );
