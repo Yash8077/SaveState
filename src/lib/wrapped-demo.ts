@@ -44,7 +44,21 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
   if (rawTrophies && typeof rawTrophies === "object") {
     const tObj = rawTrophies as Record<string, unknown>;
     const tiersObj = (tObj.tiers as Record<string, unknown>) ?? {};
-    const milestonesRaw = Array.isArray(tObj.milestones) ? tObj.milestones : [];
+    const rawHighlights = tObj.highlights;
+    const highlights = Array.isArray(rawHighlights)
+      ? rawHighlights.map((m) => {
+          const rec = (m as Record<string, unknown>) ?? {};
+          return {
+            game: asStr(rec.game),
+            coverUrl:
+              typeof rec.coverUrl === "string" && rec.coverUrl ? rec.coverUrl : null,
+            tier: asTier(rec.tier),
+            title: asStr(rec.title),
+            desc: asStr(rec.desc),
+            ...(typeof rec.date === "string" && rec.date ? { date: rec.date } : {}),
+          };
+        })
+      : null;
     trophies = {
       available: Boolean(tObj.available),
       total: asInt(tObj.total),
@@ -56,18 +70,7 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
         silver: asInt(tiersObj.silver),
         bronze: asInt(tiersObj.bronze),
       },
-      milestones: milestonesRaw.map((m) => {
-        const rec = (m as Record<string, unknown>) ?? {};
-        return {
-          num: asInt(rec.num),
-          date: asStr(rec.date),
-          game: asStr(rec.game),
-          tier: asTier(rec.tier),
-          title: asStr(rec.title),
-          desc: asStr(rec.desc),
-        };
-      }),
-      milestoneCount: asInt(tObj.milestoneCount),
+      highlights,
       biggestHaulGame: asStr(tObj.biggestHaulGame),
     };
   }
@@ -169,16 +172,39 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
   };
 }
 
-export type WrappedFixtureVariant = "with-trophies" | "no-trophies" | "empty" | "error";
+export type WrappedFixtureVariant =
+  | "live"
+  | "with-trophies"
+  | "no-trophies"
+  | "empty"
+  | "error";
 
 export const WRAPPED_FIXTURES = {
   withTrophies: parseWrappedFixture(fixtureWithTrophies),
   noTrophies: parseWrappedFixture(fixtureNoTrophies),
 } as const;
 
+export async function fetchLiveWrapped(
+  year = 2026,
+  signal?: AbortSignal,
+): Promise<WrappedData> {
+  const res = await fetch(`/api/wrapped?year=${year}`, {
+    signal,
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) {
+    throw new Error(`Wrap-Up request failed (HTTP ${res.status})`);
+  }
+  const json = (await res.json()) as unknown;
+  return parseWrappedFixture(json);
+}
+
 export async function loadWrappedFixture(
   variant: WrappedFixtureVariant = "with-trophies",
 ): Promise<WrappedData> {
+  if (variant === "live") {
+    return fetchLiveWrapped(2026);
+  }
   if (variant === "error") {
     throw new Error("Simulated Wrapped data load failure");
   }

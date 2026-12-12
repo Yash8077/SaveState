@@ -9,6 +9,7 @@ import {
   busiestWeekday,
   computeSharePct,
   formatWrappedDay,
+  hasTrophyHighlights,
   hasTrophySection,
   isEmptyWrapped,
   streakLabel,
@@ -41,6 +42,7 @@ describe("wrapped-derived and fixture contract", () => {
     });
 
     assert.equal(hasTrophySection(WRAPPED_FIXTURES.withTrophies), true);
+    assert.equal(hasTrophyHighlights(WRAPPED_FIXTURES.withTrophies), true);
     assert.equal(hasTrophySection(WRAPPED_FIXTURES.noTrophies), false);
     assert.equal(full.length, 14);
     assert.equal(noTrophies.length, 11);
@@ -49,6 +51,18 @@ describe("wrapped-derived and fixture contract", () => {
     assert.ok(!noTrophies.includes("remember-moments"));
     assert.equal(noHall.length, 10);
     assert.ok(!noHall.includes("hall-of-fame"));
+
+    const nullHighlights = visibleSlideIds({
+      ...WRAPPED_FIXTURES.withTrophies,
+      trophies: {
+        ...WRAPPED_FIXTURES.withTrophies.trophies!,
+        highlights: null,
+      },
+    });
+    assert.equal(nullHighlights.length, 13);
+    assert.ok(!nullHighlights.includes("remember-moments"));
+    assert.ok(nullHighlights.includes("trophies-happened"));
+    assert.ok(nullHighlights.includes("you-earned-them"));
   });
 
   it("computes busiest weekday, busiest month, share pct, and poster spec", () => {
@@ -62,7 +76,7 @@ describe("wrapped-derived and fixture contract", () => {
     assert.equal(month?.name, "November");
 
     assert.equal(computeSharePct(312, 1428), 22);
-    assert.equal(streakLabel(47), "Unstoppable 47-day streak");
+    assert.equal(streakLabel(47), "Unstoppable 47\u2011day streak");
     assert.equal(formatWrappedDay("2026-11-14"), "14 Nov");
 
     const posterA = titlePosterSpec("Metaphor: ReFantazio");

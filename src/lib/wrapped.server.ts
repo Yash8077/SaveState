@@ -1,0 +1,563 @@
+import type { Sql } from "./db.ts";
+import { ensureLibraryArtwork } from "./library-artwork.server.ts";
+import { listLibraryTrophyProgressDeduped } from "./trophy-read.server.ts";
+import {
+  computeSharePct,
+  type WrappedData,
+  type WrappedHallEntry,
+  type WrappedMonthSummary,
+  type WrappedTopGame,
+  type WrappedTrophyHighlight,
+} from "./wrapped-derived.ts";
+
+export type RawTrophyHighlightCandidate = {
+  game: string;
+  coverUrl: string | null;
+  tier: string | null;
+  title: string | null;
+  desc: string | null;
+  playRankScore?: number;
+};
+
+/**
+ * Server-side trophy highlight selection for Wrap-Up.
+ *
+ * SaveState does not record historical per-user earn timestamps, so highlights
+ * intentionally omit earn dates and sequential milestone numbers.
+ *
+ * Selection policy:
+ * 1. Keep only earned trophies that belong to Platinum or Gold tiers and have
+ *    a visible title.
+ * 2. Sort Platinums first, then Gold trophies; break ties within the same tier
+ *    by game playtime/rank score (descending) and title.
+ * 3. De-duplicate by normalized game title so a single game never takes
+ *    multiple highlight slots.
+ * 4. Cap at 8 highlights and preserve resolved cover artwork URLs.
+ */
+export function selectTrophyHighlights(
+  candidates: readonly RawTrophyHighlightCandidate[],
+): WrappedTrophyHighlight[] {
+  const tierWeight = (tier: string | null): number => {
+    if (tier === "platinum") return 0;
+    if (tier === "gold") return 1;
+    return 99;
+  };
+
+  const eligible = candidates
+    .filter((c) => tierWeight(c.tier) < 99 && Boolean(c.title?.trim()))
+    .sort((a, b) => {
+      const tw = tierWeight(a.tier) - tierWeight(b.tier);
+      if (tw !== 0) return tw;
+      const scoreDiff = (b.playRankScore ?? 0) - (a.playRankScore ?? 0);
+      if (scoreDiff !== 0) return scoreDiff;
+      return a.game.localeCompare(b.game);
+    });
+
+  const seenGames = new Set<string>();
+  const out: WrappedTrophyHighlight[] = [];
+  for (const item of eligible) {
+    const key = item.game
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "");
+    if (!key || seenGames.has(key)) continue;
+    seenGames.add(key);
+    out.push({
+      game: item.game,
+      coverUrl: item.coverUrl || null,
+      tier: item.tier === "platinum" ? "platinum" : "gold",
+      title: item.title!.trim(),
+      desc: item.desc?.trim() || "Standout earned trophy.",
+    });
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+/** Longest consecutive active-day streak across sorted YYYY-MM-DD dates. */
+export function computeLongestStreak(dates: readonly string[]): number {
+  const unique = [...new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  if (unique.length === 0) return 0;
+  let best = 1;
+  let current = 1;
+  for (let i = 1; i < unique.length; i += 1) {
+    const prev = Date.parse(`${unique[i - 1]}T00:00:00Z`);
+    const next = Date.parse(`${unique[i]}T00:00:00Z`);
+    const diffDays = Math.round((next - prev) / 86_400_000);
+    if (diffDays === 1) {
+      current += 1;
+      if (current > best) best = current;
+    } else if (diffDays > 1) {
+      current = 1;
+    }
+  }
+  return best;
+}
+
+type YearGameRow = {
+  titleId: string;
+  titleName: string;
+  seconds: number | string;
+  sessions: number | string;
+  catalogId: string | null;
+  coverUrl: string | null;
+  headerUrl: string | null;
+  genres: unknown;
+};
+
+type DailyRow = {
+  date: string;
+  titleId: string;
+  titleName: string;
+  seconds: number | string;
+  catalogId: string | null;
+  coverUrl: string | null;
+  headerUrl: string | null;
+};
+
+type PriorChampRow = {
+  yr: number | string;
+  titleName: string;
+  catalogId: string | null;
+  coverUrl: string | null;
+};
+
+function parseStringList(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === "string" && Boolean(item.trim()));
+  }
+  return [];
+}
+
+function platformExpression(): string {
+  return `case
+    when e.title_id like 'PPSA%' then 'ps5'
+    when e.title_id like 'CUSA%' then 'ps4'
+    else ''
+  end`;
+}
+
+export async function buildWrappedForUser(
+  sql: Sql,
+  userId: string,
+  year = 2026,
+): Promise<WrappedData> {
+  const yearPrefix = `${year}-`;
+  const platform = platformExpression();
+
+  const userRows = await sql.query<{
+    name: string | null;
+    image: string | null;
+    createdAt: string | null;
+  }>(
+    `select name, image, "createdAt"::text as "createdAt"
+       from "user"
+      where id = $1
+      limit 1`,
+    [userId],
+  );
+  const userRow = userRows[0];
+  const joinedYear = userRow?.createdAt
+    ? Number(userRow.createdAt.slice(0, 4)) || null
+    : null;
+
+  const yearGamesRaw = await sql.query<YearGameRow>(
+    `select e.title_id as "titleId",
+            max(t.name) as "titleName",
+            sum(e.total_fg_time)::bigint as seconds,
+            count(*)::bigint as sessions,
+            max(lib.catalog_id) as "catalogId",
+            max(lib.cover_url) as "coverUrl",
+            max(lib.header_url) as "headerUrl",
+            max(lib.genres::text) as genres
+       from ps5_activity_events e
+       join lateral (
+         select t.name
+           from playstation_titles t
+          where t.platform = ${platform}
+            and t.title_id = e.title_id
+            and t.is_game = true
+          order by case t.region
+            when 'IN' then 0 when 'AS' then 1 when 'EP' then 2
+            when 'UP' then 3 when 'JP' then 4 when 'HP' then 5 else 6 end
+          limit 1
+       ) t on true
+       left join lateral (
+         select ge.catalog_id, ge.cover_url, ge.header_url, ge.genres
+           from game_entries ge
+          where ge.user_id = $1
+            and regexp_replace(lower(ge.title), '[^a-z0-9]+', '', 'g') =
+                regexp_replace(lower(t.name), '[^a-z0-9]+', '', 'g')
+          order by ge.updated_at desc
+          limit 1
+       ) lib on true
+      where e.user_id = $1
+        and substr(e.created_date, 1, 5) = $2
+      group by e.title_id
+      order by sum(e.total_fg_time) desc`,
+    [userId, yearPrefix],
+  );
+
+  // Backfill missing artwork through the existing catalog/library cache.
+  const artByCatalog = new Map<string, string | null>();
+  for (const row of yearGamesRaw.slice(0, 12)) {
+    if (!row.catalogId) continue;
+    if (row.coverUrl) {
+      artByCatalog.set(row.catalogId, row.coverUrl);
+      continue;
+    }
+    const art = await ensureLibraryArtwork(sql, userId, row.catalogId, {
+      coverUrl: row.coverUrl,
+      headerUrl: row.headerUrl,
+    });
+    artByCatalog.set(row.catalogId, art.coverUrl || art.headerUrl || null);
+  }
+
+  const resolvedGames = yearGamesRaw.map((g) => ({
+    titleId: g.titleId,
+    titleName: g.titleName,
+    seconds: Number(g.seconds),
+    sessions: Number(g.sessions),
+    catalogId: g.catalogId,
+    coverUrl:
+      g.coverUrl ||
+      (g.catalogId ? artByCatalog.get(g.catalogId) ?? null : null) ||
+      g.headerUrl ||
+      null,
+    genres:
+      typeof g.genres === "string"
+        ? parseStringList(
+            (() => {
+              try {
+                return JSON.parse(g.genres);
+              } catch {
+                return [];
+              }
+            })(),
+          )
+        : parseStringList(g.genres),
+  }));
+
+  const totalHours = Math.round(
+    resolvedGames.reduce((sum, g) => sum + g.seconds, 0) / 3600,
+  );
+  const gamesPlayed = resolvedGames.length;
+
+  const newGameRows = await sql.query<{ count: number | string }>(
+    `select count(*)::bigint as count
+       from game_entries ge
+      where ge.user_id = $1
+        and substr(coalesce(ge.started_at::text, ge.created_at::text), 1, 5) = $2`,
+    [userId, yearPrefix],
+  );
+  const newGamesTried = Number(newGameRows[0]?.count ?? 0);
+
+  const dailyRows = await sql.query<DailyRow>(
+    `select substr(e.created_date, 1, 10) as date,
+            e.title_id as "titleId",
+            max(t.name) as "titleName",
+            sum(e.total_fg_time)::bigint as seconds,
+            max(lib.catalog_id) as "catalogId",
+            max(lib.cover_url) as "coverUrl",
+            max(lib.header_url) as "headerUrl"
+       from ps5_activity_events e
+       join lateral (
+         select t.name
+           from playstation_titles t
+          where t.platform = ${platform}
+            and t.title_id = e.title_id
+            and t.is_game = true
+          order by case t.region
+            when 'IN' then 0 when 'AS' then 1 when 'EP' then 2
+            when 'UP' then 3 when 'JP' then 4 when 'HP' then 5 else 6 end
+          limit 1
+       ) t on true
+       left join lateral (
+         select ge.catalog_id, ge.cover_url, ge.header_url
+           from game_entries ge
+          where ge.user_id = $1
+            and regexp_replace(lower(ge.title), '[^a-z0-9]+', '', 'g') =
+                regexp_replace(lower(t.name), '[^a-z0-9]+', '', 'g')
+          order by ge.updated_at desc
+          limit 1
+       ) lib on true
+      where e.user_id = $1
+        and substr(e.created_date, 1, 5) = $2
+      group by substr(e.created_date, 1, 10), e.title_id`,
+    [userId, yearPrefix],
+  );
+
+  // Build daily totals, weekday hours (Mon=0..Sun=6), and month buckets.
+  const dayTotals = new Map<string, { seconds: number; topGame: string; topSeconds: number }>();
+  const weekdaySec = [0, 0, 0, 0, 0, 0, 0];
+  const gameDays = new Map<string, { title: string; days: Set<string> }>();
+  const monthBuckets = Array.from({ length: 12 }, (_, idx) => ({
+    month: idx + 1,
+    seconds: 0,
+    games: new Set<string>(),
+    perGame: new Map<string, { title: string; seconds: number; coverUrl: string | null }>(),
+  }));
+
+  for (const row of dailyRows) {
+    const sec = Number(row.seconds);
+    const dt = new Date(`${row.date}T12:00:00Z`);
+    if (!Number.isNaN(dt.getTime())) {
+      const wd = (dt.getUTCDay() + 6) % 7;
+      weekdaySec[wd] = (weekdaySec[wd] ?? 0) + sec;
+    }
+
+    const dayEntry = dayTotals.get(row.date) ?? {
+      seconds: 0,
+      topGame: row.titleName,
+      topSeconds: -1,
+    };
+    dayEntry.seconds += sec;
+    if (sec > dayEntry.topSeconds) {
+      dayEntry.topSeconds = sec;
+      dayEntry.topGame = row.titleName;
+    }
+    dayTotals.set(row.date, dayEntry);
+
+    const gDay = gameDays.get(row.titleId) ?? { title: row.titleName, days: new Set<string>() };
+    gDay.days.add(row.date);
+    gameDays.set(row.titleId, gDay);
+
+    const monthIdx = Number(row.date.slice(5, 7)) - 1;
+    const mb = monthBuckets[monthIdx];
+    if (mb) {
+      mb.seconds += sec;
+      mb.games.add(row.titleId);
+      const existing = mb.perGame.get(row.titleId) ?? {
+        title: row.titleName,
+        seconds: 0,
+        coverUrl:
+          row.coverUrl ||
+          (row.catalogId ? artByCatalog.get(row.catalogId) ?? null : null) ||
+          row.headerUrl ||
+          null,
+      };
+      existing.seconds += sec;
+      mb.perGame.set(row.titleId, existing);
+    }
+  }
+
+  let biggestDate = `${year}-01-01`;
+  let biggestSec = 0;
+  let biggestGame = resolvedGames[0]?.titleName ?? "SaveState";
+  for (const [date, info] of dayTotals.entries()) {
+    if (info.seconds > biggestSec) {
+      biggestSec = info.seconds;
+      biggestDate = date;
+      biggestGame = info.topGame;
+    }
+  }
+
+  let mostReturnedTitle = resolvedGames[0]?.titleName ?? "SaveState";
+  let mostReturnedDays = 0;
+  for (const entry of gameDays.values()) {
+    if (entry.days.size > mostReturnedDays) {
+      mostReturnedDays = entry.days.size;
+      mostReturnedTitle = entry.title;
+    }
+  }
+
+  const months: WrappedMonthSummary[] = monthBuckets
+    .filter((mb) => mb.seconds > 0)
+    .map((mb) => {
+      let top = { title: resolvedGames[0]?.titleName ?? "", seconds: 0, coverUrl: null as string | null };
+      for (const g of mb.perGame.values()) {
+        if (g.seconds > top.seconds) top = g;
+      }
+      return {
+        month: mb.month,
+        hours: Math.max(1, Math.round(mb.seconds / 3600)),
+        gamesPlayed: mb.games.size,
+        topGame: {
+          title: top.title,
+          hours: Math.max(1, Math.round(top.seconds / 3600)),
+          coverUrl: top.coverUrl,
+        },
+        trophies: null,
+      };
+    });
+
+  // Top genres weighted by playtime across library-matched games.
+  const genreWeights = new Map<string, number>();
+  for (const g of resolvedGames) {
+    for (const genre of g.genres) {
+      genreWeights.set(genre, (genreWeights.get(genre) ?? 0) + g.seconds);
+    }
+  }
+  const genreSum = [...genreWeights.values()].reduce((s, v) => s + v, 0);
+  const genres = [...genreWeights.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([name, w]) => ({
+      name,
+      pct: genreSum > 0 ? Math.max(1, Math.round((w / genreSum) * 100)) : 0,
+    }));
+
+  // Prior-year Hall of Fame (< year).
+  const priorRaw = await sql.query<PriorChampRow>(
+    `with per_year_game as (
+       select substr(e.created_date, 1, 4)::int as yr,
+              max(t.name) as "titleName",
+              sum(e.total_fg_time)::bigint as seconds,
+              max(lib.catalog_id) as "catalogId",
+              max(lib.cover_url) as "coverUrl"
+         from ps5_activity_events e
+         join lateral (
+           select t.name
+             from playstation_titles t
+            where t.platform = ${platform}
+              and t.title_id = e.title_id
+              and t.is_game = true
+            limit 1
+         ) t on true
+         left join lateral (
+           select ge.catalog_id, ge.cover_url
+             from game_entries ge
+            where ge.user_id = $1
+              and regexp_replace(lower(ge.title), '[^a-z0-9]+', '', 'g') =
+                  regexp_replace(lower(t.name), '[^a-z0-9]+', '', 'g')
+            limit 1
+         ) lib on true
+        where e.user_id = $1
+          and substr(e.created_date, 1, 4) ~ '^[0-9]{4}$'
+          and substr(e.created_date, 1, 4)::int < $2
+        group by 1, e.title_id
+     )
+     select distinct on (yr) yr, "titleName", "catalogId", "coverUrl"
+       from per_year_game
+      order by yr desc, seconds desc`,
+    [userId, year],
+  );
+
+  const hallOfFame: WrappedHallEntry[] = priorRaw.map((r) => ({
+    year: Number(r.yr),
+    title: r.titleName,
+    coverUrl:
+      r.coverUrl ||
+      (r.catalogId ? artByCatalog.get(r.catalogId) ?? null : null) ||
+      null,
+  }));
+
+  // Trophies + highlights selection (all earned trophies tracked by SaveState).
+  const trophyProgress = await listLibraryTrophyProgressDeduped(sql, userId);
+  const trophyByTitleId = new Map(trophyProgress.map((t) => [t.titleId, t]));
+  const totalTrophies = trophyProgress.reduce((s, g) => s + g.earned, 0);
+
+  let trophiesBlock: WrappedData["trophies"] = null;
+  if (totalTrophies > 0) {
+    const plat = trophyProgress.reduce((s, g) => s + g.platinum.earned, 0);
+    const gold = trophyProgress.reduce((s, g) => s + g.gold.earned, 0);
+    const silver = trophyProgress.reduce((s, g) => s + g.silver.earned, 0);
+    const bronze = trophyProgress.reduce((s, g) => s + g.bronze.earned, 0);
+    const biggestHaulGame =
+      [...trophyProgress].sort((a, b) => b.earned - a.earned)[0]?.title ?? "";
+    const levelPoints = plat * 300 + gold * 90 + silver * 30 + bronze * 15;
+    const estLevel = Math.max(1, Math.min(999, Math.floor(levelPoints / 180) + 1));
+
+    const earnedHighlightRows = await sql.query<{
+      title_id: string;
+      trophy_type: string | null;
+      trophy_name: string | null;
+      trophy_detail: string | null;
+      game_title: string | null;
+      cover_url: string | null;
+    }>(
+      `select gt.title_id,
+              gt.trophy_type,
+              gt.trophy_name,
+              gt.trophy_detail,
+              max(ge.title) as game_title,
+              max(ge.cover_url) as cover_url
+         from game_trophies gt
+         join catalog_trophy_identities cti
+           on cti.platform = gt.platform and cti.title_id = gt.title_id
+         join game_entries ge
+           on ge.user_id = $1 and ge.catalog_id = cti.catalog_id
+        where gt.earned = true
+          and gt.trophy_type in ('platinum', 'gold')
+          and coalesce(gt.trophy_name, '') <> ''
+        group by gt.title_id, gt.trophy_type, gt.trophy_name, gt.trophy_detail`,
+      [userId],
+    );
+
+    const playScoreByTitle = new Map(
+      resolvedGames.map((g, idx) => [g.titleId, resolvedGames.length - idx]),
+    );
+    const highlights = selectTrophyHighlights(
+      earnedHighlightRows.map((row) => ({
+        game: row.game_title || row.title_id,
+        coverUrl: row.cover_url || null,
+        tier: row.trophy_type,
+        title: row.trophy_name,
+        desc: row.trophy_detail,
+        playRankScore: playScoreByTitle.get(row.title_id) ?? 0,
+      })),
+    );
+
+    trophiesBlock = {
+      available: true,
+      total: totalTrophies,
+      level: estLevel,
+      growthPct: 0,
+      tiers: { platinum: plat, gold, silver, bronze },
+      highlights: highlights.length ? highlights : null,
+      biggestHaulGame,
+    };
+  }
+
+  const topGames: WrappedTopGame[] = resolvedGames.slice(0, 5).map((g, idx) => {
+    const hrs = Math.max(1, Math.round(g.seconds / 3600));
+    const tp = trophyByTitleId.get(g.titleId);
+    return {
+      rank: idx + 1,
+      title: g.titleName,
+      hours: hrs,
+      pctOfTotal: computeSharePct(hrs, Math.max(1, totalHours)),
+      sessions: g.sessions,
+      coverUrl: g.coverUrl,
+      trophies: tp ? tp.earned : null,
+    };
+  });
+
+  return {
+    schema: 1,
+    year,
+    profile: {
+      name: userRow?.name?.trim() || "Player",
+      joinedYear,
+      avatarAsset: userRow?.image?.trim() || "/avatars/avatar_14.png",
+    },
+    totals: {
+      hours: totalHours,
+      gamesPlayed,
+      newGamesTried,
+    },
+    topGames,
+    genres,
+    rhythm: {
+      daysPlayed: dayTotals.size,
+      longestStreak: computeLongestStreak([...dayTotals.keys()]),
+      weekdayHours: weekdaySec.map((s) => Math.round(s / 3600)),
+      biggestDay: {
+        date: biggestDate,
+        hours: Math.max(0, Math.round(biggestSec / 3600)),
+        game: biggestGame,
+      },
+      mostReturnedGame: {
+        title: mostReturnedTitle,
+        daysPlayed: mostReturnedDays,
+      },
+    },
+    months,
+    hallOfFame,
+    trophies: trophiesBlock,
+    yearTheme: {
+      word: year === 2026 ? "ODYSSEY" : `LOG-${year}`,
+      glitchPattern: (year % 3) as 0 | 1 | 2,
+      accentOrder: [0, 1, 2],
+    },
+  };
+}

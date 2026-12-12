@@ -56,13 +56,14 @@ export type WrappedHallEntry = {
   coverUrl: string | null;
 };
 
-export type WrappedMilestone = {
-  num: number;
-  date: string;
+export type WrappedTrophyHighlight = {
   game: string;
+  coverUrl: string | null;
   tier: WrappedTrophyTier;
   title: string;
   desc: string;
+  /** Kept optional in the schema so earn timestamps can appear when recorded. */
+  date?: string | null;
 };
 
 export type WrappedTrophiesData = {
@@ -76,8 +77,7 @@ export type WrappedTrophiesData = {
     silver: number;
     bronze: number;
   };
-  milestones: WrappedMilestone[];
-  milestoneCount: number;
+  highlights: WrappedTrophyHighlight[] | null;
   biggestHaulGame: string;
 };
 
@@ -178,6 +178,13 @@ export function hasTrophySection(data: WrappedData): boolean {
   return Boolean(data.trophies && data.trophies.available);
 }
 
+export function hasTrophyHighlights(data: WrappedData): boolean {
+  return (
+    hasTrophySection(data) &&
+    Boolean(data.trophies?.highlights && data.trophies.highlights.length > 0)
+  );
+}
+
 export function visibleSlideIds(data: WrappedData): WrappedSlideId[] {
   const slides: WrappedSlideId[] = [
     "cover",
@@ -196,7 +203,10 @@ export function visibleSlideIds(data: WrappedData): WrappedSlideId[] {
     "your-rhythm",
   );
   if (hasTrophySection(data)) {
-    slides.push("trophies-happened", "you-earned-them", "remember-moments");
+    slides.push("trophies-happened", "you-earned-them");
+    if (hasTrophyHighlights(data)) {
+      slides.push("remember-moments");
+    }
   }
   slides.push("thank-you");
   return slides;
@@ -212,11 +222,21 @@ export function computeSharePct(hours: number, totalHours: number): number {
   return Math.max(1, Math.round((hours / totalHours) * 100));
 }
 
+const NB_HYPHEN = "\u2011";
+
 export function streakLabel(longestStreak: number): string {
-  if (longestStreak >= 30) return `Unstoppable ${longestStreak}-day streak`;
-  if (longestStreak >= 14) return `Locked-in ${longestStreak}-day streak`;
-  if (longestStreak >= 7) return `Steady ${longestStreak}-day streak`;
-  if (longestStreak >= 2) return `${longestStreak}-day streak`;
+  if (longestStreak >= 30) {
+    return `Unstoppable ${longestStreak}${NB_HYPHEN}day streak`;
+  }
+  if (longestStreak >= 14) {
+    return `Locked-in ${longestStreak}${NB_HYPHEN}day streak`;
+  }
+  if (longestStreak >= 7) {
+    return `Steady ${longestStreak}${NB_HYPHEN}day streak`;
+  }
+  if (longestStreak >= 2) {
+    return `${longestStreak}${NB_HYPHEN}day streak`;
+  }
   return "Every session counts";
 }
 

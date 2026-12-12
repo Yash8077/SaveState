@@ -24,6 +24,7 @@ import { Route as ApiBackupRouteImport } from './routes/api/backup'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiLibraryRouteImport } from './routes/api/library'
 import { Route as ApiProfileRouteImport } from './routes/api/profile'
+import { Route as ApiWrappedRouteImport } from './routes/api/wrapped'
 import { Route as GameCatalogIdRouteImport } from './routes/game.$catalogId'
 import { Route as TrophiesCatalogIdRouteImport } from './routes/trophies.$catalogId'
 import { Route as ApiActivityDeviceRouteImport } from './routes/api/activity/device'
@@ -121,6 +122,11 @@ const ApiLibraryRoute = ApiLibraryRouteImport.update({
 const ApiProfileRoute = ApiProfileRouteImport.update({
   id: '/api/profile',
   path: '/api/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWrappedRoute = ApiWrappedRouteImport.update({
+  id: '/api/wrapped',
+  path: '/api/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GameCatalogIdRoute = GameCatalogIdRouteImport.update({
@@ -256,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/api/config': typeof ApiConfigRoute
   '/api/library': typeof ApiLibraryRouteWithChildren
   '/api/profile': typeof ApiProfileRouteWithChildren
+  '/api/wrapped': typeof ApiWrappedRoute
   '/game/$catalogId': typeof GameCatalogIdRoute
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
@@ -296,6 +303,7 @@ export interface FileRoutesByTo {
   '/api/config': typeof ApiConfigRoute
   '/api/library': typeof ApiLibraryRouteWithChildren
   '/api/profile': typeof ApiProfileRouteWithChildren
+  '/api/wrapped': typeof ApiWrappedRoute
   '/game/$catalogId': typeof GameCatalogIdRoute
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
@@ -337,6 +345,7 @@ export interface FileRoutesById {
   '/api/config': typeof ApiConfigRoute
   '/api/library': typeof ApiLibraryRouteWithChildren
   '/api/profile': typeof ApiProfileRouteWithChildren
+  '/api/wrapped': typeof ApiWrappedRoute
   '/game/$catalogId': typeof GameCatalogIdRoute
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
@@ -379,6 +388,7 @@ export interface FileRouteTypes {
     | '/api/config'
     | '/api/library'
     | '/api/profile'
+    | '/api/wrapped'
     | '/game/$catalogId'
     | '/trophies/$catalogId'
     | '/api/activity/device'
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/api/config'
     | '/api/library'
     | '/api/profile'
+    | '/api/wrapped'
     | '/game/$catalogId'
     | '/trophies/$catalogId'
     | '/api/activity/device'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/api/config'
     | '/api/library'
     | '/api/profile'
+    | '/api/wrapped'
     | '/game/$catalogId'
     | '/trophies/$catalogId'
     | '/api/activity/device'
@@ -500,6 +512,7 @@ export interface RootRouteChildren {
   ApiConfigRoute: typeof ApiConfigRoute
   ApiLibraryRoute: typeof ApiLibraryRouteWithChildren
   ApiProfileRoute: typeof ApiProfileRouteWithChildren
+  ApiWrappedRoute: typeof ApiWrappedRoute
   GameCatalogIdRoute: typeof GameCatalogIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCatalogArtRoute: typeof ApiCatalogArtRoute
@@ -624,6 +637,13 @@ declare module '@tanstack/react-router' {
       path: '/api/profile'
       fullPath: '/api/profile'
       preLoaderRoute: typeof ApiProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wrapped': {
+      id: '/api/wrapped'
+      path: '/api/wrapped'
+      fullPath: '/api/wrapped'
+      preLoaderRoute: typeof ApiWrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/game/$catalogId': {
@@ -868,6 +888,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiConfigRoute: ApiConfigRoute,
   ApiLibraryRoute: ApiLibraryRouteWithChildren,
   ApiProfileRoute: ApiProfileRouteWithChildren,
+  ApiWrappedRoute: ApiWrappedRoute,
   GameCatalogIdRoute: GameCatalogIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCatalogArtRoute: ApiCatalogArtRoute,
