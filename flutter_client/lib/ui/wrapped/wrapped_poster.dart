@@ -1,7 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../models/artwork_resolver.dart';
+import '../../models/types.dart';
 import '../../models/wrapped_derived.dart';
 
 class WrappedPoster extends StatelessWidget {

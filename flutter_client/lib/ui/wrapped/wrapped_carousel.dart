@@ -71,7 +71,8 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
   void didUpdateWidget(covariant WrappedCarousel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if ((oldWidget.itemFraction - widget.itemFraction).abs() > 0.01) {
-      final keepPage = _page.round().clamp(0, math.max(0, widget.itemCount - 1));
+      final maxIdx = math.max(0, widget.itemCount - 1);
+      final keepPage = _page.round().clamp(0, maxIdx).toInt();
       _ctrl.removeListener(_onScroll);
       _ctrl.dispose();
       _ctrl = PageController(
@@ -90,7 +91,7 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
 
   void _jumpTo(int index) {
     if (!_ctrl.hasClients || widget.itemCount == 0) return;
-    final target = index.clamp(0, widget.itemCount - 1);
+    final target = index.clamp(0, widget.itemCount - 1).toInt();
     final disabled = wrappedAnimationsDisabled(context);
     if (disabled) {
       _ctrl.jumpToPage(target);
@@ -113,8 +114,10 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
   @override
   Widget build(BuildContext context) {
     final disabled = wrappedAnimationsDisabled(context);
-    final activeIdx = _page.round().clamp(0, widget.itemCount - 1);
-    final remaining = (widget.itemCount - 1 - activeIdx).clamp(0, widget.itemCount);
+    final activeIdx =
+        widget.itemCount <= 0 ? 0 : _page.round().clamp(0, widget.itemCount - 1).toInt();
+    final remaining =
+        (widget.itemCount - 1 - activeIdx).clamp(0, widget.itemCount).toInt();
     final progress =
         widget.itemCount <= 1 ? 1.0 : (_page / (widget.itemCount - 1)).clamp(0.14, 1.0);
     final borderCol = widget.onHero ? widget.palette.heroBorder : widget.palette.border;
