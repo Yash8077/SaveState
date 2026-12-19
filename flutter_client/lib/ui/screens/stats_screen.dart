@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:expressive_refresh/expressive_refresh.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +30,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
   Map<String, dynamic> _allTimeActivity = const {};
   Map<String, dynamic> _monthActivity = const {};
   WrappedData? _wrappedData;
+  int _wrappedGen = 0;
 
   bool _isLoading = true;
   bool _isMonthLoading = false;
@@ -67,23 +70,19 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
 
     try {
       final client = context.read<ApiClient>();
+      unawaited(_fetchWrappedTeaser(client));
       final results = await Future.wait([
         client.getLibrary(force: force),
         client.getActivity(force: force),
         client.getActivity(force: force, month: _monthKey),
-        client.getWrapped(year: 2026).catchError((_) => <String, dynamic>{}),
       ]);
 
       if (!mounted) return;
-      final wrappedRaw = results[3] as Map<String, dynamic>;
-      final parsedWrapped =
-          wrappedRaw.isNotEmpty ? WrappedData.fromJson(wrappedRaw) : null;
 
       setState(() {
         _entries = results[0] as List<GameEntry>;
         _allTimeActivity = results[1] as Map<String, dynamic>;
         _monthActivity = results[2] as Map<String, dynamic>;
-        _wrappedData = parsedWrapped;
         _selectedDate = _initialSelectedDate();
         _isLoading = false;
       });
@@ -101,6 +100,22 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
         _errorMessage = e.toString();
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _fetchWrappedTeaser(ApiClient client) async {
+    final gen = ++_wrappedGen;
+    try {
+      final wrappedRaw = await client.getWrapped(year: 2026);
+      final parsed =
+          wrappedRaw.isNotEmpty ? WrappedData.fromJson(wrappedRaw) : null;
+      if (!mounted || gen != _wrappedGen) return;
+      setState(() => _wrappedData = parsed);
+    } catch (_) {
+      if (!mounted || gen != _wrappedGen) return;
+      if (_wrappedData != null) {
+        setState(() => _wrappedData = null);
+      }
     }
   }
 
