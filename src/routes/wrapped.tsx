@@ -84,6 +84,8 @@ export function WrappedPage() {
   const monthlyJumpRef = useRef<((index: number) => void) | null>(null);
   const wipeControllerRef = useRef<WrappedWipeController | null>(null);
   const prevSlideRef = useRef(0);
+  const pendingTargetRef = useRef<number | null>(null);
+  const pendingTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (fontsReady || typeof document === "undefined" || !("fonts" in document)) {
@@ -131,6 +133,7 @@ export function WrappedPage() {
       setActiveSlide(0);
       setSeenSlides(new Set([0]));
       prevSlideRef.current = 0;
+      pendingTargetRef.current = null;
       setHasMoved(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load Wrap-Up.");
@@ -163,24 +166,50 @@ export function WrappedPage() {
     });
   }, [data, palette, slideIds]);
 
+  const clearPendingTarget = useCallback(() => {
+    pendingTargetRef.current = null;
+    if (pendingTimerRef.current !== null) {
+      window.clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearPendingTarget(), [clearPendingTarget]);
+
   const jumpToSlide = useCallback(
     (index: number) => {
       const clamped = Math.max(0, Math.min(slideIds.length - 1, index));
       markSeen(clamped);
+      pendingTargetRef.current = clamped;
+      if (pendingTimerRef.current !== null) {
+        window.clearTimeout(pendingTimerRef.current);
+      }
+      pendingTimerRef.current = window.setTimeout(() => {
+        pendingTargetRef.current = null;
+        pendingTimerRef.current = null;
+      }, 750);
       slideRefs.current[clamped]?.scrollIntoView({
         block: "start",
         behavior: reduced ? "auto" : "smooth",
       });
       if (clamped !== prevSlideRef.current) {
-        prevSlideRef.current = clamped;
-        setActiveSlide(clamped);
         setHasMoved(true);
+        // Let IntersectionObserver update activeSlide during smooth scroll so
+        // the header counter/accent don't jump before the slide actually moves.
+        if (reduced) {
+          prevSlideRef.current = clamped;
+          setActiveSlide(clamped);
+          clearPendingTarget();
+        }
+      } else {
+        clearPendingTarget();
       }
     },
-    [markSeen, reduced, slideIds.length],
+    [clearPendingTarget, markSeen, reduced, slideIds.length],
   );
 
   const handleReplay = useCallback(() => {
+    clearPendingTarget();
     prevSlideRef.current = 0;
     setActiveSlide(0);
     setSeenSlides(new Set([0]));
@@ -191,7 +220,7 @@ export function WrappedPage() {
       block: "start",
       behavior: reduced ? "auto" : "smooth",
     });
-  }, [reduced]);
+  }, [clearPendingTarget, reduced]);
 
   const jumpToMonth = useCallback(
     (monthIdx: number) => {
@@ -224,6 +253,9 @@ export function WrappedPage() {
           if (entry.intersectionRatio >= 0.55 && idx !== prevSlideRef.current) {
             prevSlideRef.current = idx;
             setActiveSlide(idx);
+            if (pendingTargetRef.current === idx) {
+              clearPendingTarget();
+            }
             if (idx > 0) setHasMoved(true);
           }
         }
@@ -234,7 +266,7 @@ export function WrappedPage() {
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
-  }, [markSeen, slideIds]);
+  }, [clearPendingTarget, markSeen, slideIds]);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -264,6 +296,7 @@ export function WrappedPage() {
         window.clearTimeout(settleTimer);
         settleTimer = null;
       }
+      clearPendingTarget();
       wipeControllerRef.current?.settle();
     };
 
@@ -276,7 +309,7 @@ export function WrappedPage() {
       if (settleTimer !== null) window.clearTimeout(settleTimer);
       refHandle.current?.settle();
     };
-  }, [markSeen, slideIds]);
+  }, [clearPendingTarget, markSeen, slideIds]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -286,12 +319,13 @@ export function WrappedPage() {
       }
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const baseSlide = pendingTargetRef.current ?? activeSlide;
       if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
         e.preventDefault();
-        jumpToSlide(activeSlide + 1);
+        jumpToSlide(baseSlide + 1);
       } else if (e.key === "ArrowUp" || e.key === "PageUp") {
         e.preventDefault();
-        jumpToSlide(activeSlide - 1);
+        jumpToSlide(baseSlide - 1);
       } else if (e.key === "Home") {
         e.preventDefault();
         jumpToSlide(0);
