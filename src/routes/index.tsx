@@ -330,6 +330,7 @@ function HomeHello({
           ) : null}
         </p>
         <p className="mt-0.5 truncate text-sm text-muted">{subtitle}</p>
+        <Link to="/wrap" className="mt-1 inline-flex text-sm font-semibold text-accent">2026 Wrap-Up</Link>
       </div>
       <Link
         to="/discover"
