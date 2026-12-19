@@ -10,7 +10,7 @@ import 'ui/screens/trophy_game_details_screen.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/game_details_screen.dart';
 import 'ui/screens/settings_screen.dart';
-import 'ui/screens/profile_screen.dart';
+import 'ui/screens/wrap_up_screen.dart';
 import 'ui/widgets/app_shell.dart';
 import 'models/types.dart';
 
@@ -51,6 +51,7 @@ final router = GoRouter(
     GoRoute(path: '/login', parentNavigatorKey: _rootKey, builder: (context, state) => const LoginScreen()),
     GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (context, state) => const SettingsScreen()),
     GoRoute(path: '/profile', parentNavigatorKey: _rootKey, builder: (context, state) => const ProfileScreen()),
+    GoRoute(path: '/wrap', parentNavigatorKey: _rootKey, builder: (context, state) => const WrapUpScreen()),
     GoRoute(
       path: '/trophies/:catalogId',
       parentNavigatorKey: _rootKey,

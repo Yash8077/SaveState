@@ -18,6 +18,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TrophiesRouteImport } from './routes/trophies'
+import { Route as WrapRouteImport } from './routes/wrap'
 import { Route as ApiActivityRouteImport } from './routes/api/activity'
 import { Route as ApiBackupRouteImport } from './routes/api/backup'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
@@ -90,6 +91,11 @@ const StatsRoute = StatsRouteImport.update({
 const TrophiesRoute = TrophiesRouteImport.update({
   id: '/trophies',
   path: '/trophies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WrapRoute = WrapRouteImport.update({
+  id: '/wrap',
+  path: '/wrap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiActivityRoute = ApiActivityRouteImport.update({
@@ -244,6 +250,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrap': typeof WrapRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
@@ -283,6 +290,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrap': typeof WrapRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
@@ -323,6 +331,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrap': typeof WrapRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
@@ -364,6 +373,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrap'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
@@ -403,6 +413,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrap'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
@@ -442,6 +453,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrap'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
@@ -482,6 +494,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
   TrophiesRoute: typeof TrophiesRouteWithChildren
+  WrapRoute: typeof WrapRoute
   ApiActivityRoute: typeof ApiActivityRouteWithChildren
   ApiBackupRoute: typeof ApiBackupRoute
   ApiConfigRoute: typeof ApiConfigRoute
@@ -569,6 +582,13 @@ declare module '@tanstack/react-router' {
       path: '/trophies'
       fullPath: '/trophies'
       preLoaderRoute: typeof TrophiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wrap': {
+      id: '/wrap'
+      path: '/wrap'
+      fullPath: '/wrap'
+      preLoaderRoute: typeof WrapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/activity': {
@@ -842,6 +862,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
   TrophiesRoute: TrophiesRouteWithChildren,
+  WrapRoute: WrapRoute,
   ApiActivityRoute: ApiActivityRouteWithChildren,
   ApiBackupRoute: ApiBackupRoute,
   ApiConfigRoute: ApiConfigRoute,

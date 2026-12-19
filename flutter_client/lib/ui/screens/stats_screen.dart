@@ -265,6 +265,11 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                       fontSize: 14,
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  FilledButton.tonal(
+                    onPressed: () => context.push('/wrap'),
+                    child: const Text('2026 Wrap-Up'),
+                  ),
                 ],
               ),
             ),

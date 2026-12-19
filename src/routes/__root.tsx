@@ -69,7 +69,7 @@ function RootDocument() {
       }),
   );
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isLogin = pathname === "/login";
+  const bare = pathname === "/login" || pathname === "/wrap";
 
   return (
     <html lang="en" className="dark antialiased" suppressHydrationWarning>
@@ -84,7 +84,7 @@ function RootDocument() {
         <AuthProvider>
           <QueryClientProvider client={queryClient}>
             <PrefetchCatalog />
-            {isLogin ? (
+            {bare ? (
               <Outlet />
             ) : (
               <AppShell>
@@ -116,6 +116,7 @@ function PrefetchCatalog() {
   useEffect(() => {
     if (
       pathname === "/login" ||
+      pathname === "/wrap" ||
       pathname.startsWith("/trophies") ||
       pathname.startsWith("/stats")
     ) {
