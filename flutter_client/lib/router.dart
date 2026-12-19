@@ -10,6 +10,7 @@ import 'ui/screens/trophy_game_details_screen.dart';
 import 'ui/screens/login_screen.dart';
 import 'ui/screens/game_details_screen.dart';
 import 'ui/screens/settings_screen.dart';
+import 'ui/screens/profile_screen.dart';
 import 'ui/screens/wrap_up_screen.dart';
 import 'ui/widgets/app_shell.dart';
 import 'models/types.dart';
