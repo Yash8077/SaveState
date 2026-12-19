@@ -200,8 +200,9 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
     final disabled = wrappedAnimationsDisabled(context);
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
     final fontSize = isDesktop ? 36.0 : 22.0;
-    final count =
-        disabled || !_started ? _cleanText.length : _chars.clamp(0, _cleanText.length);
+    final count = disabled || !_started
+        ? _cleanText.length
+        : _chars.clamp(0, _cleanText.length).toInt();
     final shown = _cleanText.substring(0, count);
     final textColor = widget.onHero ? widget.palette.heroText : widget.palette.text;
     final cursorColor = widget.accentColor ??

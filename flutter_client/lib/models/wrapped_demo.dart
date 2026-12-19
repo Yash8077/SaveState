@@ -180,8 +180,8 @@ class WrappedMonthSummary {
       hours: _asInt(json['hours']),
       gamesPlayed: _asInt(json['gamesPlayed']),
       topGame: WrappedMonthTopGame.fromJson(_asMap(json['topGame'])),
-      trophies: rawT is Map<String, dynamic>
-          ? WrappedTrophyCounts.fromJson(rawT)
+      trophies: rawT is Map
+          ? WrappedTrophyCounts.fromJson(Map<String, dynamic>.from(rawT))
           : null,
     );
   }
@@ -310,24 +310,11 @@ class WrappedData {
       totals.hours <= 0 || totals.gamesPlayed <= 0 || topGames.isEmpty;
 
   factory WrappedData.fromJson(Map<String, dynamic> json) {
-    final topRaw = (json['topGames'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .take(5)
-        .toList();
-    final mosaicRaw = (json['mosaicGames'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .take(15)
-        .toList();
-    final genresRaw = (json['genres'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .take(4)
-        .toList();
-    final monthsRaw = (json['months'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .toList();
-    final hallRaw = (json['hallOfFame'] as List? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .toList();
+    final topRaw = _asMapList(json['topGames']).take(5).toList();
+    final mosaicRaw = _asMapList(json['mosaicGames']).take(15).toList();
+    final genresRaw = _asMapList(json['genres']).take(4).toList();
+    final monthsRaw = _asMapList(json['months']);
+    final hallRaw = _asMapList(json['hallOfFame']);
     final trophiesRaw = json['trophies'];
 
     return WrappedData(
@@ -347,8 +334,8 @@ class WrappedData {
         (i) => WrappedMonthSummary.fromJson(monthsRaw[i], i + 1),
       ),
       hallOfFame: hallRaw.map(WrappedHallEntry.fromJson).toList(),
-      trophies: trophiesRaw is Map<String, dynamic>
-          ? WrappedTrophiesData.fromJson(trophiesRaw)
+      trophies: trophiesRaw is Map
+          ? WrappedTrophiesData.fromJson(Map<String, dynamic>.from(trophiesRaw))
           : null,
       yearTheme: WrappedYearTheme.fromJson(_asMap(json['yearTheme'])),
     );
@@ -356,7 +343,10 @@ class WrappedData {
 }
 
 Map<String, dynamic> _asMap(dynamic v) =>
-    v is Map<String, dynamic> ? v : const {};
+    v is Map ? Map<String, dynamic>.from(v) : const {};
+List<Map<String, dynamic>> _asMapList(dynamic v) => v is List
+    ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
+    : const [];
 int _asInt(dynamic v, [int fallback = 0]) =>
     v is num ? v.round() : fallback;
 String _asStr(dynamic v, [String fallback = '']) =>

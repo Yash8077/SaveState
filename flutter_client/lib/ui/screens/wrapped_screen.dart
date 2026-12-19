@@ -53,8 +53,8 @@ class _WrappedScreenState extends State<WrappedScreen> {
     final frac = page - page.floorToDouble();
     _scrollProgress.value = (frac <= 0.015 || frac >= 0.985) ? 0.0 : frac;
 
-    final a = page.floor().clamp(0, _slideCount - 1);
-    final b = page.ceil().clamp(0, _slideCount - 1);
+    final a = page.floor().clamp(0, _slideCount - 1).toInt();
+    final b = page.ceil().clamp(0, _slideCount - 1).toInt();
     if (!_seenSlides.contains(a) || !_seenSlides.contains(b)) {
       setState(() {
         _seenSlides = {..._seenSlides, a, b};
@@ -98,7 +98,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
   }
 
   void _jumpToSlide(int index, int slideCount) {
-    final target = index.clamp(0, slideCount - 1);
+    final target = index.clamp(0, slideCount - 1).toInt();
     if (wrappedAnimationsDisabled(context)) {
       _pageController.jumpToPage(target);
     } else {
@@ -170,7 +170,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
               : stageCycle)[i % 3],
         ),
     ];
-    final currentId = ids[_activeSlide.clamp(0, ids.length - 1)];
+    final currentId = ids[_activeSlide.clamp(0, ids.length - 1).toInt()];
     final onHero = isHeroStageTheme(wrappedSlideMeta(currentId).$2);
     final resetToken = '${_variant.name}-$_replayEpoch';
 

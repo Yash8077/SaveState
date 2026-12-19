@@ -59,12 +59,12 @@ const monthShortNames = [
 ];
 
 String monthFullName(int monthNumber) {
-  final idx = (monthNumber - 1).clamp(0, 11);
+  final idx = (monthNumber - 1).clamp(0, 11).toInt();
   return monthFullNames[idx];
 }
 
 String monthShortName(int monthNumber) {
-  final idx = (monthNumber - 1).clamp(0, 11);
+  final idx = (monthNumber - 1).clamp(0, 11).toInt();
   return monthShortNames[idx];
 }
 
@@ -152,7 +152,7 @@ String streakLabel(int longestStreak) {
 String formatWrappedDay(String isoDate) {
   final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(isoDate.trim());
   if (match == null) return isoDate;
-  final monthIdx = (int.parse(match.group(2)!) - 1).clamp(0, 11);
+  final monthIdx = (int.parse(match.group(2)!) - 1).clamp(0, 11).toInt();
   final day = int.parse(match.group(3)!);
   final short = monthShortNames[monthIdx];
   return '$day ${short[0]}${short.substring(1).toLowerCase()}';
