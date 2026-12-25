@@ -199,7 +199,7 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
   Widget build(BuildContext context) {
     final disabled = wrappedAnimationsDisabled(context);
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
-    final fontSize = isDesktop ? 36.0 : 22.0;
+    final fontSize = isDesktop ? 36.0 : 20.0;
     final count = disabled || !_started
         ? _cleanText.length
         : _chars.clamp(0, _cleanText.length).toInt();
@@ -212,7 +212,7 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
       color: textColor,
       fontSize: fontSize,
       fontWeight: FontWeight.w900,
-      letterSpacing: 1.0,
+      letterSpacing: isDesktop ? 1.0 : 0.6,
       height: 1.15,
     );
 
@@ -231,42 +231,40 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
         Positioned.fill(
           child: Semantics(
             label: '${_cleanText}_',
-            child: Text.rich(
-              TextSpan(
-                style: baseStyle,
-                children: [
-                  TextSpan(text: shown),
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.baseline,
-                    baseline: TextBaseline.alphabetic,
-                    child: disabled
-                        ? Text(
-                            '_',
-                            style: TextStyle(
-                              color: cursorColor,
-                              fontSize: fontSize,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          )
-                        : AnimatedBuilder(
-                            animation: _cursorCtrl,
-                            builder: (_, __) => Opacity(
-                              opacity: _cursorCtrl.value < 0.5 ? 1 : 0,
-                              child: Text(
-                                '_',
-                                style: TextStyle(
-                                  color: cursorColor,
-                                  fontSize: fontSize,
-                                  fontWeight: FontWeight.w900,
-                                ),
+            child: disabled
+                ? Text.rich(
+                    TextSpan(
+                      style: baseStyle,
+                      children: [
+                        TextSpan(text: shown),
+                        TextSpan(
+                          text: '_',
+                          style: baseStyle.copyWith(color: cursorColor),
+                        ),
+                      ],
+                    ),
+                    textAlign: widget.textAlign,
+                  )
+                : AnimatedBuilder(
+                    animation: _cursorCtrl,
+                    builder: (_, __) => Text.rich(
+                      TextSpan(
+                        style: baseStyle,
+                        children: [
+                          TextSpan(text: shown),
+                          TextSpan(
+                            text: '_',
+                            style: baseStyle.copyWith(
+                              color: cursorColor.withValues(
+                                alpha: _cursorCtrl.value < 0.5 ? 1 : 0,
                               ),
                             ),
                           ),
+                        ],
+                      ),
+                      textAlign: widget.textAlign,
+                    ),
                   ),
-                ],
-              ),
-              textAlign: widget.textAlign,
-            ),
           ),
         ),
       ],

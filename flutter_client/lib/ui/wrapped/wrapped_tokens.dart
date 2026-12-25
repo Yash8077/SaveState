@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 class WrappedMotionTokens {
-  static const headingCharMs = 28;
+  static const headingCharMs = 16;
   static const cursorBlink = Duration(milliseconds: 1100);
   static const blockFade = Duration(milliseconds: 280);
   static const blockStagger = Duration(milliseconds: 45);
   static const blockOffsetY = 6.0;
-  static const countUp = Duration(milliseconds: 1100);
+  static const countUp = Duration(milliseconds: 650);
   static const barGrow = Duration(milliseconds: 900);
   static const overshootCurve = Cubic(0.34, 1.45, 0.64, 1.0);
   static const easeOutCubic = Curves.easeOutCubic;

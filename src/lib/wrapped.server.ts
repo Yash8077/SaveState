@@ -54,13 +54,10 @@ export function selectTrophyHighlights(
     });
 
   const seenGames = new Set<string>();
+  const seenKeys = new Set<string>();
   const out: WrappedTrophyHighlight[] = [];
-  for (const item of eligible) {
-    const key = item.game
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "");
-    if (!key || seenGames.has(key)) continue;
-    seenGames.add(key);
+  const pushItem = (item: RawTrophyHighlightCandidate, dedupeKey: string) => {
+    seenKeys.add(dedupeKey);
     out.push({
       game: item.game,
       coverUrl: item.coverUrl || null,
@@ -69,7 +66,25 @@ export function selectTrophyHighlights(
       desc: item.desc?.trim() || "Standout earned trophy.",
       ...(item.date ? { date: item.date } : {}),
     });
+  };
+  for (const item of eligible) {
+    const key = item.game.toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const titleKey = `${key}:${item.title!.trim().toLowerCase()}`;
+    if (!key || seenGames.has(key)) continue;
+    seenGames.add(key);
+    pushItem(item, titleKey);
     if (out.length >= 8) break;
+  }
+  // If fewer than 5 distinct games earned platinum/gold, backfill additional
+  // unique platinum/gold trophies so the highlights carousel isn't sparse.
+  if (out.length < 5) {
+    for (const item of eligible) {
+      const key = item.game.toLowerCase().replace(/[^a-z0-9]+/g, "");
+      const titleKey = `${key}:${item.title!.trim().toLowerCase()}`;
+      if (!key || seenKeys.has(titleKey)) continue;
+      pushItem(item, titleKey);
+      if (out.length >= 5) break;
+    }
   }
   return out;
 }
@@ -241,14 +256,19 @@ export async function buildWrappedForUser(
   const totalHours = Math.round(
     resolvedGames.reduce((sum, g) => sum + g.seconds, 0) / 3600,
   );
-  // Count distinct titles with positive play time in the year, and build the 15-card mosaic.
+  // Count distinct normalized titles with positive play time, and build a
+  // duplicate-free 15-card mosaic (skipping repeated cover art from remasters/editions).
   const seenPlayedTitles = new Set<string>();
+  const seenMosaicCovers = new Set<string>();
   const mosaicGames: Array<{ title: string; coverUrl: string | null }> = [];
   for (const g of resolvedGames) {
     if (g.seconds <= 0) continue;
-    const key = g.titleName.trim().toLowerCase();
+    const key = g.titleName.toLowerCase().replace(/[^a-z0-9]+/g, "");
     if (!key || seenPlayedTitles.has(key)) continue;
     seenPlayedTitles.add(key);
+    const normCover = g.coverUrl?.trim().toLowerCase() || "";
+    if (normCover && seenMosaicCovers.has(normCover)) continue;
+    if (normCover) seenMosaicCovers.add(normCover);
     if (mosaicGames.length < 15) {
       mosaicGames.push({ title: g.titleName, coverUrl: g.coverUrl });
     }
@@ -393,26 +413,34 @@ export async function buildWrappedForUser(
       };
     });
 
-  // Top genres weighted by playtime across library-matched games, capturing top game cover.
+  // Top genres weighted by playtime; pick distinct covers across rows when available.
   const genreWeights = new Map<string, number>();
-  const genreTopCover = new Map<string, string | null>();
+  const genreCandidates = new Map<string, Array<{ coverUrl: string; seconds: number }>>();
   for (const g of resolvedGames) {
     for (const genre of g.genres) {
       genreWeights.set(genre, (genreWeights.get(genre) ?? 0) + g.seconds);
-      if (!genreTopCover.get(genre) && g.coverUrl) {
-        genreTopCover.set(genre, g.coverUrl);
+      if (g.coverUrl) {
+        const list = genreCandidates.get(genre) ?? [];
+        list.push({ coverUrl: g.coverUrl, seconds: g.seconds });
+        genreCandidates.set(genre, list);
       }
     }
   }
   const genreSum = [...genreWeights.values()].reduce((s, v) => s + v, 0);
+  const usedGenreCovers = new Set<string>();
   const genres = [...genreWeights.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 4)
-    .map(([name, w]) => ({
-      name,
-      pct: genreSum > 0 ? Math.max(1, Math.round((w / genreSum) * 100)) : 0,
-      topGameCover: genreTopCover.get(name) ?? null,
-    }));
+    .map(([name, w]) => {
+      const cands = (genreCandidates.get(name) ?? []).sort((a, b) => b.seconds - a.seconds);
+      const distinct = cands.find((c) => !usedGenreCovers.has(c.coverUrl)) ?? cands[0] ?? null;
+      if (distinct) usedGenreCovers.add(distinct.coverUrl);
+      return {
+        name,
+        pct: genreSum > 0 ? Math.max(1, Math.round((w / genreSum) * 100)) : 0,
+        topGameCover: distinct?.coverUrl ?? null,
+      };
+    });
 
   // Prior-year Hall of Fame (< year).
   const priorRaw = await sql.query<PriorChampRow>(

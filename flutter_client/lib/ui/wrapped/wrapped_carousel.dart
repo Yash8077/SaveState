@@ -223,49 +223,44 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
                       border: borderCol,
                       fg: textCol,
                     ),
-                    if (remaining > 0) ...[
-                      const SizedBox(width: 6),
-                      InkWell(
-                        customBorder: const StadiumBorder(),
-                        onTap: () => _jumpTo(activeIdx + 1),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: WrappedMotionTokens.minTapTarget,
-                            minHeight: WrappedMotionTokens.minTapTarget,
-                          ),
-                          child: Container(
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: panelCol,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(color: widget.progressColor),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: widget.palette.accentA,
-                                  offset: const Offset(-2, 0),
-                                ),
-                                BoxShadow(
-                                  color: widget.palette.accentC,
-                                  offset: const Offset(2, 0),
-                                ),
-                              ],
+                    const SizedBox(width: 6),
+                    IgnorePointer(
+                      ignoring: remaining == 0,
+                      child: AnimatedOpacity(
+                        opacity: remaining > 0 ? 1 : 0,
+                        duration: const Duration(milliseconds: 180),
+                        child: InkWell(
+                          customBorder: const StadiumBorder(),
+                          onTap: () => _jumpTo(activeIdx + 1),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: WrappedMotionTokens.minTapTarget,
+                              minHeight: WrappedMotionTokens.minTapTarget,
                             ),
-                            child: Text(
-                              '+$remaining',
-                              style: TextStyle(
-                                color: textCol,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
+                            child: Container(
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: panelCol,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: widget.progressColor),
+                              ),
+                              child: Text(
+                                '+${math.max(1, remaining)}',
+                                style: TextStyle(
+                                  color: textCol,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),

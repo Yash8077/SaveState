@@ -42,7 +42,12 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
         decoration: BoxDecoration(
           color: active.cardBg,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: active.border, width: 1.4),
+          border: Border.all(
+            color: active.cardBg.computeLuminance() < 0.4
+                ? Colors.white.withValues(alpha: 0.14)
+                : active.border,
+            width: 1.2,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(

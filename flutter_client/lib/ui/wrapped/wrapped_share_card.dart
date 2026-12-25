@@ -107,7 +107,9 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
             )
           : BoxConstraints(
               maxWidth: double.infinity,
-              maxHeight: isStory ? size.height * 0.58 : size.width,
+              maxHeight: isStory
+                  ? math.min(size.height * 0.48, 430.0)
+                  : math.min(size.width, size.height * 0.44),
             ),
       child: RepaintBoundary(
         key: _boundaryKey,
@@ -134,45 +136,69 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
           widget.headerSlot!,
           const SizedBox(height: 16),
         ],
+        // Grouped controls: Layout + Format in row 1, Color Variants in row 2
         Wrap(
           alignment: desktop ? WrapAlignment.start : WrapAlignment.center,
           spacing: 8,
           runSpacing: 8,
           children: [
-            ChoiceChip(
-              label: const Text('Summary'),
-              selected: _layout == _ShareLayout.summary,
-              onSelected: (_) =>
-                  setState(() => _layout = _ShareLayout.summary),
+            _segmentedGroup(
+              widget.palette,
+              children: [
+                _segBtn(
+                  label: 'Summary',
+                  active: _layout == _ShareLayout.summary,
+                  bg: widget.palette.heroAccentC,
+                  fg: widget.palette.onAccentC,
+                  textCol: widget.palette.heroText,
+                  onTap: () => setState(() => _layout = _ShareLayout.summary),
+                ),
+                _segBtn(
+                  label: 'Poster',
+                  active: _layout == _ShareLayout.poster,
+                  bg: widget.palette.heroAccentC,
+                  fg: widget.palette.onAccentC,
+                  textCol: widget.palette.heroText,
+                  onTap: () => setState(() => _layout = _ShareLayout.poster),
+                ),
+              ],
             ),
-            ChoiceChip(
-              label: const Text('Poster'),
-              selected: _layout == _ShareLayout.poster,
-              onSelected: (_) =>
-                  setState(() => _layout = _ShareLayout.poster),
+            _segmentedGroup(
+              widget.palette,
+              children: [
+                _segBtn(
+                  label: 'Story',
+                  active: isStory,
+                  bg: widget.palette.heroAccentB,
+                  fg: widget.palette.onAccentB,
+                  textCol: widget.palette.heroText,
+                  onTap: () => setState(() => _format = _ShareFormat.story),
+                ),
+                _segBtn(
+                  label: 'Square',
+                  active: !isStory,
+                  bg: widget.palette.heroAccentB,
+                  fg: widget.palette.onAccentB,
+                  textCol: widget.palette.heroText,
+                  onTap: () => setState(() => _format = _ShareFormat.square),
+                ),
+              ],
             ),
-            ChoiceChip(
-              label: const Text('Story'),
-              selected: isStory,
-              onSelected: (_) => setState(() => _format = _ShareFormat.story),
-            ),
-            ChoiceChip(
-              label: const Text('Square'),
-              selected: !isStory,
-              onSelected: (_) => setState(() => _format = _ShareFormat.square),
-            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _segmentedGroup(
+          widget.palette,
+          children: [
             for (var i = 0; i < variants.length; i++)
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: WrappedMotionTokens.minTapTarget,
-                  minHeight: WrappedMotionTokens.minTapTarget,
-                ),
-                child: ChoiceChip(
-                  avatar: CircleAvatar(backgroundColor: variants[i].accent),
-                  label: Text(variants[i].label),
-                  selected: i == _variantIdx,
-                  onSelected: (_) => setState(() => _variantIdx = i),
-                ),
+              _variantBtn(
+                label: variants[i].label,
+                dot: variants[i].accent,
+                active: i == _variantIdx,
+                chipBg: variants[i].chipBg,
+                chipText: variants[i].chipText,
+                textCol: widget.palette.heroText,
+                onTap: () => setState(() => _variantIdx = i),
               ),
           ],
         ),
@@ -241,4 +267,102 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
       ],
     );
   }
+
+  Widget _segmentedGroup(
+    WrappedPalette palette, {
+    required List<Widget> children,
+  }) =>
+      Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: palette.heroBg.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: palette.heroBorder),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: children),
+      );
+
+  Widget _segBtn({
+    required String label,
+    required bool active,
+    required Color bg,
+    required Color fg,
+    required Color textCol,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: active ? bg : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: 38,
+              minWidth: WrappedMotionTokens.minTapTarget,
+            ),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 13),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: active ? fg : textCol,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _variantBtn({
+    required String label,
+    required Color dot,
+    required bool active,
+    required Color chipBg,
+    required Color chipText,
+    required Color textCol,
+    required VoidCallback onTap,
+  }) =>
+      Material(
+        color: active ? chipBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: 38,
+              minWidth: WrappedMotionTokens.minTapTarget,
+            ),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 11),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: dot,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: active ? chipText : textCol,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }

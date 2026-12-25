@@ -45,10 +45,23 @@ export function YearHappenedSlide({
             alt="PlayStation 5 console and DualSense controller"
             className="wrapped-float-idle relative z-10 h-[40dvh] w-auto max-w-full object-contain drop-shadow-[0_24px_48px_rgba(0,0,0,0.65)] min-[900px]:h-[55dvh]"
           />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute bottom-1 left-1/2 h-6 w-3/4 -translate-x-1/2 rounded-full bg-black/55 blur-xl"
+          />
         </div>
       </WrappedReveal>
 
       <div className="flex flex-col items-center min-[900px]:col-span-6 min-[900px]:items-start">
+        <span
+          className="mb-3 inline-flex rounded-full border border-white/15 px-3 py-1 text-[11px] font-black uppercase tracking-[0.16em]"
+          style={{
+            backgroundColor: "color-mix(in srgb, var(--w-hero-bg) 72%, transparent)",
+            color: heroAccent,
+          }}
+        >
+          PlayStation 5
+        </span>
         <WrappedTypeHeading
           text="WHERE YOUR YEAR HAPPENED"
           seen={seen}

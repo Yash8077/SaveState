@@ -48,9 +48,9 @@ export function MonthlyBreakdownSlide({
                   {monthFullName(m.month)}
                 </p>
               <div
-                className="flex flex-1 flex-col overflow-hidden rounded-3xl border-2"
+                className="flex flex-1 flex-col overflow-hidden rounded-3xl border"
                 style={{
-                  borderColor: accent,
+                  borderColor: "var(--w-border)",
                   backgroundColor: "var(--w-panel-high)",
                 }}
               >
@@ -99,36 +99,38 @@ export function MonthlyBreakdownSlide({
                     </span>
                   </div>
 
-                  {showTrophies && m.trophies && (
+                  {showTrophies && (
                     <>
                       <div className="flex items-center justify-between">
                         <span style={{ color: "var(--w-text-muted)" }}>
-                          Trophies Logged
+                          Trophies Earned
                         </span>
                         <span className="font-black tabular-nums">
-                          {m.trophies.total}
+                          {m.trophies?.total ?? 0}
                         </span>
                       </div>
-                      <div
-                        className="mt-1 flex items-center justify-between gap-2 border-t pt-3.5"
-                        style={{ borderColor: "var(--w-border)" }}
-                      >
-                        {trophyTiers.map((tier) => (
-                          <div
-                            key={tier}
-                            className="flex items-center gap-1 min-[900px]:gap-1.5"
-                          >
-                            <img
-                              src={trophyTierSrc(tier)}
-                              alt={tier}
-                              className="h-7 w-auto shrink-0 object-contain min-[900px]:h-8"
-                            />
-                            <span className="text-sm font-black tabular-nums min-[900px]:text-base">
-                              {m.trophies![tier]}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                      {m.trophies && (
+                        <div
+                          className="mt-1 flex items-center justify-between gap-2 border-t pt-3.5"
+                          style={{ borderColor: "var(--w-border)" }}
+                        >
+                          {trophyTiers.map((tier) => (
+                            <div
+                              key={tier}
+                              className="flex items-center gap-1 min-[900px]:gap-1.5"
+                            >
+                              <img
+                                src={trophyTierSrc(tier)}
+                                alt={tier}
+                                className="h-7 w-auto shrink-0 object-contain min-[900px]:h-8"
+                              />
+                              <span className="text-sm font-black tabular-nums min-[900px]:text-base">
+                                {m.trophies![tier]}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </>
                   )}
                 </div>

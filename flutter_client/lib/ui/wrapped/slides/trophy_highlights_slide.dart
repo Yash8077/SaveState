@@ -9,7 +9,6 @@ import '../wrapped_carousel.dart';
 import '../wrapped_motion.dart';
 import '../wrapped_palette.dart';
 import '../wrapped_poster.dart';
-import '../wrapped_tokens.dart';
 
 class TrophyHighlightsSlide extends StatelessWidget {
   final WrappedData data;
@@ -61,13 +60,13 @@ class TrophyHighlightsSlide extends StatelessWidget {
             palette: palette,
             itemBuilder: (ctx, idx, px) {
               final h = t.highlights[idx];
-              final tierColor = WrappedTrophyTierColors.forTier(h.tier);
               return Container(
                 decoration: BoxDecoration(
                   color: palette.panelHigh,
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
-                    color: tierColor.withValues(alpha: 0.45),
+                    color: palette.border,
+                    width: 1.2,
                   ),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -122,15 +121,15 @@ class TrophyHighlightsSlide extends StatelessWidget {
                             right: 12,
                             bottom: 10,
                             child: Container(
-                              padding: const EdgeInsets.all(6),
+                              padding: const EdgeInsets.all(7),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.72),
+                                color: Colors.black.withValues(alpha: 0.85),
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white24),
+                                border: Border.all(color: Colors.white30),
                               ),
                               child: TrophyTierIcon(
                                 type: h.tier,
-                                size: 28,
+                                size: 34,
                                 graded: false,
                                 shrinkWrapWidth: true,
                               ),
@@ -170,11 +169,12 @@ class TrophyHighlightsSlide extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             h.desc,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: palette.textMuted,
                               fontSize: desktop ? 12.5 : 11.5,
+                              height: 1.25,
                             ),
                           ),
                         ],

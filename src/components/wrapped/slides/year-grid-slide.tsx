@@ -68,47 +68,57 @@ export function YearGridSlide({
 
       <div
         data-wrapped-hero="true"
-        className={`order-2 mx-auto grid w-full max-w-[520px] gap-2 min-[900px]:order-1 min-[900px]:col-span-8 min-[900px]:max-w-none min-[900px]:gap-4 ${
-          data.months.length <= 6
-            ? "grid-cols-2 sm:grid-cols-3 min-[900px]:grid-cols-3"
-            : "grid-cols-3 sm:grid-cols-4"
-        }`}
+        className="order-2 mx-auto flex w-full max-w-[520px] flex-wrap justify-center gap-2 min-[900px]:order-1 min-[900px]:col-span-8 min-[900px]:max-w-none min-[900px]:gap-4"
       >
-        {data.months.map((m, idx) => (
-          <WrappedReveal key={m.month} seen={seen} index={Math.min(idx, 5)} fadeOnly>
-            <button
-              type="button"
-              onClick={() => onSelectMonth(idx)}
-              aria-label={`Jump to ${monthShortName(m.month)}, ${m.hours} hours, top game ${m.topGame.title}`}
-              className="group flex min-h-11 w-full flex-col overflow-hidden rounded-xl border text-left transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 min-[900px]:min-h-[118px] min-[900px]:min-w-[112px]"
-              style={{
-                borderColor: "var(--w-border)",
-                backgroundColor: "var(--w-panel-high)",
-                outlineColor: accent,
-              }}
-            >
-              <div className="aspect-[4/2.6] w-full overflow-hidden min-[900px]:aspect-[4/3.4]">
-                <WrappedPoster
-                  title={m.topGame.title}
-                  coverUrl={m.topGame.coverUrl}
-                  showTitle={false}
-                  compact
-                  className="size-full transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
-              <div
-                className="flex w-full items-center justify-between px-2 py-1.5 text-xs font-black tracking-wider min-[900px]:px-2.5 min-[900px]:text-sm"
-                style={{
-                  backgroundColor: accent,
-                  color: onAccent,
-                }}
-              >
-                <span>{monthShortName(m.month)}</span>
-                <span className="tabular-nums opacity-95">{m.hours}h</span>
-              </div>
-            </button>
-          </WrappedReveal>
-        ))}
+        {(() => {
+          const maxHours = Math.max(1, ...data.months.map((item) => item.hours));
+          const basisClass =
+            data.months.length <= 6
+              ? "w-[calc((100%-0.5rem)/2)] sm:w-[calc((100%-1rem)/3)] min-[900px]:w-[calc((100%-2rem)/3)]"
+              : "w-[calc((100%-1rem)/3)] sm:w-[calc((100%-1.5rem)/4)] min-[900px]:w-[calc((100%-3rem)/4)]";
+          return data.months.map((m, idx) => {
+            const pct = Math.max(12, Math.round((m.hours / maxHours) * 100));
+            return (
+              <WrappedReveal key={m.month} seen={seen} index={Math.min(idx, 5)} fadeOnly className={basisClass}>
+                <button
+                  type="button"
+                  onClick={() => onSelectMonth(idx)}
+                  aria-label={`Jump to ${monthShortName(m.month)}, ${m.hours} hours, top game ${m.topGame.title}`}
+                  className="group flex min-h-11 w-full flex-col overflow-hidden rounded-xl border border-white/15 text-left transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 min-[900px]:min-h-[118px]"
+                  style={{
+                    backgroundColor: "var(--w-panel-high)",
+                    outlineColor: accent,
+                  }}
+                >
+                  <div className="aspect-[4/2.6] w-full overflow-hidden min-[900px]:aspect-[4/3.4]">
+                    <WrappedPoster
+                      title={m.topGame.title}
+                      coverUrl={m.topGame.coverUrl}
+                      showTitle={false}
+                      compact
+                      className="size-full transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <div
+                    className="flex w-full flex-col gap-1 px-2 py-1.5 text-xs font-black tracking-wider min-[900px]:px-2.5 min-[900px]:text-sm"
+                    style={{
+                      backgroundColor: accent,
+                      color: onAccent,
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>{monthShortName(m.month)}</span>
+                      <span className="tabular-nums opacity-95">{m.hours}h</span>
+                    </div>
+                    <div className="h-1 w-full overflow-hidden rounded-full bg-black/25">
+                      <div className="h-full rounded-full bg-current" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                </button>
+              </WrappedReveal>
+            );
+          });
+        })()}
       </div>
     </div>
   );

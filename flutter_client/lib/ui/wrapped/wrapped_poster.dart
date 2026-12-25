@@ -11,6 +11,7 @@ class WrappedPoster extends StatelessWidget {
   final bool compact;
   final bool showTitle;
   final BorderRadius? borderRadius;
+  final Alignment alignment;
 
   const WrappedPoster({
     super.key,
@@ -20,6 +21,7 @@ class WrappedPoster extends StatelessWidget {
     this.compact = false,
     this.showTitle = true,
     this.borderRadius,
+    this.alignment = const Alignment(0, -0.45),
   });
 
   @override
@@ -41,6 +43,7 @@ class WrappedPoster extends StatelessWidget {
           child: Image.asset(
             'assets$raw',
             fit: BoxFit.cover,
+            alignment: alignment,
             gaplessPlayback: true,
             errorBuilder: (_, __, ___) => fallback,
           ),
@@ -56,6 +59,7 @@ class WrappedPoster extends StatelessWidget {
             child: CachedNetworkImage(
               imageUrl: url,
               fit: BoxFit.cover,
+              alignment: alignment,
               placeholder: (_, __) => fallback,
               errorWidget: (_, __, ___) => fallback,
             ),
@@ -118,49 +122,72 @@ class _GeneratedPoster extends StatelessWidget {
                 strokeB: strokeB,
               ),
             ),
-            Padding(
-              padding: EdgeInsets.all(compact ? 6 : 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (!compact)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: pillBg,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        spec.monogram,
+            if (compact && !showTitle)
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: pillBg,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    spec.monogram,
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: EdgeInsets.all(compact ? 6 : 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (!compact)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: pillBg,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          spec.monogram,
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.4,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    if (showTitle && title.isNotEmpty)
+                      Text(
+                        title.toUpperCase(),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: ink,
-                          fontSize: 10,
+                          fontSize: compact ? 9.5 : 13.5,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 1.4,
+                          height: 1.1,
                         ),
                       ),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  if (showTitle && title.isNotEmpty)
-                    Text(
-                      title.toUpperCase(),
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: ink,
-                        fontSize: compact ? 9.5 : 13.5,
-                        fontWeight: FontWeight.w900,
-                        height: 1.1,
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),

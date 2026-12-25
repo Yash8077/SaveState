@@ -36,6 +36,9 @@ class TopGenresSlide extends StatelessWidget {
     final second = data.genres.length > 1 ? data.genres[1] : null;
     final leadCover = leadGenre?.topGameCover ??
         (data.topGames.isNotEmpty ? data.topGames.first.coverUrl : null);
+    final genrePctSum = data.genres.fold<int>(0, (s, g) => s + g.pct);
+    final otherPct = (100 - genrePctSum).clamp(0, 100);
+    String fmtGenre(String name) => name.replaceAll('/', ' / ');
 
     final heroSignature = Column(
       crossAxisAlignment:
@@ -62,7 +65,10 @@ class TopGenresSlide extends StatelessWidget {
               decoration: BoxDecoration(
                 color: palette.heroBg,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: accent, width: 2),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  width: 1.2,
+                ),
               ),
               clipBehavior: Clip.antiAlias,
               child: Stack(
@@ -121,7 +127,7 @@ class TopGenresSlide extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${leadGenre.pct}% of your ${data.year} sessions${second != null ? ', followed by ${second.name} (${second.pct}%)' : ''}.',
+                          '${leadGenre.pct}% of your ${data.year} sessions${second != null ? ', followed by ${fmtGenre(second.name)} (${second.pct}%)' : ''}.',
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.88),
                             fontSize: desktop ? 15 : 13,
@@ -188,7 +194,9 @@ class TopGenresSlide extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            data.genres[i].name,
+                            fmtGenre(data.genres[i].name),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: palette.text,
                               fontSize: desktop ? 20 : 15,
@@ -220,6 +228,20 @@ class TopGenresSlide extends StatelessWidget {
                 ),
               ),
             ),
+          if (otherPct >= 3) ...[
+            const SizedBox(height: 14),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'Other genres · $otherPct%',
+                style: TextStyle(
+                  color: palette.textMuted,
+                  fontSize: desktop ? 13 : 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

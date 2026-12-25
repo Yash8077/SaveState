@@ -33,6 +33,9 @@ export function TopGenresSlide({
   const lead = data.genres[0];
   const second = data.genres[1];
   const leadCover = lead?.topGameCover ?? data.topGames[0]?.coverUrl ?? null;
+  const genrePctSum = data.genres.reduce((s, g) => s + g.pct, 0);
+  const otherPct = Math.max(0, 100 - genrePctSum);
+  const fmtGenre = (name: string) => name.replaceAll("/", " / ");
 
   return (
     <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-6 text-center min-[900px]:grid-cols-12 min-[900px]:gap-10 min-[900px]:text-left">
@@ -48,10 +51,9 @@ export function TopGenresSlide({
           <WrappedReveal seen={seen} index={0} fadeOnly className="mt-5 w-full">
             <div
               data-wrapped-hero="true"
-              className="relative flex min-h-[220px] w-full flex-col justify-end overflow-hidden rounded-3xl border-2 p-5 text-left shadow-xl min-[900px]:min-h-[340px] min-[900px]:p-6"
+              className="relative flex min-h-[220px] w-full flex-col justify-end overflow-hidden rounded-3xl border border-white/15 p-5 text-left shadow-xl min-[900px]:min-h-[340px] min-[900px]:p-6"
               style={{
                 backgroundColor: "var(--w-hero-bg)",
-                borderColor: accent,
               }}
             >
               <WrappedPoster
@@ -89,7 +91,7 @@ export function TopGenresSlide({
               </p>
               <p className="relative z-10 mt-2 text-sm text-white/90 min-[900px]:text-base">
                 {lead.pct}% of your {data.year} sessions
-                {second ? `, followed by ${second.name} (${second.pct}%)` : ""}.
+                {second ? `, followed by ${fmtGenre(second.name)} (${second.pct}%)` : ""}.
               </p>
             </div>
           </WrappedReveal>
@@ -126,7 +128,7 @@ export function TopGenresSlide({
                     <span style={{ color: barColor }}>
                       <GenreIcon index={idx} />
                     </span>
-                    <span>{genre.name}</span>
+                    <span className="truncate">{fmtGenre(genre.name)}</span>
                   </div>
                   <span
                     className="text-base font-black tabular-nums min-[900px]:text-xl"
@@ -150,6 +152,14 @@ export function TopGenresSlide({
             </WrappedReveal>
           );
         })}
+        {otherPct >= 3 && (
+          <p
+            className="text-right text-xs font-bold min-[900px]:text-sm"
+            style={{ color: "var(--w-text-muted)" }}
+          >
+            Other genres · {otherPct}%
+          </p>
+        )}
       </div>
     </div>
   );

@@ -48,7 +48,7 @@ class MostPlayedSlide extends StatelessWidget {
           decoration: BoxDecoration(
             color: palette.panelHigh,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: accent, width: 2),
+            border: Border.all(color: palette.border, width: 1.2),
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(

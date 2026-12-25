@@ -244,7 +244,7 @@ export function streakLabel(longestStreak: number): string {
     return `Locked-in ${longestStreak}${NB_HYPHEN}day streak`;
   }
   if (longestStreak >= 7) {
-    return `Steady ${longestStreak}${NB_HYPHEN}day streak`;
+    return `Longest streak: ${longestStreak} days`;
   }
   if (longestStreak >= 2) {
     return `${longestStreak}${NB_HYPHEN}day streak`;
@@ -353,11 +353,15 @@ export function lookingBackMosaic(
           })),
         ];
   const seen = new Set<string>();
+  const seenCovers = new Set<string>();
   const out: WrappedMosaicGame[] = [];
   for (const item of source) {
-    const key = item.title.trim().toLowerCase();
+    const key = item.title.toLowerCase().replace(/[^a-z0-9]+/g, "");
     if (!key || seen.has(key)) continue;
     seen.add(key);
+    const normCover = item.coverUrl?.trim().toLowerCase() ?? "";
+    if (normCover && seenCovers.has(normCover)) continue;
+    if (normCover) seenCovers.add(normCover);
     out.push({ title: item.title, coverUrl: item.coverUrl ?? null });
     if (out.length >= cap) break;
   }

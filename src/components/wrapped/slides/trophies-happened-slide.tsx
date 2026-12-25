@@ -30,29 +30,29 @@ export function TrophiesHappenedSlide({
           <img
             src={trophyTierSrc("platinum")}
             alt="Platinum trophy"
-            className="z-10 h-28 w-auto object-contain drop-shadow-2xl min-[900px]:h-44"
+            className="z-10 h-28 w-auto object-contain drop-shadow-[0_0_24px_rgba(121,200,255,0.45)] min-[900px]:h-44"
           />
           <img
             src={trophyTierSrc("gold")}
             alt="Gold trophy"
-            className="-ml-5 h-24 w-auto object-contain drop-shadow-xl min-[900px]:-ml-7 min-[900px]:h-36"
+            className="-ml-5 h-24 w-auto object-contain drop-shadow-[0_0_22px_rgba(245,197,66,0.45)] min-[900px]:-ml-7 min-[900px]:h-36"
           />
           <img
             src={trophyTierSrc("silver")}
             alt="Silver trophy"
-            className="-ml-5 h-20 w-auto object-contain drop-shadow-xl min-[900px]:-ml-7 min-[900px]:h-32"
+            className="-ml-5 h-20 w-auto object-contain drop-shadow-[0_0_20px_rgba(205,215,227,0.4)] min-[900px]:-ml-7 min-[900px]:h-32"
           />
           <img
             src={trophyTierSrc("bronze")}
             alt="Bronze trophy"
-            className="-ml-5 h-16 w-auto object-contain drop-shadow-lg min-[900px]:-ml-6 min-[900px]:h-28"
+            className="-ml-5 h-16 w-auto object-contain drop-shadow-[0_0_18px_rgba(212,138,91,0.4)] min-[900px]:-ml-6 min-[900px]:h-28"
           />
         </div>
       </WrappedReveal>
 
       <div className="flex flex-col items-center min-[900px]:col-span-6 min-[900px]:items-start">
         <WrappedTypeHeading
-          text="TROPHIES HAPPENED"
+          text="TROPHIES EARNED"
           seen={seen}
           onHero
           accentColor={heroAccent}

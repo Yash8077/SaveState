@@ -245,17 +245,24 @@ class WrappedSlideFrame extends StatelessWidget {
                     constraints.maxWidth >= 660 &&
                     constraints.maxWidth > constraints.maxHeight;
                 final desktop = constraints.maxWidth >= 900;
-                return Center(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      desktop ? 48 : (isWide ? 40 : 16),
-                      isWide ? 64 : 84,
-                      desktop ? 72 : (isWide ? 72 : 16),
-                      28,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: desktop ? 1320 : 920),
-                      child: child,
+                // Reserve header/progress-rail height outside the scroll view so
+                // tall slides (3, 4, 8, 13) can never collide with floating nav pills.
+                return Padding(
+                  padding: EdgeInsets.only(top: isWide ? 60 : 98),
+                  child: ClipRect(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(
+                          desktop ? 48 : (isWide ? 40 : 16),
+                          8,
+                          desktop ? 72 : (isWide ? 72 : 16),
+                          20,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: desktop ? 1320 : 920),
+                          child: child,
+                        ),
+                      ),
                     ),
                   ),
                 );

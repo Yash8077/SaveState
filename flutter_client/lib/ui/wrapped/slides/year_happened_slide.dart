@@ -65,6 +65,32 @@ class _YearHappenedSlideState extends State<YearHappenedSlide>
       crossAxisAlignment:
           desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
+        WrappedReveal(
+          active: widget.active,
+          resetToken: widget.resetToken,
+          index: 0,
+          fadeOnly: true,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: widget.palette.heroBg.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.16),
+              ),
+            ),
+            child: Text(
+              'PLAYSTATION 5',
+              style: TextStyle(
+                color: accent,
+                fontSize: desktop ? 12 : 10.5,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.6,
+              ),
+            ),
+          ),
+        ),
         WrappedTypeHeading(
           text: 'WHERE YOUR ${widget.data.year} HAPPENED',
           active: widget.active,
@@ -129,9 +155,26 @@ class _YearHappenedSlideState extends State<YearHappenedSlide>
             shape: BoxShape.circle,
             gradient: RadialGradient(
               colors: [
-                accent.withValues(alpha: 0.38),
+                accent.withValues(alpha: 0.34),
                 accent.withValues(alpha: 0.0),
               ],
+            ),
+          ),
+        ),
+        // Grounded soft contact shadow so the hardware feels seated on stage
+        Positioned(
+          bottom: 4,
+          child: Container(
+            width: ps5Height * 0.78,
+            height: 22,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: RadialGradient(
+                colors: [
+                  Colors.black.withValues(alpha: 0.55),
+                  Colors.black.withValues(alpha: 0.0),
+                ],
+              ),
             ),
           ),
         ),

@@ -36,11 +36,24 @@ class TrophiesHappenedSlide extends StatelessWidget {
         for (var i = 0; i < trophyTiers.length; i++)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: desktop ? 10 : 6),
-            child: TrophyTierIcon(
-              type: trophyTiers[i],
-              size: desktop ? 64 : 46,
-              graded: false,
-              shrinkWrapWidth: true,
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: WrappedTrophyTierColors.forTier(trophyTiers[i])
+                        .withValues(alpha: 0.32),
+                    blurRadius: 22,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: TrophyTierIcon(
+                type: trophyTiers[i],
+                size: desktop ? 84 : 62,
+                graded: false,
+                shrinkWrapWidth: true,
+              ),
             ),
           ),
       ],
@@ -85,7 +98,7 @@ class TrophiesHappenedSlide extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         WrappedTypeHeading(
-          text: 'TROPHIES HAPPENED',
+          text: 'TROPHIES EARNED',
           active: active,
           resetToken: resetToken,
           palette: palette,

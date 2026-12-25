@@ -74,8 +74,8 @@ class TopDetailsSlide extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
-                        color: idx == 0 ? accent : palette.border,
-                        width: idx == 0 ? 1.8 : 1.0,
+                        color: Colors.white.withValues(alpha: idx == 0 ? 0.24 : 0.14),
+                        width: 1.2,
                       ),
                     ),
                     clipBehavior: Clip.antiAlias,

@@ -108,7 +108,7 @@ describe("wrapped-derived and fixture contract", () => {
     assert.equal(month?.name, "August");
 
     assert.equal(computeSharePct(44, 126), 35);
-    assert.equal(streakLabel(7), "Steady 7\u2011day streak");
+    assert.equal(streakLabel(7), "Longest streak: 7 days");
     assert.equal(formatWrappedDay("2026-08-29"), "29 Aug");
 
     const posterA = titlePosterSpec("Uncharted: The Nathan Drake Collection");

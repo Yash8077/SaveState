@@ -44,7 +44,7 @@ export function WrappedPoster({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="size-full object-cover transition-transform duration-200 ease-out"
+          className="size-full object-cover object-[50%_22%] transition-transform duration-200 ease-out"
           style={{
             transform:
               parallaxX !== 0
@@ -107,29 +107,43 @@ export function WrappedPoster({
             )}
           </svg>
 
-          {!compact && (
+          {compact && !showTitle ? (
             <span
-              className="relative z-10 inline-flex w-fit rounded-sm px-1.5 py-0.5 text-[10px] font-black tracking-widest"
+              className="relative z-10 m-auto inline-flex rounded-md px-2 py-1 text-xs font-black tracking-widest"
               style={{
-                backgroundColor: `hsl(${baseHue} 75% 78% / 0.2)`,
-                color: `hsl(${baseHue} 90% 90%)`,
+                backgroundColor: `hsl(${baseHue} 75% 78% / 0.22)`,
+                color: `hsl(${baseHue} 90% 94%)`,
               }}
             >
               {spec.monogram}
             </span>
-          )}
-
-          {showTitle && title ? (
-            <span
-              className={`relative z-10 line-clamp-3 font-black uppercase leading-tight tracking-tight ${
-                compact ? "text-[10px]" : "text-sm sm:text-base min-[900px]:text-lg"
-              }`}
-              style={{ color: `hsl(${baseHue} 30% 96%)` }}
-            >
-              {title}
-            </span>
           ) : (
-            <span />
+            <>
+              {!compact && (
+                <span
+                  className="relative z-10 inline-flex w-fit rounded-sm px-1.5 py-0.5 text-[10px] font-black tracking-widest"
+                  style={{
+                    backgroundColor: `hsl(${baseHue} 75% 78% / 0.2)`,
+                    color: `hsl(${baseHue} 90% 90%)`,
+                  }}
+                >
+                  {spec.monogram}
+                </span>
+              )}
+
+              {showTitle && title ? (
+                <span
+                  className={`relative z-10 line-clamp-3 font-black uppercase leading-tight tracking-tight ${
+                    compact ? "text-[10px]" : "text-sm sm:text-base min-[900px]:text-lg"
+                  }`}
+                  style={{ color: `hsl(${baseHue} 30% 96%)` }}
+                >
+                  {title}
+                </span>
+              ) : (
+                <span />
+              )}
+            </>
           )}
         </div>
       )}

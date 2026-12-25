@@ -76,13 +76,21 @@ class _CoverSlideState extends State<CoverSlide>
           index: 0,
           fadeOnly: true,
           child: Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: widget.palette.heroBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: widget.palette.heroBorder),
+              color: widget.palette.heroBg.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.16),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.25),
+                  blurRadius: 18,
+                ),
+              ],
             ),
-            child: const SaveStateMark(size: 28),
+            child: const SaveStateMark(size: 32),
           ),
         ),
         const SizedBox(height: 14),
@@ -217,7 +225,7 @@ class _CoverSlideState extends State<CoverSlide>
                     disabled,
                     desktop ? 196 : 122,
                     desktop ? 260 : 162,
-                    widget.palette.heroBorder,
+                    Colors.white.withValues(alpha: 0.18),
                   ),
                 ),
                 if (posters.length > 1)
@@ -231,7 +239,7 @@ class _CoverSlideState extends State<CoverSlide>
                       disabled,
                       desktop ? 196 : 122,
                       desktop ? 260 : 162,
-                      widget.palette.heroBorder,
+                      Colors.white.withValues(alpha: 0.18),
                     ),
                   ),
                 if (posters.isNotEmpty)
@@ -242,8 +250,8 @@ class _CoverSlideState extends State<CoverSlide>
                     disabled,
                     desktop ? 220 : 138,
                     desktop ? 292 : 184,
-                    accent,
-                    borderW: 2,
+                    Colors.white.withValues(alpha: 0.26),
+                    borderW: 1.4,
                   ),
               ],
             ),

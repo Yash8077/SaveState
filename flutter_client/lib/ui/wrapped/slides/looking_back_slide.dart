@@ -102,7 +102,9 @@ class LookingBackSlide extends StatelessWidget {
                 children: [
                   Text(
                     newCount > 0
-                        ? 'Including $newCount new adventures tried for the first time.'
+                        ? (newCount >= data.totals.gamesPlayed
+                            ? 'All $newCount were brand new this year.'
+                            : 'Including $newCount new adventures tried for the first time.')
                         : 'Every game brought a different pace.',
                     textAlign: desktop ? TextAlign.left : TextAlign.center,
                     style: TextStyle(
@@ -119,6 +121,8 @@ class LookingBackSlide extends StatelessWidget {
       ],
     );
 
+    final cols = mosaic.length <= 5 ? mosaic.length.clamp(1, 5).toInt() : 5;
+    final gap = desktop ? 10.0 : 6.0;
     final mosaicGrid = WrappedReveal(
       active: active,
       resetToken: resetToken,
@@ -126,40 +130,43 @@ class LookingBackSlide extends StatelessWidget {
       fadeOnly: true,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: desktop ? 600 : 420),
-        child: GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: mosaic.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: mosaic.length <= 5 ? mosaic.length.clamp(1, 5).toInt() : 5,
-            crossAxisSpacing: desktop ? 10 : 6,
-            mainAxisSpacing: desktop ? 10 : 6,
-            childAspectRatio: 0.75,
-          ),
-          itemBuilder: (_, idx) {
-            final g = mosaic[idx];
-            return WrappedReveal(
-              active: active,
-              resetToken: resetToken,
-              index: idx % 5,
-              fadeOnly: true,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: palette.heroBg,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: idx == 0 ? accent : palette.heroBorder,
-                    width: idx == 0 ? 1.8 : 1,
+        child: LayoutBuilder(
+          builder: (_, box) {
+            final tileW = (box.maxWidth - gap * (cols - 1)) / cols;
+            final tileH = tileW / 0.75;
+            return Wrap(
+              alignment: WrapAlignment.center,
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (var idx = 0; idx < mosaic.length; idx++)
+                  SizedBox(
+                    width: tileW,
+                    height: tileH,
+                    child: WrappedReveal(
+                      active: active,
+                      resetToken: resetToken,
+                      index: idx % 5,
+                      fadeOnly: true,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: palette.heroBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.14),
+                          ),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: WrappedPoster(
+                          title: mosaic[idx].title,
+                          coverUrl: mosaic[idx].coverUrl,
+                          compact: true,
+                          showTitle: false,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: WrappedPoster(
-                  title: g.title,
-                  coverUrl: g.coverUrl,
-                  compact: true,
-                  showTitle: false,
-                ),
-              ),
+              ],
             );
           },
         ),

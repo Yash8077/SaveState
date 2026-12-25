@@ -105,7 +105,7 @@ int computeSharePct(int hours, int totalHours) {
 String streakLabel(int longestStreak) {
   if (longestStreak >= 30) return 'Unstoppable $longestStreak\u2011day streak';
   if (longestStreak >= 14) return 'Locked\u2011in $longestStreak\u2011day streak';
-  if (longestStreak >= 7) return 'Steady $longestStreak\u2011day streak';
+  if (longestStreak >= 7) return 'Longest streak: $longestStreak days';
   if (longestStreak >= 2) return '$longestStreak\u2011day streak';
   return 'Every session counts';
 }
@@ -196,10 +196,13 @@ List<WrappedMosaicGame> lookingBackMosaic(WrappedData data, [int limit = 15]) {
                 title: m.topGame.title, coverUrl: m.topGame.coverUrl),
         ];
   final seen = <String>{};
+  final seenCovers = <String>{};
   final out = <WrappedMosaicGame>[];
   for (final item in source) {
-    final key = item.title.trim().toLowerCase();
+    final key = item.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '');
     if (key.isEmpty || !seen.add(key)) continue;
+    final normCover = item.coverUrl?.trim().toLowerCase() ?? '';
+    if (normCover.isNotEmpty && !seenCovers.add(normCover)) continue;
     out.add(item);
     if (out.length >= cap) break;
   }

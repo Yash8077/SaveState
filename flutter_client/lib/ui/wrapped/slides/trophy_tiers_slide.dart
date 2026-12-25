@@ -59,7 +59,6 @@ class TrophyTiersSlide extends StatelessWidget {
             const SizedBox(height: 12),
             CountUpText(
               value: t.platinum,
-              prefix: '+',
               active: active,
               resetToken: resetToken,
               style: TextStyle(
@@ -124,7 +123,6 @@ class TrophyTiersSlide extends StatelessWidget {
                       const SizedBox(height: 10),
                       CountUpText(
                         value: tiers[i].$3,
-                        prefix: '+',
                         active: active,
                         resetToken: resetToken,
                         style: TextStyle(
@@ -158,7 +156,7 @@ class TrophyTiersSlide extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           WrappedTypeHeading(
-            text: 'YOU EARNED THEM',
+            text: 'YOUR TROPHY BREAKDOWN',
             active: active,
             resetToken: resetToken,
             palette: palette,
@@ -188,7 +186,7 @@ class TrophyTiersSlide extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const TextSpan(text: ' tracked trophies'),
+                  const TextSpan(text: ' trophies earned this year'),
                   if (t.growthPct != null && t.growthPct! > 0) ...[
                     const TextSpan(text: ' · Collection grew '),
                     TextSpan(

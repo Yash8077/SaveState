@@ -48,7 +48,7 @@ export function TrophyTiersSlide({
       className="mx-auto flex w-full max-w-[560px] flex-col items-center text-center min-[900px]:max-w-[640px]"
     >
       <WrappedTypeHeading
-        text="YOU EARNED THEM"
+        text="YOUR TROPHY BREAKDOWN"
         seen={seen}
         accentColor={accent}
       />
@@ -56,10 +56,10 @@ export function TrophyTiersSlide({
       {/* Centered Platinum hero */}
       <WrappedReveal seen={seen} index={0} fadeOnly className="mt-7 w-full">
         <div
-          className="mx-auto flex max-w-[280px] flex-col items-center rounded-3xl border-2 px-6 py-6 shadow-lg min-[900px]:max-w-[320px] min-[900px]:py-7"
+          className="mx-auto flex max-w-[280px] flex-col items-center rounded-3xl border px-6 py-6 shadow-lg min-[900px]:max-w-[320px] min-[900px]:py-7"
           style={{
             backgroundColor: "var(--w-panel-high)",
-            borderColor: accent,
+            borderColor: "color-mix(in srgb, var(--w-trophy-platinum) 45%, transparent)",
           }}
         >
           <img
@@ -129,7 +129,7 @@ export function TrophyTiersSlide({
           <strong className="font-black" style={{ color: accent }}>
             {trophies.total.toLocaleString()}
           </strong>{" "}
-          tracked trophies
+          trophies earned this year
           {trophies.growthPct !== null && trophies.growthPct > 0 ? (
             <>
               {" · Collection grew "}

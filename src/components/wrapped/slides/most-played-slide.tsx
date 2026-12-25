@@ -43,7 +43,7 @@ export function MostPlayedSlide({
               className="overflow-hidden rounded-3xl border p-4 shadow-2xl min-[900px]:p-5"
               style={{
                 backgroundColor: "var(--w-panel-high)",
-                borderColor: accent,
+                borderColor: "var(--w-border)",
               }}
             >
               <div

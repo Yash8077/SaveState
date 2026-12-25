@@ -85,8 +85,8 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
-                          SizedBox(
-                            height: desktop ? 176 : 156,
+                          // Banner expands to fill any height difference when a month has 0 trophies.
+                          Expanded(
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
@@ -101,64 +101,58 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                                     gradient: LinearGradient(
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
+                                      stops: const [0.0, 0.35, 1.0],
                                       colors: [
                                         Colors.transparent,
-                                        Colors.black.withValues(alpha: 0.9),
+                                        Colors.black.withValues(alpha: 0.12),
+                                        Colors.black.withValues(alpha: 0.92),
                                       ],
                                     ),
                                   ),
                                 ),
                                 Positioned(
-                                  left: 12,
-                                  right: 12,
-                                  bottom: 10,
+                                  left: 14,
+                                  right: 14,
+                                  bottom: 12,
                                   child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
-                                      SizedBox(
-                                        width: 44,
-                                        height: 56,
-                                        child: WrappedPoster(
-                                          title: m.topGame.title,
-                                          coverUrl: m.topGame.coverUrl,
-                                          compact: true,
-                                          showTitle: false,
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 10),
                                       Expanded(
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
                                           children: [
                                             const Text(
-                                              'Your top game',
+                                              'YOUR TOP GAME',
                                               style: TextStyle(
                                                 color: Colors.white70,
-                                                fontSize: 10.5,
-                                                fontWeight: FontWeight.w700,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 1.0,
                                               ),
                                             ),
+                                            const SizedBox(height: 2),
                                             Text(
                                               m.topGame.title,
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
                                                 color: Colors.white,
-                                                fontSize: desktop ? 14 : 12.5,
+                                                fontSize: desktop ? 15 : 13.5,
                                                 fontWeight: FontWeight.w900,
+                                                height: 1.15,
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(width: 6),
+                                      const SizedBox(width: 8),
                                       Text(
                                         '${m.topGame.hours}h',
                                         style: TextStyle(
                                           color: accent,
-                                          fontSize: 13.5,
+                                          fontSize: 15,
                                           fontWeight: FontWeight.w900,
                                           fontFeatures: const [
                                             FontFeature.tabularFigures(),
@@ -171,25 +165,27 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                               ],
                             ),
                           ),
-                          Expanded(
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                              child: Column(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  _row('Total Hours Played', '${m.hours}h',
-                                      desktop),
-                                  _row('Games Played', '${m.gamesPlayed}',
-                                      desktop),
-                                  if (showTrophies && m.trophies != null) ...[
-                                    _row(
-                                      'Trophies Earned',
-                                      '${m.trophies!.total}',
-                                      desktop,
-                                    ),
-                                    Divider(color: palette.border, height: 6),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _row('Total Hours Played', '${m.hours}h',
+                                    desktop),
+                                const SizedBox(height: 10),
+                                _row('Games Played', '${m.gamesPlayed}',
+                                    desktop),
+                                if (showTrophies) ...[
+                                  const SizedBox(height: 10),
+                                  _row(
+                                    'Trophies Earned',
+                                    '${m.trophies?.total ?? 0}',
+                                    desktop,
+                                  ),
+                                  if (m.trophies != null) ...[
+                                    const SizedBox(height: 10),
+                                    Divider(color: palette.border, height: 1),
+                                    const SizedBox(height: 10),
                                     Row(
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
@@ -218,7 +214,7 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                                     ),
                                   ],
                                 ],
-                              ),
+                              ],
                             ),
                           ),
                         ],

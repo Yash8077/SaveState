@@ -31,9 +31,9 @@ export function TrophyHighlightsSlide({
           {highlights.map((h) => (
             <div
               key={`${h.game}-${h.title}`}
-              className="flex h-[62dvh] min-h-[440px] max-h-[580px] w-[74vw] flex-col overflow-hidden rounded-3xl border-2 text-left min-[900px]:h-[480px] min-[900px]:w-[300px] xl:w-[320px]"
+              className="flex h-[62dvh] min-h-[440px] max-h-[580px] w-[74vw] flex-col overflow-hidden rounded-3xl border text-left min-[900px]:h-[480px] min-[900px]:w-[300px] xl:w-[320px]"
               style={{
-                borderColor: accent,
+                borderColor: "var(--w-border)",
                 backgroundColor: "var(--w-panel-high)",
               }}
             >
@@ -61,11 +61,13 @@ export function TrophyHighlightsSlide({
                 <p className="absolute bottom-3 left-4 right-16 line-clamp-2 text-sm font-black leading-snug text-white min-[900px]:text-base">
                   {h.game}
                 </p>
-                <img
-                  src={trophyTierSrc(h.tier)}
-                  alt={`${h.tier} trophy`}
-                  className="absolute bottom-3 right-3.5 h-12 w-auto object-contain drop-shadow-xl"
-                />
+                <span className="absolute bottom-3 right-3.5 flex size-12 items-center justify-center rounded-full border border-white/30 bg-black/85 p-1.5 shadow-xl">
+                  <img
+                    src={trophyTierSrc(h.tier)}
+                    alt={`${h.tier} trophy`}
+                    className="h-full w-auto object-contain"
+                  />
+                </span>
               </div>
 
               <div

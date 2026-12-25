@@ -18,10 +18,8 @@ export function LookingBackSlide({
   const newGamesTried = data.totals.newGamesTried;
   const newGamesCount = useCountUp(newGamesTried ?? 0, seen, resetKey);
   const mosaic = lookingBackMosaic(data, 15);
-  const colsClass =
-    mosaic.length <= 5
-      ? "grid-cols-3 sm:grid-cols-5"
-      : "grid-cols-5";
+  const colsBasis =
+    mosaic.length <= 5 ? "w-[calc((100%-1rem)/3)] sm:w-[calc((100%-2.5rem)/5)]" : "w-[calc((100%-2rem)/5)] sm:w-[calc((100%-2.5rem)/5)] min-[900px]:w-[calc((100%-3rem)/5)]";
 
   return (
     <div className="grid w-full max-w-6xl grid-cols-1 items-center gap-6 text-center min-[900px]:grid-cols-12 min-[900px]:gap-10 min-[900px]:text-left">
@@ -33,7 +31,7 @@ export function LookingBackSlide({
       >
         <div
           data-wrapped-hero="true"
-          className={`mx-auto grid w-full max-w-[440px] gap-2 sm:gap-2.5 min-[900px]:max-w-none min-[900px]:gap-3 ${colsClass}`}
+          className="mx-auto flex w-full max-w-[440px] flex-wrap justify-center gap-2 sm:gap-2.5 min-[900px]:max-w-none min-[900px]:gap-3"
         >
           {mosaic.map((item, idx) => (
             <WrappedReveal
@@ -41,12 +39,11 @@ export function LookingBackSlide({
               seen={seen}
               index={idx % 5}
               fadeOnly
+              className={colsBasis}
             >
               <div
-                className="aspect-[3/4] overflow-hidden rounded-xl border shadow-md"
+                className="aspect-[3/4] overflow-hidden rounded-xl border border-white/15 shadow-md"
                 style={{
-                  borderColor:
-                    idx === 0 ? heroAccent : "var(--w-hero-border)",
                   backgroundColor: "var(--w-hero-bg)",
                 }}
               >
@@ -103,14 +100,29 @@ export function LookingBackSlide({
                 color: "var(--w-hero-muted)",
               }}
             >
-              <span>That includes</span>
-              <strong
-                className="text-base font-black tabular-nums min-[900px]:text-xl"
-                style={{ color: "var(--w-hero-accent-c)" }}
-              >
-                {newGamesCount}
-              </strong>
-              <span>new titles tried!</span>
+              {newGamesTried > 0 && newGamesTried >= data.totals.gamesPlayed ? (
+                <span>
+                  All{" "}
+                  <strong
+                    className="text-base font-black tabular-nums min-[900px]:text-xl"
+                    style={{ color: "var(--w-hero-accent-c)" }}
+                  >
+                    {newGamesCount}
+                  </strong>{" "}
+                  were brand new this year!
+                </span>
+              ) : (
+                <>
+                  <span>That includes</span>
+                  <strong
+                    className="text-base font-black tabular-nums min-[900px]:text-xl"
+                    style={{ color: "var(--w-hero-accent-c)" }}
+                  >
+                    {newGamesCount}
+                  </strong>
+                  <span>new titles tried!</span>
+                </>
+              )}
             </p>
           </WrappedReveal>
         )}

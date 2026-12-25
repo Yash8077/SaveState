@@ -34,121 +34,185 @@ class YearGridSlide extends StatelessWidget {
       (best, m) => m.hours > best ? m.hours : best,
     );
 
+    final cols = desktop
+        ? (data.months.length <= 6 ? 3 : 4)
+        : (data.months.length <= 6 ? 2 : 3);
+    final gap = desktop ? 14.0 : 8.0;
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: desktop ? 980 : 540),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          WrappedTypeHeading(
-            text: 'HOW ${data.year} PLAYED OUT',
-            active: active,
-            resetToken: resetToken,
-            palette: palette,
-            accentColor: accent,
-          ),
-          const SizedBox(height: 18),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: data.months.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: desktop
-                  ? (data.months.length <= 6 ? 3 : 4)
-                  : (data.months.length <= 6 ? 2 : 3),
-              crossAxisSpacing: desktop ? 14 : 8,
-              mainAxisSpacing: desktop ? 14 : 8,
-              childAspectRatio: desktop ? 1.42 : 1.12,
-              mainAxisExtent: desktop ? 132 : null,
-            ),
-            itemBuilder: (_, idx) {
-              final m = data.months[idx];
-              final pct = (m.hours / maxHours).clamp(0.12, 1.0);
-              return WrappedReveal(
-                active: active,
-                resetToken: resetToken,
-                index: idx % 5,
-                fadeOnly: true,
-                child: Material(
-                  color: palette.panelHigh,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => onSelectMonth(idx),
-                    child: Container(
-                      constraints: BoxConstraints(
-                        minWidth: desktop ? 110 : WrappedMotionTokens.minTapTarget,
-                        minHeight: desktop ? 110 : WrappedMotionTokens.minTapTarget,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: m.hours == maxHours ? accent : palette.border,
-                          width: m.hours == maxHours ? 1.8 : 1,
-                        ),
-                      ),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Opacity(
-                            opacity: 0.25 + pct * 0.45,
-                            child: WrappedPoster(
-                              title: m.topGame.title,
-                              coverUrl: m.topGame.coverUrl,
-                              compact: true,
-                              showTitle: false,
-                            ),
-                          ),
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Colors.black.withValues(alpha: 0.35),
-                                  Colors.black.withValues(alpha: 0.86),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  monthShortName(m.month),
-                                  style: TextStyle(
-                                    color: m.hours == maxHours
-                                        ? accent
-                                        : Colors.white,
-                                    fontSize: desktop ? 13 : 11,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 1.0,
-                                  ),
-                                ),
-                                Text(
-                                  '${m.hours}h',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: desktop ? 19 : 15,
-                                    fontWeight: FontWeight.w900,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+            constraints: BoxConstraints(maxWidth: desktop ? 980 : 540),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                WrappedTypeHeading(
+                  text: 'HOW ${data.year} PLAYED OUT',
+                  active: active,
+                  resetToken: resetToken,
+                  palette: palette,
+                  accentColor: accent,
                 ),
-              );
-            },
-          ),
+                const SizedBox(height: 18),
+                LayoutBuilder(
+                  builder: (_, box) {
+                    final tileW = (box.maxWidth - gap * (cols - 1)) / cols;
+                    final tileH = desktop ? 136.0 : tileW / 1.12;
+                    return Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: gap,
+                      runSpacing: gap,
+                      children: [
+                        for (var idx = 0; idx < data.months.length; idx++)
+                          Builder(
+                            builder: (_) {
+                              final m = data.months[idx];
+                              final pct = (m.hours / maxHours).clamp(0.12, 1.0);
+                              final isPeak = m.hours == maxHours;
+                              return SizedBox(
+                                width: tileW,
+                                height: tileH,
+                                child: WrappedReveal(
+                                  active: active,
+                                  resetToken: resetToken,
+                                  index: idx % 5,
+                                  fadeOnly: true,
+                                  child: Material(
+                                    color: palette.panelHigh,
+                                    borderRadius: BorderRadius.circular(16),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: InkWell(
+                                      onTap: () => onSelectMonth(idx),
+                                      child: Container(
+                                        constraints: BoxConstraints(
+                                          minWidth: desktop
+                                              ? 110
+                                              : WrappedMotionTokens.minTapTarget,
+                                          minHeight: desktop
+                                              ? 110
+                                              : WrappedMotionTokens.minTapTarget,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: isPeak
+                                                ? accent.withValues(alpha: 0.75)
+                                                : Colors.white.withValues(alpha: 0.14),
+                                            width: isPeak ? 1.5 : 1,
+                                          ),
+                                        ),
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            Opacity(
+                                              opacity: 0.35 + pct * 0.45,
+                                              child: WrappedPoster(
+                                                title: m.topGame.title,
+                                                coverUrl: m.topGame.coverUrl,
+                                                compact: true,
+                                                showTitle: false,
+                                              ),
+                                            ),
+                                            DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    Colors.black.withValues(alpha: 0.25),
+                                                    Colors.black.withValues(alpha: 0.88),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                            Padding(
+                                              padding: const EdgeInsets.all(10),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Row(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment.spaceBetween,
+                                                    children: [
+                                                      Text(
+                                                        monthShortName(m.month),
+                                                        style: TextStyle(
+                                                          color: isPeak
+                                                              ? accent
+                                                              : Colors.white,
+                                                          fontSize: desktop ? 13 : 11,
+                                                          fontWeight: FontWeight.w900,
+                                                          letterSpacing: 1.0,
+                                                        ),
+                                                      ),
+                                                      if (isPeak)
+                                                        Text(
+                                                          'PEAK',
+                                                          style: TextStyle(
+                                                            color: accent,
+                                                            fontSize: 9,
+                                                            fontWeight: FontWeight.w900,
+                                                            letterSpacing: 0.8,
+                                                          ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                  Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment.start,
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        '${m.hours}h',
+                                                        style: TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: desktop ? 19 : 16,
+                                                          fontWeight: FontWeight.w900,
+                                                          fontFeatures: const [
+                                                            FontFeature.tabularFigures(),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                      const SizedBox(height: 5),
+                                                      ClipRRect(
+                                                        borderRadius:
+                                                            BorderRadius.circular(999),
+                                                        child: Container(
+                                                          height: 4,
+                                                          width: double.infinity,
+                                                          color: Colors.white24,
+                                                          alignment:
+                                                              Alignment.centerLeft,
+                                                          child: FractionallySizedBox(
+                                                            widthFactor: pct,
+                                                            child: ColoredBox(
+                                                              color: isPeak
+                                                                  ? accent
+                                                                  : Colors.white,
+                                                              child:
+                                                                  const SizedBox.expand(),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    );
+                  },
+                ),
           const SizedBox(height: 16),
           WrappedReveal(
             active: active,

@@ -38,6 +38,21 @@ describe("wrapped.server highlight selection and streak", () => {
     assert.equal(picked.find((h) => h.game === "Astro Bot")?.title, "Star Hero");
   });
 
+  it("backfills unique platinum/gold highlights up to 5 when fewer games qualify", () => {
+    const picked = selectTrophyHighlights([
+      { game: "Astro Bot", coverUrl: "c1", tier: "platinum", title: "Astro-nomical!", desc: "All" },
+      { game: "God of War", coverUrl: "c2", tier: "gold", title: "Last Wish", desc: "Ashes" },
+      { game: "God of War", coverUrl: "c2", tier: "gold", title: "Chooser", desc: "Valkyrie" },
+      { game: "God of War", coverUrl: "c2", tier: "gold", title: "Fire and Brimstone", desc: "Trials" },
+      { game: "God of War", coverUrl: "c2", tier: "gold", title: "Darkness and Fog", desc: "Niflheim" },
+    ]);
+
+    assert.equal(picked.length, 5);
+    assert.equal(picked[0]?.title, "Astro-nomical!");
+    assert.equal(picked[1]?.game, "God of War");
+    assert.equal(new Set(picked.map((h) => `${h.game}:${h.title}`)).size, 5);
+  });
+
   it("computes consecutive calendar day streaks cleanly", () => {
     assert.equal(computeLongestStreak([]), 0);
     assert.equal(
