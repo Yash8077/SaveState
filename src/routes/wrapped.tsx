@@ -8,10 +8,6 @@ import {
   useWrappedReducedMotion,
   WRAPPED_SLIDE_META,
 } from "@/components/wrapped/wrapped-hooks";
-import {
-  WrappedScanlineWipe,
-  type WrappedWipeController,
-} from "@/components/wrapped/wrapped-motion";
 import { WrappedNav, type WrappedNavSlide } from "@/components/wrapped/wrapped-nav";
 import { WrappedSlideBody } from "@/components/wrapped/wrapped-slide-switch";
 import {
@@ -82,7 +78,6 @@ export function WrappedPage() {
   const trackRef = useRef<HTMLDivElement>(null);
   const slideRefs = useRef<Array<HTMLElement | null>>([]);
   const monthlyJumpRef = useRef<((index: number) => void) | null>(null);
-  const wipeControllerRef = useRef<WrappedWipeController | null>(null);
   const prevSlideRef = useRef(0);
   const pendingTargetRef = useRef<number | null>(null);
   const pendingTimerRef = useRef<number | null>(null);
@@ -215,7 +210,6 @@ export function WrappedPage() {
     setSeenSlides(new Set([0]));
     setReplayEpoch((n) => n + 1);
     setHasMoved(false);
-    wipeControllerRef.current?.settle();
     slideRefs.current[0]?.scrollIntoView({
       block: "start",
       behavior: reduced ? "auto" : "smooth",
@@ -271,43 +265,27 @@ export function WrappedPage() {
   useEffect(() => {
     const track = trackRef.current;
     if (!track || slideIds.length === 0) return;
-    let settleTimer: number | null = null;
-
     const handleScroll = () => {
       const h = track.clientHeight || 1;
       const rawPage = track.scrollTop / h;
       const frac = rawPage - Math.floor(rawPage);
-      wipeControllerRef.current?.setProgress(frac);
 
       // Latch seen on destination slide the instant scrolling starts toward it.
       if (frac > 0.03 && frac < 0.97) {
         markSeen(Math.floor(rawPage));
         markSeen(Math.ceil(rawPage));
       }
-
-      if (settleTimer !== null) window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(() => {
-        wipeControllerRef.current?.settle();
-      }, 120);
     };
 
     const handleScrollEnd = () => {
-      if (settleTimer !== null) {
-        window.clearTimeout(settleTimer);
-        settleTimer = null;
-      }
       clearPendingTarget();
-      wipeControllerRef.current?.settle();
     };
 
-    const refHandle = wipeControllerRef;
     track.addEventListener("scroll", handleScroll, { passive: true });
     track.addEventListener("scrollend", handleScrollEnd, { passive: true });
     return () => {
       track.removeEventListener("scroll", handleScroll);
       track.removeEventListener("scrollend", handleScrollEnd);
-      if (settleTimer !== null) window.clearTimeout(settleTimer);
-      refHandle.current?.settle();
     };
   }, [clearPendingTarget, markSeen, slideIds]);
 
@@ -405,12 +383,6 @@ export function WrappedPage() {
               appearance.wrappedPalette === "dynamic" ? "classic" : "dynamic",
           })
         }
-        onHero={onHero}
-      />
-
-      <WrappedScanlineWipe
-        controllerRef={wipeControllerRef}
-        glitchPattern={data.yearTheme.glitchPattern}
         onHero={onHero}
       />
 

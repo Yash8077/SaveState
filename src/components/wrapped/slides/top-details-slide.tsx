@@ -57,10 +57,10 @@ export function TopDetailsSlide({
                   className="absolute inset-0 size-full"
                 />
                 <div
-                  className="absolute inset-0"
+                  className="pointer-events-none absolute inset-0"
                   style={{
                     background:
-                      "linear-gradient(180deg, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.48) 42%, rgba(0,0,0,0.94) 100%)",
+                      "linear-gradient(180deg, rgba(0,0,0,0.42) 0%, transparent 24%, transparent 48%, rgba(0,0,0,0.72) 72%, rgba(0,0,0,0.95) 100%)",
                   }}
                 />
                 <button
@@ -74,7 +74,7 @@ export function TopDetailsSlide({
                   className="relative z-10 flex size-full flex-col justify-between p-5 text-left"
                 >
                   <div className="flex items-start justify-between">
-                    <span className="text-3xl font-black text-white tabular-nums min-[900px]:text-4xl">
+                    <span className="text-3xl font-black text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] tabular-nums min-[900px]:text-4xl">
                       #{game.rank}
                     </span>
                     <span
@@ -88,29 +88,33 @@ export function TopDetailsSlide({
                     </span>
                   </div>
 
-                  <div className="my-auto flex flex-col items-center rounded-2xl bg-black/40 px-4 py-3 text-center backdrop-blur-[2px]">
-                    <WrappedPieChart
-                      percent={pct}
-                      color={heroAccent}
-                      seen={seen}
-                      size={104}
-                    />
-                    <span className="mt-2 text-xs font-bold text-white/95">
-                      {pct}% of your total playtime
-                    </span>
-                  </div>
+                  <div className="space-y-2.5">
+                    <div className="inline-flex items-center gap-2.5 rounded-full bg-black/55 py-1 pl-1 pr-3 backdrop-blur-sm">
+                      <WrappedPieChart
+                        percent={pct}
+                        color={heroAccent}
+                        seen={seen}
+                        size={42}
+                      />
+                      <span className="text-xs font-bold leading-tight text-white/95">
+                        of your total
+                        <br />
+                        playtime
+                      </span>
+                    </div>
 
-                  <div className="space-y-1.5">
-                    <p className="line-clamp-2 text-base font-black leading-snug text-white min-[900px]:text-lg">
-                      {game.title}
-                    </p>
-                    <p
-                      className="text-xs font-extrabold tabular-nums text-white/90 min-[900px]:text-sm"
-                    >
-                      {game.sessions !== null
-                        ? `${game.hours}h played · ${game.sessions} sessions`
-                        : `${game.hours}h played`}
-                    </p>
+                    <div className="space-y-1">
+                      <p className="line-clamp-2 text-base font-black leading-snug text-white min-[900px]:text-lg">
+                        {game.title}
+                      </p>
+                      <p
+                        className="text-xs font-extrabold tabular-nums text-white/90 min-[900px]:text-sm"
+                      >
+                        {game.sessions !== null
+                          ? `${game.hours}h played · ${game.sessions} sessions`
+                          : `${game.hours}h played`}
+                      </p>
+                    </div>
                   </div>
                 </button>
               </div>

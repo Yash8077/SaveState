@@ -152,13 +152,14 @@ class _WrappedPieRingState extends State<WrappedPieRing> {
                 fraction: val.clamp(0.0, 1.0),
                 color: widget.color,
                 trackColor: widget.trackColor,
+                strokeWidth: widget.size <= 64 ? 5.0 : 10.0,
               ),
             ),
             Text(
               '${widget.percent}%',
               style: TextStyle(
                 color: widget.textColor,
-                fontSize: 16,
+                fontSize: widget.size <= 64 ? 11 : 16,
                 fontWeight: FontWeight.w900,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -174,16 +175,18 @@ class _RingPainter extends CustomPainter {
   final double fraction;
   final Color color;
   final Color trackColor;
+  final double strokeWidth;
 
   const _RingPainter({
     required this.fraction,
     required this.color,
     required this.trackColor,
+    this.strokeWidth = 10.0,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 10.0;
+    final stroke = strokeWidth;
     final rect = Offset.zero & size;
     final deflated = rect.deflate(stroke / 2);
     canvas.drawArc(
@@ -213,5 +216,6 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(covariant _RingPainter oldDelegate) =>
       oldDelegate.fraction != fraction ||
       oldDelegate.color != color ||
-      oldDelegate.trackColor != trackColor;
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.strokeWidth != strokeWidth;
 }

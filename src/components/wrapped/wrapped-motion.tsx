@@ -198,10 +198,12 @@ export function WrappedPieChart({
   const clamped = Math.max(2, Math.min(100, percent));
   const targetOffset = circ * (1 - clamped / 100);
   const startOffset = circ * 0.85;
+  const compact = size <= 64;
+  const strokeWidth = compact ? 10 : 12;
 
   return (
     <div
-      className="relative inline-flex items-center justify-center"
+      className="relative inline-flex shrink-0 items-center justify-center"
       style={{ width: size, height: size }}
     >
       <svg viewBox="0 0 88 88" className="size-full -rotate-90">
@@ -210,8 +212,8 @@ export function WrappedPieChart({
           cy="44"
           r={r}
           fill="none"
-          stroke={onHero ? "var(--w-hero-border)" : "var(--w-border)"}
-          strokeWidth="12"
+          stroke={onHero ? "rgba(255,255,255,0.22)" : "var(--w-border)"}
+          strokeWidth={strokeWidth}
         />
         {reduced ? (
           <circle
@@ -220,7 +222,7 @@ export function WrappedPieChart({
             r={r}
             fill="none"
             stroke={color}
-            strokeWidth="12"
+            strokeWidth={strokeWidth}
             strokeDasharray={circ}
             strokeDashoffset={targetOffset}
             strokeLinecap="round"
@@ -232,7 +234,7 @@ export function WrappedPieChart({
             r={r}
             fill="none"
             stroke={color}
-            strokeWidth="12"
+            strokeWidth={strokeWidth}
             strokeDasharray={circ}
             strokeLinecap="round"
             initial={false}
@@ -245,7 +247,9 @@ export function WrappedPieChart({
         )}
       </svg>
       <span
-        className="absolute text-base font-black tabular-nums min-[900px]:text-lg"
+        className={`absolute font-black tabular-nums ${
+          compact ? "text-[11px]" : "text-base min-[900px]:text-lg"
+        }`}
         style={{ color: onHero ? "var(--w-hero-text)" : "var(--w-text)" }}
       >
         {percent}%

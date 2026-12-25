@@ -93,11 +93,13 @@ class TopDetailsSlide extends StatelessWidget {
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
-                              stops: const [0.0, 0.45, 1.0],
+                              stops: const [0.0, 0.24, 0.48, 0.72, 1.0],
                               colors: [
-                                Colors.black.withValues(alpha: 0.45),
-                                Colors.black.withValues(alpha: 0.35),
-                                Colors.black.withValues(alpha: 0.94),
+                                Colors.black.withValues(alpha: 0.42),
+                                Colors.transparent,
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.72),
+                                Colors.black.withValues(alpha: 0.95),
                               ],
                             ),
                           ),
@@ -106,6 +108,7 @@ class TopDetailsSlide extends StatelessWidget {
                           padding: const EdgeInsets.all(16),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 mainAxisAlignment:
@@ -153,30 +156,45 @@ class TopDetailsSlide extends StatelessWidget {
                                 ],
                               ),
                               Column(
-                                children: [
-                                  WrappedPieRing(
-                                    percent: pct,
-                                    active: active,
-                                    resetToken: resetToken,
-                                    color: accent,
-                                    trackColor: palette.heroBorder,
-                                    textColor: Colors.white,
-                                    size: desktop ? 94 : 84,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '$pct% of your ${data.year} playtime',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Container(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      4,
+                                      4,
+                                      12,
+                                      4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.58),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        WrappedPieRing(
+                                          percent: pct,
+                                          active: active,
+                                          resetToken: resetToken,
+                                          color: accent,
+                                          trackColor: Colors.white24,
+                                          textColor: Colors.white,
+                                          size: 42,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        const Text(
+                                          'of your total\nplaytime',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.15,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
                                   Text(
                                     g.title,
                                     maxLines: 2,
