@@ -104,12 +104,6 @@ const List<_PsSymbolSpec> _psSymbols = [
   _PsSymbolSpec(_PsShape.square, 19.3, 49.0, 3.98, -14.4, 11.9, -27, 57, 1.08, 0.92, 0.8, 0.12, 13.4, 0.0),
 ];
 
-// Curated 19-symbol bokeh subset for content/chart slides (mirrors Web).
-final List<_PsSymbolSpec> _bokehSymbols = [
-  for (var i = 0; i < _psSymbols.length; i++)
-    if (i % 3 == 0) _psSymbols[i],
-];
-
 class WrappedPsSymbols extends StatefulWidget {
   final WrappedPalette palette;
   final WrappedPsSymbolsVariant variant;
@@ -263,7 +257,7 @@ class _PsSymbolsPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: cB, radius: vmin * 44)),
     );
 
-    final list = bokeh ? _bokehSymbols : _psSymbols;
+    const list = _psSymbols;
     for (var i = 0; i < list.length; i++) {
       final s = list[i];
       final dur = bokeh ? s.durS * 1.25 : s.durS;

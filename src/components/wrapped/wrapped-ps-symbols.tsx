@@ -81,11 +81,6 @@ const PS_SYMBOLS: readonly PsSymbolSpec[] = [
   ["square", 19.3, 49.0, 3.98, -14.4, 11.9, -27, 57, 1.08, 0.92, 0.8, 0.12, 13.4, 0.0],
 ];
 
-// Curated 19-symbol bokeh subset for content/chart slides (larger, softer, calmer).
-const BOKEH_SYMBOLS: readonly PsSymbolSpec[] = PS_SYMBOLS.filter(
-  (_, idx) => idx % 3 === 0,
-);
-
 const CLASSIC_COLORS: Record<PsShape, { c: string; glow: string; t?: string }> = {
   triangle: { c: "#a8ceff", glow: "rgba(130, 190, 255, 0.42)" },
   circle: { c: "#209aff", glow: "rgba(30, 155, 255, 0.74)", t: "0.145" },
@@ -128,7 +123,7 @@ export function WrappedPsSymbols({
 }) {
   const isBokeh = variant === "bokeh";
   const basePalette = classic ? CLASSIC_COLORS : DYNAMIC_COLORS;
-  const list = isBokeh ? BOKEH_SYMBOLS : PS_SYMBOLS;
+  const list = PS_SYMBOLS;
 
   return (
     <div
