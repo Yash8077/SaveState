@@ -36,7 +36,7 @@ class MostPlayedSlide extends StatelessWidget {
     final leadPct = lead.pctOfTotal > 0
         ? lead.pctOfTotal
         : computeSharePct(lead.hours, data.totals.hours);
-    final heroWidth = desktop ? 380.0 : math.min(screenW * 0.88, 420.0);
+    final heroWidth = desktop ? 380.0 : math.min(screenW - 32, 420.0);
 
     final heroCard = SizedBox(
       width: heroWidth,
@@ -47,7 +47,7 @@ class MostPlayedSlide extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: palette.panelHigh,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(desktop ? 24 : 20),
             border: Border.all(color: palette.border, width: 1.2),
           ),
           clipBehavior: Clip.antiAlias,
@@ -55,7 +55,8 @@ class MostPlayedSlide extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AspectRatio(
-                aspectRatio: desktop ? 3 / 4 : 4 / 3,
+                // Shorter cinematic hero on phone keeps Slide 3 inside one viewport (no scroll lock).
+                aspectRatio: desktop ? 3 / 4 : 16 / 8.8,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -91,21 +92,26 @@ class MostPlayedSlide extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(
+                  desktop ? 16 : 14,
+                  desktop ? 16 : 10,
+                  desktop ? 16 : 14,
+                  desktop ? 16 : 10,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       lead.title,
-                      maxLines: 2,
+                      maxLines: desktop ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: palette.text,
-                        fontSize: desktop ? 24 : 18,
+                        fontSize: desktop ? 24 : 16,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: desktop ? 6 : 2),
                     Row(
                       children: [
                         CountUpText(
@@ -115,7 +121,7 @@ class MostPlayedSlide extends StatelessWidget {
                           suffix: ' hours',
                           style: TextStyle(
                             color: accent,
-                            fontSize: desktop ? 22 : 17,
+                            fontSize: desktop ? 22 : 15,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -143,7 +149,9 @@ class MostPlayedSlide extends StatelessWidget {
       children: [
         for (var i = 0; i < rest.length; i++)
           Padding(
-            padding: EdgeInsets.only(bottom: i == rest.length - 1 ? 0 : 10),
+            padding: EdgeInsets.only(
+              bottom: i == rest.length - 1 ? 0 : (desktop ? 10 : 6),
+            ),
             child: WrappedReveal(
               active: active,
               resetToken: resetToken,
@@ -164,7 +172,7 @@ class MostPlayedSlide extends StatelessWidget {
           palette: palette,
           accentColor: accent,
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: desktop ? 22 : 12),
         if (desktop)
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -176,7 +184,7 @@ class MostPlayedSlide extends StatelessWidget {
           )
         else ...[
           heroCard,
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           listRows,
         ],
       ],
@@ -188,30 +196,33 @@ class MostPlayedSlide extends StatelessWidget {
         ? g.pctOfTotal
         : computeSharePct(g.hours, data.totals.hours);
     return Container(
-      padding: EdgeInsets.all(desktop ? 14 : 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: desktop ? 14 : 10,
+        vertical: desktop ? 14 : 7,
+      ),
       decoration: BoxDecoration(
         color: palette.panel,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(desktop ? 16 : 14),
         border: Border.all(color: palette.border),
       ),
       child: Row(
         children: [
           SizedBox(
-            width: 28,
+            width: desktop ? 28 : 22,
             child: Text(
               '${g.rank}',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: accent,
-                fontSize: desktop ? 20 : 16,
+                fontSize: desktop ? 20 : 15,
                 fontWeight: FontWeight.w900,
               ),
             ),
           ),
           const SizedBox(width: 8),
           SizedBox(
-            width: desktop ? 64 : 48,
-            height: desktop ? 64 : 48,
+            width: desktop ? 64 : 40,
+            height: desktop ? 64 : 40,
             child: WrappedPoster(
               title: g.title,
               coverUrl: g.coverUrl,

@@ -22,6 +22,8 @@ class WrappedShareCard extends StatefulWidget {
   final WrappedPalette palette;
   final Widget? headerSlot;
   final Widget? bottomSlot;
+  final VoidCallback? onReplayMobile;
+  final VoidCallback? onBackMobile;
 
   const WrappedShareCard({
     super.key,
@@ -29,6 +31,8 @@ class WrappedShareCard extends StatefulWidget {
     required this.palette,
     this.headerSlot,
     this.bottomSlot,
+    this.onReplayMobile,
+    this.onBackMobile,
   });
 
   @override
@@ -96,21 +100,25 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
     final variants = buildWrappedShareVariants(widget.palette);
     final active = variants[_variantIdx % variants.length];
     final isStory = _format == _ShareFormat.story;
-    final size = MediaQuery.sizeOf(context);
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
     final desktop = size.width >= 900;
 
-    final previewBox = ConstrainedBox(
-      constraints: desktop
-          ? BoxConstraints(
-              maxHeight: math.max(540.0, size.height * 0.64),
-              maxWidth: isStory ? 390.0 : 540.0,
-            )
-          : BoxConstraints(
-              maxWidth: double.infinity,
-              maxHeight: isStory
-                  ? math.min(size.height * 0.48, 430.0)
-                  : math.min(size.width, size.height * 0.44),
-            ),
+    // Render share cards at a canonical design size and scale via FittedBox so
+    // preview typography never squishes on phone AND exports exact 1080p PNGs.
+    final double canvasW = isStory ? 360.0 : 420.0;
+    final double canvasH = isStory ? 640.0 : 420.0;
+
+    // Safe available vertical space inside WrappedSlideFrame on phones (no inner scroll trap).
+    final mobileAvailH =
+        (size.height - mq.padding.top - mq.padding.bottom - 98.0 - 18.0)
+            .clamp(420.0, 900.0);
+    final mobilePreviewMaxH = (mobileAvailH - 196.0).clamp(240.0, 520.0);
+    final mobilePreviewMaxW = size.width - 32.0;
+
+    final canonicalCard = SizedBox(
+      width: canvasW,
+      height: canvasH,
       child: RepaintBoundary(
         key: _boundaryKey,
         child: _layout == _ShareLayout.summary
@@ -127,126 +135,229 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
       ),
     );
 
-    final controlsCol = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-          desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+    final previewBox = ConstrainedBox(
+      constraints: desktop
+          ? BoxConstraints(
+              maxHeight: math.max(540.0, size.height * 0.64),
+              maxWidth: isStory ? 390.0 : 540.0,
+            )
+          : BoxConstraints(
+              maxWidth: mobilePreviewMaxW,
+              maxHeight: mobilePreviewMaxH,
+            ),
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: canonicalCard,
+      ),
+    );
+
+    final segRow1 = Wrap(
+      alignment: desktop ? WrapAlignment.start : WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 6,
       children: [
-        if (widget.headerSlot != null) ...[
-          widget.headerSlot!,
-          const SizedBox(height: 16),
-        ],
-        // Grouped controls: Layout + Format in row 1, Color Variants in row 2
-        Wrap(
-          alignment: desktop ? WrapAlignment.start : WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _segmentedGroup(
-              widget.palette,
-              children: [
-                _segBtn(
-                  label: 'Summary',
-                  active: _layout == _ShareLayout.summary,
-                  bg: widget.palette.heroAccentC,
-                  fg: widget.palette.onAccentC,
-                  textCol: widget.palette.heroText,
-                  onTap: () => setState(() => _layout = _ShareLayout.summary),
-                ),
-                _segBtn(
-                  label: 'Poster',
-                  active: _layout == _ShareLayout.poster,
-                  bg: widget.palette.heroAccentC,
-                  fg: widget.palette.onAccentC,
-                  textCol: widget.palette.heroText,
-                  onTap: () => setState(() => _layout = _ShareLayout.poster),
-                ),
-              ],
-            ),
-            _segmentedGroup(
-              widget.palette,
-              children: [
-                _segBtn(
-                  label: 'Story',
-                  active: isStory,
-                  bg: widget.palette.heroAccentB,
-                  fg: widget.palette.onAccentB,
-                  textCol: widget.palette.heroText,
-                  onTap: () => setState(() => _format = _ShareFormat.story),
-                ),
-                _segBtn(
-                  label: 'Square',
-                  active: !isStory,
-                  bg: widget.palette.heroAccentB,
-                  fg: widget.palette.onAccentB,
-                  textCol: widget.palette.heroText,
-                  onTap: () => setState(() => _format = _ShareFormat.square),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
         _segmentedGroup(
           widget.palette,
           children: [
-            for (var i = 0; i < variants.length; i++)
-              _variantBtn(
-                label: variants[i].label,
-                dot: variants[i].accent,
-                active: i == _variantIdx,
-                chipBg: variants[i].chipBg,
-                chipText: variants[i].chipText,
-                textCol: widget.palette.heroText,
-                onTap: () => setState(() => _variantIdx = i),
-              ),
+            _segBtn(
+              label: 'Summary',
+              active: _layout == _ShareLayout.summary,
+              bg: widget.palette.heroAccentC,
+              fg: widget.palette.onAccentC,
+              textCol: widget.palette.heroText,
+              compact: !desktop,
+              onTap: () => setState(() => _layout = _ShareLayout.summary),
+            ),
+            _segBtn(
+              label: 'Poster',
+              active: _layout == _ShareLayout.poster,
+              bg: widget.palette.heroAccentC,
+              fg: widget.palette.onAccentC,
+              textCol: widget.palette.heroText,
+              compact: !desktop,
+              onTap: () => setState(() => _layout = _ShareLayout.poster),
+            ),
           ],
         ),
-        const SizedBox(height: 12),
-        Wrap(
-          alignment: desktop ? WrapAlignment.start : WrapAlignment.center,
-          spacing: 10,
-          runSpacing: 8,
+        _segmentedGroup(
+          widget.palette,
           children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: WrappedMotionTokens.minTapTarget,
-                minHeight: WrappedMotionTokens.minTapTarget,
-              ),
-              child: FilledButton.icon(
-                onPressed: _busy ? null : _exportPng,
-                style: FilledButton.styleFrom(
-                  backgroundColor: widget.palette.heroAccentA,
-                  foregroundColor: widget.palette.onAccentA,
-                ),
-                icon: const Icon(Icons.download_rounded, size: 18),
-                label: Text(_busy ? 'Rendering PNG...' : 'Save image'),
-              ),
+            _segBtn(
+              label: 'Story',
+              active: isStory,
+              bg: widget.palette.heroAccentB,
+              fg: widget.palette.onAccentB,
+              textCol: widget.palette.heroText,
+              compact: !desktop,
+              onTap: () => setState(() => _format = _ShareFormat.story),
             ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minWidth: WrappedMotionTokens.minTapTarget,
-                minHeight: WrappedMotionTokens.minTapTarget,
-              ),
-              child: OutlinedButton.icon(
-                onPressed: _busy ? null : _copySummary,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: widget.palette.heroText,
-                  side: BorderSide(color: widget.palette.heroBorder),
-                ),
-                icon: const Icon(Icons.copy_rounded, size: 16),
-                label: const Text('Copy'),
-              ),
+            _segBtn(
+              label: 'Square',
+              active: !isStory,
+              bg: widget.palette.heroAccentB,
+              fg: widget.palette.onAccentB,
+              textCol: widget.palette.heroText,
+              compact: !desktop,
+              onTap: () => setState(() => _format = _ShareFormat.square),
             ),
           ],
         ),
       ],
     );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    final segRow2 = _segmentedGroup(
+      widget.palette,
       children: [
-        if (desktop)
+        for (var i = 0; i < variants.length; i++)
+          _variantBtn(
+            label: variants[i].label,
+            dot: variants[i].accent,
+            active: i == _variantIdx,
+            chipBg: variants[i].chipBg,
+            chipText: variants[i].chipText,
+            textCol: widget.palette.heroText,
+            compact: !desktop,
+            onTap: () => setState(() => _variantIdx = i),
+          ),
+      ],
+    );
+
+    final actionRow = desktop
+        ? Wrap(
+            alignment: WrapAlignment.start,
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: WrappedMotionTokens.minTapTarget,
+                  minHeight: WrappedMotionTokens.minTapTarget,
+                ),
+                child: FilledButton.icon(
+                  onPressed: _busy ? null : _exportPng,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: widget.palette.heroAccentA,
+                    foregroundColor: widget.palette.onAccentA,
+                  ),
+                  icon: const Icon(Icons.download_rounded, size: 18),
+                  label: Text(_busy ? 'Rendering PNG...' : 'Save image'),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: WrappedMotionTokens.minTapTarget,
+                  minHeight: WrappedMotionTokens.minTapTarget,
+                ),
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _copySummary,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: widget.palette.heroText,
+                    side: BorderSide(color: widget.palette.heroBorder),
+                  ),
+                  icon: const Icon(Icons.copy_rounded, size: 16),
+                  label: const Text('Copy'),
+                ),
+              ),
+            ],
+          )
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: 38,
+                  child: FilledButton.icon(
+                    onPressed: _busy ? null : _exportPng,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: widget.palette.heroAccentA,
+                      foregroundColor: widget.palette.onAccentA,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    icon: const Icon(Icons.download_rounded, size: 16),
+                    label: Text(
+                      _busy ? 'Saving...' : 'Save',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SizedBox(
+                  height: 38,
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : _copySummary,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: widget.palette.heroText,
+                      side: BorderSide(color: widget.palette.heroBorder),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                    ),
+                    icon: const Icon(Icons.copy_rounded, size: 15),
+                    label: const Text(
+                      'Copy',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                if (widget.onReplayMobile != null) ...[
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    height: 38,
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onReplayMobile,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: widget.palette.heroText,
+                        side: BorderSide(color: widget.palette.heroBorder),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      icon: const Icon(Icons.replay_rounded, size: 15),
+                      label: const Text(
+                        'Replay',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+                if (widget.onBackMobile != null) ...[
+                  const SizedBox(width: 6),
+                  SizedBox(
+                    height: 38,
+                    child: OutlinedButton(
+                      onPressed: widget.onBackMobile,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: widget.palette.heroText,
+                        side: BorderSide(color: widget.palette.heroBorder),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                      ),
+                      child: const Text(
+                        'Stats',
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+
+    if (desktop) {
+      final controlsCol = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.headerSlot != null) ...[
+            widget.headerSlot!,
+            const SizedBox(height: 16),
+          ],
+          segRow1,
+          const SizedBox(height: 8),
+          segRow2,
+          const SizedBox(height: 14),
+          actionRow,
+        ],
+      );
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -254,16 +365,29 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
               const SizedBox(width: 40),
               Expanded(flex: 6, child: controlsCol),
             ],
-          )
-        else ...[
-          previewBox,
-          const SizedBox(height: 16),
-          controlsCol,
+          ),
+          if (widget.bottomSlot != null) ...[
+            const SizedBox(height: 18),
+            widget.bottomSlot!,
+          ],
         ],
-        if (widget.bottomSlot != null) ...[
-          const SizedBox(height: 18),
-          widget.bottomSlot!,
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.headerSlot != null) ...[
+          widget.headerSlot!,
+          const SizedBox(height: 8),
         ],
+        previewBox,
+        const SizedBox(height: 10),
+        segRow1,
+        const SizedBox(height: 6),
+        segRow2,
+        const SizedBox(height: 8),
+        actionRow,
       ],
     );
   }
@@ -273,7 +397,7 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
     required List<Widget> children,
   }) =>
       Container(
-        padding: const EdgeInsets.all(3),
+        padding: const EdgeInsets.all(2.5),
         decoration: BoxDecoration(
           color: palette.heroBg.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(999),
@@ -288,6 +412,7 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
     required Color bg,
     required Color fg,
     required Color textCol,
+    required bool compact,
     required VoidCallback onTap,
   }) =>
       Material(
@@ -297,17 +422,17 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
           borderRadius: BorderRadius.circular(999),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(
-              minHeight: 38,
-              minWidth: WrappedMotionTokens.minTapTarget,
+            constraints: BoxConstraints(
+              minHeight: compact ? 32 : 38,
+              minWidth: compact ? 44 : WrappedMotionTokens.minTapTarget,
             ),
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 13),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 11 : 13),
             child: Text(
               label,
               style: TextStyle(
                 color: active ? fg : textCol,
-                fontSize: 12,
+                fontSize: compact ? 11.5 : 12,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -322,6 +447,7 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
     required Color chipBg,
     required Color chipText,
     required Color textCol,
+    required bool compact,
     required VoidCallback onTap,
   }) =>
       Material(
@@ -331,18 +457,18 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
           borderRadius: BorderRadius.circular(999),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(
-              minHeight: 38,
-              minWidth: WrappedMotionTokens.minTapTarget,
+            constraints: BoxConstraints(
+              minHeight: compact ? 32 : 38,
+              minWidth: compact ? 44 : WrappedMotionTokens.minTapTarget,
             ),
             alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 11),
+            padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 11),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 10,
-                  height: 10,
+                  width: compact ? 9 : 10,
+                  height: compact ? 9 : 10,
                   decoration: BoxDecoration(
                     color: dot,
                     shape: BoxShape.circle,
@@ -351,12 +477,12 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 5),
                 Text(
                   label,
                   style: TextStyle(
                     color: active ? chipText : textCol,
-                    fontSize: 11.5,
+                    fontSize: compact ? 11 : 11.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

@@ -42,7 +42,7 @@ export function MonthlyBreakdownSlide({
             {data.months.map((m) => (
               <div
                 key={m.month}
-                className="flex h-[62dvh] min-h-[440px] max-h-[590px] w-[74vw] flex-col text-left min-[900px]:h-[504px] min-[900px]:w-[310px] min-[1280px]:w-[336px]"
+                className="flex aspect-[3/4] max-h-[55dvh] w-[80vw] max-w-[340px] flex-col text-left min-[900px]:aspect-auto min-[900px]:h-[504px] min-[900px]:max-h-none min-[900px]:w-[310px] min-[900px]:max-w-none min-[1280px]:w-[336px]"
               >
                 <p className="mb-2 text-sm font-black uppercase tracking-[0.14em] min-[900px]:text-base">
                   {monthFullName(m.month)}

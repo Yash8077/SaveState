@@ -31,7 +31,7 @@ export function TrophyHighlightsSlide({
           {highlights.map((h) => (
             <div
               key={`${h.game}-${h.title}`}
-              className="flex h-[62dvh] min-h-[440px] max-h-[580px] w-[74vw] flex-col overflow-hidden rounded-3xl border text-left min-[900px]:h-[480px] min-[900px]:w-[300px] xl:w-[320px]"
+              className="flex aspect-[3/4] max-h-[53dvh] w-[80vw] max-w-[330px] flex-col overflow-hidden rounded-3xl border text-left min-[900px]:aspect-auto min-[900px]:h-[480px] min-[900px]:max-h-none min-[900px]:w-[300px] min-[900px]:max-w-none xl:w-[320px]"
               style={{
                 borderColor: "var(--w-border)",
                 backgroundColor: "var(--w-panel-high)",

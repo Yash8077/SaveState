@@ -42,7 +42,7 @@ export function TopDetailsSlide({
               return (
                 <div
                   key={game.rank}
-                  className="relative h-[62dvh] min-h-[440px] max-h-[580px] w-[74vw] overflow-hidden rounded-3xl border border-white/15 text-left min-[900px]:h-[480px] min-[900px]:w-[280px] min-[1180px]:w-[320px]"
+                  className="relative aspect-[3/4] max-h-[54dvh] w-[80vw] max-w-[330px] overflow-hidden rounded-3xl border border-white/15 text-left min-[900px]:aspect-auto min-[900px]:h-[480px] min-[900px]:max-h-none min-[900px]:w-[280px] min-[900px]:max-w-none min-[1180px]:w-[320px]"
                 style={{
                   backgroundColor: "var(--w-hero-bg)",
                 }}

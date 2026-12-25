@@ -36,8 +36,11 @@ class MonthlyBreakdownSlide extends StatelessWidget {
     final showTrophies = data.hasTrophies;
     final trackW = math.max(320.0, size.width - (desktop ? 120.0 : 32.0));
     final fraction =
-        desktop ? (312.0 / trackW).clamp(0.28, 0.42) : 0.74;
-    final height = desktop ? 500.0 : math.max(440.0, size.height * 0.60);
+        desktop ? (312.0 / trackW).clamp(0.28, 0.42) : 0.82;
+    final mobileCardW = math.max(240.0, size.width * fraction - 12.0);
+    final height = desktop
+        ? 500.0
+        : (mobileCardW * 1.36).clamp(390.0, size.height * 0.55);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

@@ -34,8 +34,11 @@ class TopDetailsSlide extends StatelessWidget {
     final accent = accentColor ?? palette.accentA;
     final trackW = math.max(320.0, size.width - (desktop ? 120.0 : 32.0));
     final fraction =
-        desktop ? (290.0 / trackW).clamp(0.28, 0.38) : 0.74;
-    final height = desktop ? 480.0 : math.max(460.0, size.height * 0.62);
+        desktop ? (290.0 / trackW).clamp(0.28, 0.38) : 0.82;
+    final mobileCardW = math.max(240.0, size.width * fraction - 12.0);
+    final height = desktop
+        ? 480.0
+        : (mobileCardW * 1.38).clamp(380.0, size.height * 0.54);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

@@ -252,11 +252,12 @@ class WrappedSlideFrame extends StatelessWidget {
                   child: ClipRect(
                     child: Center(
                       child: SingleChildScrollView(
+                        physics: const ClampingScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(
                           desktop ? 48 : (isWide ? 40 : 16),
-                          8,
+                          6,
                           desktop ? 72 : (isWide ? 72 : 16),
-                          20,
+                          12,
                         ),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: desktop ? 1320 : 920),

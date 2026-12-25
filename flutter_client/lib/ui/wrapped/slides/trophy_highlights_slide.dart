@@ -35,8 +35,11 @@ class TrophyHighlightsSlide extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
     final desktop = size.width >= 900;
     final accent = accentColor ?? palette.accentC;
-    final fraction = desktop ? 0.30 : 0.74;
-    final height = desktop ? 440.0 : math.max(410.0, size.height * 0.56);
+    final fraction = desktop ? 0.30 : 0.82;
+    final mobileCardW = math.max(240.0, size.width * fraction - 12.0);
+    final height = desktop
+        ? 440.0
+        : (mobileCardW * 1.32).clamp(370.0, size.height * 0.53);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

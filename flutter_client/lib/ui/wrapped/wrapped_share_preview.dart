@@ -107,14 +107,16 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (lead != null)
-              ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: Opacity(
-                  opacity: 0.42,
-                  child: WrappedPoster(
-                    title: lead.title,
-                    coverUrl: lead.coverUrl,
-                    showTitle: false,
+              RepaintBoundary(
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: Opacity(
+                    opacity: 0.42,
+                    child: WrappedPoster(
+                      title: lead.title,
+                      coverUrl: lead.coverUrl,
+                      showTitle: false,
+                    ),
                   ),
                 ),
               ),
@@ -132,7 +134,7 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(isStory ? 18 : 16),
+              padding: EdgeInsets.all(isStory ? 24 : 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -188,7 +190,7 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
                         fmt.format(data.totals.hours),
                         style: TextStyle(
                           color: active.accent,
-                          fontSize: isStory ? 54 : 44,
+                          fontSize: isStory ? 60 : 44,
                           fontWeight: FontWeight.w900,
                           height: 0.95,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -212,7 +214,7 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
                         if (i > 0) const SizedBox(width: 6),
                         Expanded(
                           child: AspectRatio(
-                            aspectRatio: 3 / 4,
+                            aspectRatio: isStory ? 0.75 : 0.88,
                             child: Container(
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8),

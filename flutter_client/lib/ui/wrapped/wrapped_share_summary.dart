@@ -54,14 +54,16 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             if (lead != null)
-              ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                child: Opacity(
-                  opacity: 0.28,
-                  child: WrappedPoster(
-                    title: lead.title,
-                    coverUrl: lead.coverUrl,
-                    showTitle: false,
+              RepaintBoundary(
+                child: ImageFiltered(
+                  imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  child: Opacity(
+                    opacity: 0.28,
+                    child: WrappedPoster(
+                      title: lead.title,
+                      coverUrl: lead.coverUrl,
+                      showTitle: false,
+                    ),
                   ),
                 ),
               ),
@@ -92,7 +94,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(isStory ? 18 : 14),
+              padding: EdgeInsets.all(isStory ? 24 : 22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -105,18 +107,18 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                         'SAVESTATE',
                         style: TextStyle(
                           color: active.accent,
-                          fontSize: isStory ? 10 : 9,
+                          fontSize: isStory ? 11.5 : 10.5,
                           fontWeight: FontWeight.w900,
-                          letterSpacing: 1.4,
+                          letterSpacing: 1.5,
                         ),
                       ),
                       Text(
                         '${data.year} WRAP-UP',
                         style: TextStyle(
                           color: active.muted,
-                          fontSize: isStory ? 10 : 9,
+                          fontSize: isStory ? 11.5 : 10.5,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 1.2,
+                          letterSpacing: 1.3,
                         ),
                       ),
                     ],
@@ -124,8 +126,8 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                   // Single avatar profile row
                   Row(
                     children: [
-                      _avatarCircle(active, isStory ? 38 : 28),
-                      const SizedBox(width: 10),
+                      _avatarCircle(active, isStory ? 44 : 38),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,7 +138,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: active.text,
-                                fontSize: isStory ? 14 : 12,
+                                fontSize: isStory ? 17 : 15,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
@@ -147,7 +149,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: active.muted,
-                                  fontSize: isStory ? 10 : 9,
+                                  fontSize: isStory ? 11.5 : 10.5,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -164,15 +166,15 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                         'A SUMMARY OF YOUR YEAR',
                         style: TextStyle(
                           color: active.muted,
-                          fontSize: isStory ? 9 : 8,
+                          fontSize: isStory ? 10.5 : 9.5,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: 1.4,
+                          letterSpacing: 1.5,
                         ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 7),
                       if (lead != null)
                         AspectRatio(
-                          aspectRatio: isStory ? 16 / 11 : 2.9,
+                          aspectRatio: isStory ? 1.32 : 2.8,
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
@@ -233,7 +235,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
                                                 color: Colors.white,
-                                                fontSize: isStory ? 12.5 : 10.5,
+                                                fontSize: isStory ? 15 : 13,
                                                 fontWeight: FontWeight.w900,
                                                 height: 1.15,
                                               ),
@@ -241,12 +243,12 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      const SizedBox(width: 10),
                                       Text(
                                         '${lead.hours}h',
                                         style: TextStyle(
                                           color: active.accent,
-                                          fontSize: isStory ? 18 : 14,
+                                          fontSize: isStory ? 22 : 18,
                                           fontWeight: FontWeight.w900,
                                           fontFeatures: const [
                                             FontFeature.tabularFigures(),
@@ -401,17 +403,17 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
     bool isStory,
   ) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: isStory ? 6 : 4),
+      padding: EdgeInsets.symmetric(vertical: isStory ? 9 : 6),
       child: Row(
         children: [
-          Icon(icon, size: isStory ? 14 : 12, color: active.accent),
-          const SizedBox(width: 8),
+          Icon(icon, size: isStory ? 17 : 15, color: active.accent),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               label,
               style: TextStyle(
                 color: active.muted,
-                fontSize: isStory ? 11 : 9.5,
+                fontSize: isStory ? 14 : 13,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -420,7 +422,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
             value,
             style: TextStyle(
               color: active.text,
-              fontSize: isStory ? 14 : 12,
+              fontSize: isStory ? 18 : 16,
               fontWeight: FontWeight.w900,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -442,16 +444,16 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
       children: [
         TrophyTierIcon(
           type: tier,
-          size: isStory ? 20 : 18,
+          size: isStory ? 28 : 24,
           graded: false,
           shrinkWrapWidth: true,
         ),
-        const SizedBox(width: 5),
+        const SizedBox(width: 6),
         Text(
           fmt.format(count),
           style: TextStyle(
             color: active.text,
-            fontSize: isStory ? 11 : 10,
+            fontSize: isStory ? 14 : 13,
             fontWeight: FontWeight.w900,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),

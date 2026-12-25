@@ -45,54 +45,60 @@ class ThankYouSlide extends StatelessWidget {
           accentColor: accent,
           textAlign: desktop ? TextAlign.left : TextAlign.center,
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: desktop ? 8 : 3),
         Text(
-          'Every hour from your ${data.year} log, ready to save or copy.',
+          desktop
+              ? 'Every hour from your ${data.year} log, ready to save or copy.'
+              : 'Your ${data.year} log, ready to save or share.',
+          maxLines: desktop ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
           textAlign: desktop ? TextAlign.left : TextAlign.center,
           style: TextStyle(
             color: palette.heroMuted,
-            fontSize: desktop ? 16 : 13.5,
+            fontSize: desktop ? 16 : 12.5,
           ),
         ),
       ],
     );
 
-    final bottomRow = Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 12,
-      runSpacing: 8,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: WrappedMotionTokens.minTapTarget,
-            minHeight: WrappedMotionTokens.minTapTarget,
-          ),
-          child: OutlinedButton.icon(
-            onPressed: onReplay,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: palette.heroText,
-              side: BorderSide(color: palette.heroBorder),
-            ),
-            icon: const Icon(Icons.replay_rounded, size: 16),
-            label: const Text('Replay'),
-          ),
-        ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: WrappedMotionTokens.minTapTarget,
-            minHeight: WrappedMotionTokens.minTapTarget,
-          ),
-          child: OutlinedButton(
-            onPressed: onBack,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: palette.heroText,
-              side: BorderSide(color: palette.heroBorder),
-            ),
-            child: const Text('Back to Stats'),
-          ),
-        ),
-      ],
-    );
+    final bottomRow = desktop
+        ? Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: WrappedMotionTokens.minTapTarget,
+                  minHeight: WrappedMotionTokens.minTapTarget,
+                ),
+                child: OutlinedButton.icon(
+                  onPressed: onReplay,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: palette.heroText,
+                    side: BorderSide(color: palette.heroBorder),
+                  ),
+                  icon: const Icon(Icons.replay_rounded, size: 16),
+                  label: const Text('Replay'),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: WrappedMotionTokens.minTapTarget,
+                  minHeight: WrappedMotionTokens.minTapTarget,
+                ),
+                child: OutlinedButton(
+                  onPressed: onBack,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: palette.heroText,
+                    side: BorderSide(color: palette.heroBorder),
+                  ),
+                  child: const Text('Back to Stats'),
+                ),
+              ),
+            ],
+          )
+        : null;
 
     return WrappedReveal(
       active: active,
@@ -104,6 +110,8 @@ class ThankYouSlide extends StatelessWidget {
         palette: palette,
         headerSlot: headerBlock,
         bottomSlot: bottomRow,
+        onReplayMobile: desktop ? null : onReplay,
+        onBackMobile: desktop ? null : onBack,
       ),
     );
   }

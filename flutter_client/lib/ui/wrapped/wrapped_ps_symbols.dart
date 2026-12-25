@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -104,6 +105,137 @@ const List<_PsSymbolSpec> _psSymbols = [
   _PsSymbolSpec(_PsShape.square, 19.3, 49.0, 3.98, -14.4, 11.9, -27, 57, 1.08, 0.92, 0.8, 0.12, 13.4, 0.0),
 ];
 
+const double _spritePx = 128.0;
+const double _spriteSymbolSide = 68.0;
+const Rect _spriteSrc = Rect.fromLTWH(0, 0, _spritePx, _spritePx);
+
+/// Pre-baked white-tinted Gaussian sprites so all 56 animated symbols draw via
+/// textured quads with ZERO per-frame MaskFilter.blur GPU passes (60/120fps).
+class _SpriteAtlas {
+  final Map<_PsShape, ui.Image> full;
+  final Map<_PsShape, ui.Image> bokeh;
+
+  _SpriteAtlas(this.full, this.bokeh);
+
+  static _SpriteAtlas? _instance;
+  static Future<_SpriteAtlas>? _pending;
+
+  static Future<_SpriteAtlas> ensure() {
+    if (_instance != null) return Future.value(_instance!);
+    return _pending ??= _build().then((atlas) {
+      _instance = atlas;
+      return atlas;
+    });
+  }
+
+  static _SpriteAtlas? get cached => _instance;
+
+  static Future<_SpriteAtlas> _build() async {
+    final full = <_PsShape, ui.Image>{};
+    final bokeh = <_PsShape, ui.Image>{};
+    for (final shape in _PsShape.values) {
+      full[shape] = await _bakeShape(shape, isBokeh: false);
+      bokeh[shape] = await _bakeShape(shape, isBokeh: true);
+    }
+    return _SpriteAtlas(full, bokeh);
+  }
+
+  static Future<ui.Image> _bakeShape(
+    _PsShape shape, {
+    required bool isBokeh,
+  }) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    const side = _spriteSymbolSide;
+    canvas.translate(_spritePx / 2, _spritePx / 2);
+
+    final glowPaint = Paint()
+      ..color = Colors.white.withValues(alpha: isBokeh ? 0.55 : 0.36)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, isBokeh ? 11.0 : 6.0);
+    final crispPaint = Paint()..color = Colors.white;
+    if (isBokeh) {
+      crispPaint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.4);
+    }
+
+    switch (shape) {
+      case _PsShape.circle:
+        final r = side * 0.43;
+        final stroke = side * 0.145;
+        canvas.drawCircle(
+          Offset.zero,
+          r,
+          glowPaint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = stroke * 1.25,
+        );
+        canvas.drawCircle(
+          Offset.zero,
+          r,
+          crispPaint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = stroke,
+        );
+        break;
+      case _PsShape.square:
+        final rect = Rect.fromCenter(
+          center: Offset.zero,
+          width: side * 0.88,
+          height: side * 0.88,
+        );
+        final stroke = side * 0.125;
+        canvas.drawRect(
+          rect,
+          glowPaint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = stroke * 1.25,
+        );
+        canvas.drawRect(
+          rect,
+          crispPaint
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = stroke,
+        );
+        break;
+      case _PsShape.cross:
+        final thickness = side * 0.22;
+        final barH = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: side, height: thickness),
+          Radius.circular(thickness / 2),
+        );
+        final barV = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: thickness, height: side),
+          Radius.circular(thickness / 2),
+        );
+        canvas.drawRRect(barH, glowPaint..style = PaintingStyle.fill);
+        canvas.drawRRect(barV, glowPaint..style = PaintingStyle.fill);
+        canvas.drawRRect(barH, crispPaint..style = PaintingStyle.fill);
+        canvas.drawRRect(barV, crispPaint..style = PaintingStyle.fill);
+        break;
+      case _PsShape.triangle:
+        // Centered on the equilateral centroid (y = 0.644 * side).
+        final cy = side * 0.644;
+        final path = Path()
+          ..fillType = PathFillType.evenOdd
+          ..moveTo(0, side * 0.067 - cy)
+          ..lineTo(side * 0.5, side * 0.933 - cy)
+          ..lineTo(-side * 0.5, side * 0.933 - cy)
+          ..close()
+          ..moveTo(0, side * 0.318 - cy)
+          ..lineTo(-side * 0.282, side * 0.807 - cy)
+          ..lineTo(side * 0.282, side * 0.807 - cy)
+          ..close();
+        canvas.drawPath(path, glowPaint..style = PaintingStyle.fill);
+        canvas.drawPath(path, crispPaint..style = PaintingStyle.fill);
+        break;
+    }
+
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(_spritePx.toInt(), _spritePx.toInt());
+    picture.dispose();
+    return image;
+  }
+}
+
 class WrappedPsSymbols extends StatefulWidget {
   final WrappedPalette palette;
   final WrappedPsSymbolsVariant variant;
@@ -126,6 +258,7 @@ class _WrappedPsSymbolsState extends State<WrappedPsSymbols>
     with SingleTickerProviderStateMixin {
   late final AnimationController _clock;
   DateTime _start = DateTime.now();
+  _SpriteAtlas? _atlas = _SpriteAtlas.cached;
 
   @override
   void initState() {
@@ -135,6 +268,11 @@ class _WrappedPsSymbolsState extends State<WrappedPsSymbols>
       vsync: this,
       duration: const Duration(seconds: 60),
     )..repeat();
+    if (_atlas == null) {
+      _SpriteAtlas.ensure().then((atlas) {
+        if (mounted) setState(() => _atlas = atlas);
+      });
+    }
   }
 
   @override
@@ -162,6 +300,7 @@ class _WrappedPsSymbolsState extends State<WrappedPsSymbols>
           ];
 
     final isBokeh = widget.variant == WrappedPsSymbolsVariant.bokeh;
+    final atlas = _atlas;
     final paint = disabled
         ? CustomPaint(
             painter: _PsSymbolsPainter(
@@ -171,6 +310,7 @@ class _WrappedPsSymbolsState extends State<WrappedPsSymbols>
               reducedMotion: true,
               bokeh: isBokeh,
               accentTint: widget.accentTint,
+              sprites: atlas == null ? null : (isBokeh ? atlas.bokeh : atlas.full),
             ),
           )
         : AnimatedBuilder(
@@ -186,6 +326,7 @@ class _WrappedPsSymbolsState extends State<WrappedPsSymbols>
                   reducedMotion: false,
                   bokeh: isBokeh,
                   accentTint: widget.accentTint,
+                  sprites: atlas == null ? null : (isBokeh ? atlas.bokeh : atlas.full),
                 ),
               );
             },
@@ -206,6 +347,7 @@ class _PsSymbolsPainter extends CustomPainter {
   final bool reducedMotion;
   final bool bokeh;
   final Color? accentTint;
+  final Map<_PsShape, ui.Image>? sprites;
 
   const _PsSymbolsPainter({
     required this.elapsedSeconds,
@@ -213,8 +355,11 @@ class _PsSymbolsPainter extends CustomPainter {
     required this.opacity,
     required this.reducedMotion,
     required this.bokeh,
+    required this.sprites,
     this.accentTint,
   });
+
+  static final Paint _imgPaint = Paint()..filterQuality = FilterQuality.low;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -222,7 +367,7 @@ class _PsSymbolsPainter extends CustomPainter {
     final vw = size.width / 100.0;
     final vh = size.height / 100.0;
 
-    // Soft drifting ambient glows behind the symbols.
+    // Soft ambient glows without recreating heavy blur passes.
     final ambientT = reducedMotion ? 0.0 : math.sin(elapsedSeconds / 24.0 * math.pi);
     final glowA = bokeh ? (accentTint ?? colors[1]) : colors[1];
     final glowB = colors[2];
@@ -257,7 +402,11 @@ class _PsSymbolsPainter extends CustomPainter {
         ).createShader(Rect.fromCircle(center: cB, radius: vmin * 44)),
     );
 
+    final atlas = sprites;
+    if (atlas == null) return;
+
     const list = _psSymbols;
+    const ratio = _spritePx / _spriteSymbolSide;
     for (var i = 0; i < list.length; i++) {
       final s = list[i];
       final dur = bokeh ? s.durS * 1.25 : s.durS;
@@ -284,6 +433,9 @@ class _PsSymbolsPainter extends CustomPainter {
       final alpha = (fade * opacity).clamp(0.0, 1.0);
       if (alpha <= 0.004) continue;
 
+      final img = atlas[s.shape];
+      if (img == null) continue;
+
       final px = s.xPct * vw + (reducedMotion ? 0 : s.dxVw * vw * t);
       final py = s.yPct * vh + (reducedMotion ? 0 : s.dyVh * vh * t);
       final side = (bokeh ? s.sizeVmin * 1.75 : s.sizeVmin) * vmin;
@@ -301,97 +453,24 @@ class _PsSymbolsPainter extends CustomPainter {
               _PsShape.cross => colors[3],
             };
 
+      final boxSide = side * ratio;
+      final half = boxSide / 2;
+
+      _imgPaint.colorFilter = ColorFilter.mode(
+        color.withValues(alpha: alpha),
+        BlendMode.modulate,
+      );
+
       canvas.save();
       canvas.translate(px, py);
       canvas.rotate(angle);
       canvas.scale(scale);
-
-      final blurSigma = bokeh
-          ? math.max(3.6, math.max(0.32, s.blurVmin * 2.6) * vmin * 2.2)
-          : math.max(1.2, s.blurVmin * vmin * 1.8 + side * 0.14);
-      final glowPaint = Paint()
-        ..color = color.withValues(alpha: alpha * (bokeh ? 0.55 : 0.36))
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurSigma);
-      final crispPaint = Paint()..color = color.withValues(alpha: alpha);
-      if (bokeh) {
-        crispPaint.maskFilter = MaskFilter.blur(
-          BlurStyle.normal,
-          math.max(1.6, s.blurVmin * vmin * 1.5),
-        );
-      }
-
-      switch (s.shape) {
-        case _PsShape.circle:
-          final r = side * 0.43;
-          final stroke = side * 0.145;
-          canvas.drawCircle(
-            Offset.zero,
-            r,
-            glowPaint
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = stroke * 1.25,
-          );
-          canvas.drawCircle(
-            Offset.zero,
-            r,
-            crispPaint
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = stroke,
-          );
-          break;
-        case _PsShape.square:
-          final rect = Rect.fromCenter(
-            center: Offset.zero,
-            width: side * 0.88,
-            height: side * 0.88,
-          );
-          final stroke = side * 0.125;
-          canvas.drawRect(
-            rect,
-            glowPaint
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = stroke * 1.25,
-          );
-          canvas.drawRect(
-            rect,
-            crispPaint
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = stroke,
-          );
-          break;
-        case _PsShape.cross:
-          final thickness = side * 0.22;
-          final barH = RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset.zero, width: side, height: thickness),
-            Radius.circular(thickness / 2),
-          );
-          final barV = RRect.fromRectAndRadius(
-            Rect.fromCenter(center: Offset.zero, width: thickness, height: side),
-            Radius.circular(thickness / 2),
-          );
-          canvas.drawRRect(barH, glowPaint..style = PaintingStyle.fill);
-          canvas.drawRRect(barV, glowPaint..style = PaintingStyle.fill);
-          canvas.drawRRect(barH, crispPaint..style = PaintingStyle.fill);
-          canvas.drawRRect(barV, crispPaint..style = PaintingStyle.fill);
-          break;
-        case _PsShape.triangle:
-          // Centered on the equilateral centroid (y = 0.644 * side).
-          final cy = side * 0.644;
-          final path = Path()
-            ..fillType = PathFillType.evenOdd
-            ..moveTo(0, side * 0.067 - cy)
-            ..lineTo(side * 0.5, side * 0.933 - cy)
-            ..lineTo(-side * 0.5, side * 0.933 - cy)
-            ..close()
-            ..moveTo(0, side * 0.318 - cy)
-            ..lineTo(-side * 0.282, side * 0.807 - cy)
-            ..lineTo(side * 0.282, side * 0.807 - cy)
-            ..close();
-          canvas.drawPath(path, glowPaint..style = PaintingStyle.fill);
-          canvas.drawPath(path, crispPaint..style = PaintingStyle.fill);
-          break;
-      }
-
+      canvas.drawImageRect(
+        img,
+        _spriteSrc,
+        Rect.fromLTRB(-half, -half, half, half),
+        _imgPaint,
+      );
       canvas.restore();
     }
   }
@@ -399,6 +478,7 @@ class _PsSymbolsPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _PsSymbolsPainter oldDelegate) =>
       oldDelegate.elapsedSeconds != elapsedSeconds ||
+      oldDelegate.sprites != sprites ||
       oldDelegate.opacity != opacity ||
       oldDelegate.reducedMotion != reducedMotion ||
       oldDelegate.bokeh != bokeh ||
