@@ -41,3 +41,5 @@ flutter:
   assets:
     - assets/avatars/
     - assets/trophies/
+    - assets/wrapped/
+    - assets/wrapped/posters/

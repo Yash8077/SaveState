@@ -15,6 +15,7 @@ import '../widgets/pill_nav.dart';
 import '../widgets/profile_editor.dart';
 import '../widgets/save_state_mark.dart';
 import '../widgets/update_sheet.dart';
+import '../wrapped/wrapped_palette.dart';
 import 'sync_health_page.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -278,6 +279,47 @@ class _AppearancePage extends StatelessWidget {
                 onSelected: (_) => theme.setAccentIndex(i),
               );
             }),
+          ),
+          const SizedBox(height: 22),
+          Text(
+            'Wrap-Up colors',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _modeCard(
+                context,
+                label: 'Dynamic',
+                subtitle: 'Follows scheme',
+                selected:
+                    theme.wrappedColorMode == WrappedColorMode.dynamic,
+                preview: LinearGradient(
+                  colors: [cs.primary, cs.tertiary],
+                ),
+                onTap: () =>
+                    theme.setWrappedColorMode(WrappedColorMode.dynamic),
+              ),
+              const SizedBox(width: 8),
+              _modeCard(
+                context,
+                label: 'Classic PS',
+                subtitle: 'Cobalt & neon',
+                selected:
+                    theme.wrappedColorMode == WrappedColorMode.classic,
+                preview: LinearGradient(
+                  colors: [
+                    WrappedPalette.classic(isDark: true).introBg,
+                    WrappedPalette.classic(isDark: true).heroAccentA,
+                  ],
+                ),
+                onTap: () =>
+                    theme.setWrappedColorMode(WrappedColorMode.classic),
+              ),
+            ],
           ),
           const SizedBox(height: 18),
           ListTile(

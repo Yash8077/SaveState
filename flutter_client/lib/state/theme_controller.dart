@@ -3,12 +3,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppThemeMode { system, light, dark }
 
+enum WrappedColorMode { dynamic, classic }
+
 class ThemeController extends ChangeNotifier {
   static const _modeKey = 'theme_mode';
   static const _modeV2Key = 'theme_mode_v2';
   static const _dynamicKey = 'dynamic_color';
   static const _accentKey = 'accent_index';
   static const _oledKey = 'oled';
+  static const _wrappedColorKey = 'wrapped_color_mode';
 
   static const accents = <Color>[
     Color(0xFF4FD8C4),
@@ -30,6 +33,7 @@ class ThemeController extends ChangeNotifier {
   bool useDynamicColor = true;
   bool oled = false;
   int accentIndex = 0;
+  WrappedColorMode wrappedColorMode = WrappedColorMode.dynamic;
 
   Color get accent =>
       accents[accentIndex.clamp(0, accents.length - 1)];
@@ -53,6 +57,10 @@ class ThemeController extends ChangeNotifier {
     }
     useDynamicColor = prefs.getBool(_dynamicKey) ?? true;
     accentIndex = (prefs.getInt(_accentKey) ?? 0).clamp(0, accents.length - 1);
+    final rawWrapped = prefs.getString(_wrappedColorKey);
+    wrappedColorMode = rawWrapped == 'classic'
+        ? WrappedColorMode.classic
+        : WrappedColorMode.dynamic;
     notifyListeners();
   }
 
@@ -82,6 +90,16 @@ class ThemeController extends ChangeNotifier {
     accentIndex = value.clamp(0, accents.length - 1);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_accentKey, accentIndex);
+    notifyListeners();
+  }
+
+  Future<void> setWrappedColorMode(WrappedColorMode value) async {
+    wrappedColorMode = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _wrappedColorKey,
+      value == WrappedColorMode.classic ? 'classic' : 'dynamic',
+    );
     notifyListeners();
   }
 

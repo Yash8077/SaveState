@@ -18,11 +18,13 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TrophiesRouteImport } from './routes/trophies'
+import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as ApiActivityRouteImport } from './routes/api/activity'
 import { Route as ApiBackupRouteImport } from './routes/api/backup'
 import { Route as ApiConfigRouteImport } from './routes/api/config'
 import { Route as ApiLibraryRouteImport } from './routes/api/library'
 import { Route as ApiProfileRouteImport } from './routes/api/profile'
+import { Route as ApiWrappedRouteImport } from './routes/api/wrapped'
 import { Route as GameCatalogIdRouteImport } from './routes/game.$catalogId'
 import { Route as TrophiesCatalogIdRouteImport } from './routes/trophies.$catalogId'
 import { Route as ApiActivityDeviceRouteImport } from './routes/api/activity/device'
@@ -92,6 +94,11 @@ const TrophiesRoute = TrophiesRouteImport.update({
   path: '/trophies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WrappedRoute = WrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiActivityRoute = ApiActivityRouteImport.update({
   id: '/api/activity',
   path: '/api/activity',
@@ -115,6 +122,11 @@ const ApiLibraryRoute = ApiLibraryRouteImport.update({
 const ApiProfileRoute = ApiProfileRouteImport.update({
   id: '/api/profile',
   path: '/api/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWrappedRoute = ApiWrappedRouteImport.update({
+  id: '/api/wrapped',
+  path: '/api/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GameCatalogIdRoute = GameCatalogIdRouteImport.update({
@@ -244,11 +256,13 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrapped': typeof WrappedRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
   '/api/library': typeof ApiLibraryRouteWithChildren
   '/api/profile': typeof ApiProfileRouteWithChildren
+  '/api/wrapped': typeof ApiWrappedRoute
   '/game/$catalogId': typeof GameCatalogIdRoute
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
@@ -283,11 +297,13 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrapped': typeof WrappedRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
   '/api/library': typeof ApiLibraryRouteWithChildren
   '/api/profile': typeof ApiProfileRouteWithChildren
+  '/api/wrapped': typeof ApiWrappedRoute
   '/game/$catalogId': typeof GameCatalogIdRoute
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
@@ -323,11 +339,13 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/trophies': typeof TrophiesRouteWithChildren
+  '/wrapped': typeof WrappedRoute
   '/api/activity': typeof ApiActivityRouteWithChildren
   '/api/backup': typeof ApiBackupRoute
   '/api/config': typeof ApiConfigRoute
   '/api/library': typeof ApiLibraryRouteWithChildren
   '/api/profile': typeof ApiProfileRouteWithChildren
+  '/api/wrapped': typeof ApiWrappedRoute
   '/game/$catalogId': typeof GameCatalogIdRoute
   '/trophies/$catalogId': typeof TrophiesCatalogIdRoute
   '/api/activity/device': typeof ApiActivityDeviceRoute
@@ -364,11 +382,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrapped'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
     | '/api/library'
     | '/api/profile'
+    | '/api/wrapped'
     | '/game/$catalogId'
     | '/trophies/$catalogId'
     | '/api/activity/device'
@@ -403,11 +423,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrapped'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
     | '/api/library'
     | '/api/profile'
+    | '/api/wrapped'
     | '/game/$catalogId'
     | '/trophies/$catalogId'
     | '/api/activity/device'
@@ -442,11 +464,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/trophies'
+    | '/wrapped'
     | '/api/activity'
     | '/api/backup'
     | '/api/config'
     | '/api/library'
     | '/api/profile'
+    | '/api/wrapped'
     | '/game/$catalogId'
     | '/trophies/$catalogId'
     | '/api/activity/device'
@@ -482,11 +506,13 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
   TrophiesRoute: typeof TrophiesRouteWithChildren
+  WrappedRoute: typeof WrappedRoute
   ApiActivityRoute: typeof ApiActivityRouteWithChildren
   ApiBackupRoute: typeof ApiBackupRoute
   ApiConfigRoute: typeof ApiConfigRoute
   ApiLibraryRoute: typeof ApiLibraryRouteWithChildren
   ApiProfileRoute: typeof ApiProfileRouteWithChildren
+  ApiWrappedRoute: typeof ApiWrappedRoute
   GameCatalogIdRoute: typeof GameCatalogIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCatalogArtRoute: typeof ApiCatalogArtRoute
@@ -571,6 +597,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrophiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wrapped': {
+      id: '/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof WrappedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/activity': {
       id: '/api/activity'
       path: '/api/activity'
@@ -604,6 +637,13 @@ declare module '@tanstack/react-router' {
       path: '/api/profile'
       fullPath: '/api/profile'
       preLoaderRoute: typeof ApiProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/wrapped': {
+      id: '/api/wrapped'
+      path: '/api/wrapped'
+      fullPath: '/api/wrapped'
+      preLoaderRoute: typeof ApiWrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/game/$catalogId': {
@@ -842,11 +882,13 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
   TrophiesRoute: TrophiesRouteWithChildren,
+  WrappedRoute: WrappedRoute,
   ApiActivityRoute: ApiActivityRouteWithChildren,
   ApiBackupRoute: ApiBackupRoute,
   ApiConfigRoute: ApiConfigRoute,
   ApiLibraryRoute: ApiLibraryRouteWithChildren,
   ApiProfileRoute: ApiProfileRouteWithChildren,
+  ApiWrappedRoute: ApiWrappedRoute,
   GameCatalogIdRoute: GameCatalogIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCatalogArtRoute: ApiCatalogArtRoute,
@@ -868,12 +910,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
