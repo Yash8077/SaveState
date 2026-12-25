@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../models/wrapped_demo.dart';
 import '../../../models/wrapped_derived.dart';
@@ -148,20 +149,40 @@ class LookingBackSlide extends StatelessWidget {
                       resetToken: resetToken,
                       index: idx % 5,
                       fadeOnly: true,
-                      child: Container(
-                        decoration: BoxDecoration(
+                      child: Tooltip(
+                        message: mosaic[idx].title,
+                        child: Material(
                           color: palette.heroBg,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.14),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () {
+                              final item = mosaic[idx];
+                              final id = item.catalogId;
+                              if (id != null && id.isNotEmpty) {
+                                context.push('/game/$id');
+                              } else {
+                                context.push(
+                                  '/discover?q=${Uri.encodeComponent(item.title)}',
+                                );
+                              }
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: WrappedPoster(
+                                title: mosaic[idx].title,
+                                coverUrl: mosaic[idx].coverUrl,
+                                compact: true,
+                                showTitle: false,
+                              ),
+                            ),
                           ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: WrappedPoster(
-                          title: mosaic[idx].title,
-                          coverUrl: mosaic[idx].coverUrl,
-                          compact: true,
-                          showTitle: false,
                         ),
                       ),
                     ),

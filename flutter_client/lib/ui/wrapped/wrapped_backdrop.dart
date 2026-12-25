@@ -248,7 +248,7 @@ class WrappedSlideFrame extends StatelessWidget {
                 // Reserve header/progress-rail height outside the scroll view so
                 // tall slides (3, 4, 8, 13) can never collide with floating nav pills.
                 return Padding(
-                  padding: EdgeInsets.only(top: isWide ? 60 : 98),
+                  padding: EdgeInsets.only(top: isWide ? 56 : 54),
                   child: ClipRect(
                     child: Center(
                       child: SingleChildScrollView(

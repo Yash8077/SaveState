@@ -101,23 +101,22 @@ class YearGridSlide extends StatelessWidget {
                                         child: Stack(
                                           fit: StackFit.expand,
                                           children: [
-                                            Opacity(
-                                              opacity: 0.35 + pct * 0.45,
-                                              child: WrappedPoster(
-                                                title: m.topGame.title,
-                                                coverUrl: m.topGame.coverUrl,
-                                                compact: true,
-                                                showTitle: false,
-                                              ),
+                                            WrappedPoster(
+                                              title: m.topGame.title,
+                                              coverUrl: m.topGame.coverUrl,
+                                              compact: true,
+                                              showTitle: false,
                                             ),
                                             DecoratedBox(
                                               decoration: BoxDecoration(
                                                 gradient: LinearGradient(
                                                   begin: Alignment.topCenter,
                                                   end: Alignment.bottomCenter,
+                                                  stops: const [0.0, 0.42, 1.0],
                                                   colors: [
-                                                    Colors.black.withValues(alpha: 0.25),
-                                                    Colors.black.withValues(alpha: 0.88),
+                                                    Colors.black.withValues(alpha: 0.14),
+                                                    Colors.transparent,
+                                                    Colors.black.withValues(alpha: 0.78),
                                                   ],
                                                 ),
                                               ),

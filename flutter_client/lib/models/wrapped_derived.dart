@@ -190,7 +190,11 @@ List<WrappedMosaicGame> lookingBackMosaic(WrappedData data, [int limit = 15]) {
       ? data.mosaicGames
       : <WrappedMosaicGame>[
           for (final g in data.topGames)
-            WrappedMosaicGame(title: g.title, coverUrl: g.coverUrl),
+            WrappedMosaicGame(
+              title: g.title,
+              coverUrl: g.coverUrl,
+              catalogId: g.catalogId,
+            ),
           for (final m in data.months)
             WrappedMosaicGame(
                 title: m.topGame.title, coverUrl: m.topGame.coverUrl),

@@ -26,26 +26,27 @@ export function TrophiesHappenedSlide({
         index={1}
         className="flex justify-center min-[900px]:col-span-6"
       >
-        <div className="mx-auto flex items-end justify-center">
+        {/* Stepped overlapping fan matching the PlayStation reference (shared flat bottom baseline) */}
+        <div className="relative mx-auto h-[158px] w-[288px] min-[900px]:h-[234px] min-[900px]:w-[426px]">
           <img
-            src={trophyTierSrc("platinum")}
-            alt="Platinum trophy"
-            className="z-10 h-28 w-auto object-contain drop-shadow-[0_0_24px_rgba(121,200,255,0.45)] min-[900px]:h-44"
-          />
-          <img
-            src={trophyTierSrc("gold")}
-            alt="Gold trophy"
-            className="-ml-5 h-24 w-auto object-contain drop-shadow-[0_0_22px_rgba(245,197,66,0.45)] min-[900px]:-ml-7 min-[900px]:h-36"
+            src={trophyTierSrc("bronze")}
+            alt="Bronze trophy"
+            className="absolute bottom-0 left-[208px] z-10 h-[92px] w-auto object-contain drop-shadow-[0_0_18px_rgba(212,138,91,0.3)] min-[900px]:left-[308px] min-[900px]:h-[136px]"
           />
           <img
             src={trophyTierSrc("silver")}
             alt="Silver trophy"
-            className="-ml-5 h-20 w-auto object-contain drop-shadow-[0_0_20px_rgba(205,215,227,0.4)] min-[900px]:-ml-7 min-[900px]:h-32"
+            className="absolute bottom-0 left-[146px] z-20 h-[108px] w-auto object-contain drop-shadow-[0_0_20px_rgba(205,215,227,0.32)] min-[900px]:left-[216px] min-[900px]:h-[160px]"
           />
           <img
-            src={trophyTierSrc("bronze")}
-            alt="Bronze trophy"
-            className="-ml-5 h-16 w-auto object-contain drop-shadow-[0_0_18px_rgba(212,138,91,0.4)] min-[900px]:-ml-6 min-[900px]:h-28"
+            src={trophyTierSrc("gold")}
+            alt="Gold trophy"
+            className="absolute bottom-0 left-[74px] z-30 h-[128px] w-auto object-contain drop-shadow-[0_0_22px_rgba(245,197,66,0.36)] min-[900px]:left-[110px] min-[900px]:h-[189px]"
+          />
+          <img
+            src={trophyTierSrc("platinum")}
+            alt="Platinum trophy"
+            className="absolute bottom-0 left-0 z-40 h-[152px] w-auto object-contain drop-shadow-[0_0_28px_rgba(121,200,255,0.48)] min-[900px]:h-[225px]"
           />
         </div>
       </WrappedReveal>

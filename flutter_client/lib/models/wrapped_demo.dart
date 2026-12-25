@@ -10,6 +10,7 @@ class WrappedTopGame {
   final int? sessions;
   final String? coverUrl;
   final int? trophies;
+  final String? catalogId;
 
   const WrappedTopGame({
     required this.rank,
@@ -19,6 +20,7 @@ class WrappedTopGame {
     required this.sessions,
     required this.coverUrl,
     required this.trophies,
+    this.catalogId,
   });
 
   factory WrappedTopGame.fromJson(Map<String, dynamic> json, int fallbackRank) {
@@ -30,6 +32,7 @@ class WrappedTopGame {
       sessions: json['sessions'] is num ? (json['sessions'] as num).round() : null,
       coverUrl: _asNullableUrl(json['coverUrl']),
       trophies: json['trophies'] is num ? (json['trophies'] as num).round() : null,
+      catalogId: json['catalogId']?.toString(),
     );
   }
 }
@@ -57,13 +60,19 @@ class WrappedGenre {
 class WrappedMosaicGame {
   final String title;
   final String? coverUrl;
+  final String? catalogId;
 
-  const WrappedMosaicGame({required this.title, required this.coverUrl});
+  const WrappedMosaicGame({
+    required this.title,
+    required this.coverUrl,
+    this.catalogId,
+  });
 
   factory WrappedMosaicGame.fromJson(Map<String, dynamic> json) {
     return WrappedMosaicGame(
       title: _asStr(json['title']),
       coverUrl: _asNullableUrl(json['coverUrl']),
+      catalogId: json['catalogId']?.toString(),
     );
   }
 }

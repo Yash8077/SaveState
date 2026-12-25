@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ExternalLink, Search, X } from "lucide-react";
 import {
   computeSharePct,
   hasTrophySection,
@@ -85,6 +85,30 @@ export function WrappedDetailModal({
               </div>
             )}
           </dl>
+          <a
+            href={
+              game.catalogId
+                ? `/game/${encodeURIComponent(game.catalogId)}`
+                : `/discover?q=${encodeURIComponent(game.title)}`
+            }
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-black transition hover:opacity-95"
+            style={{
+              backgroundColor: "var(--w-accent-a)",
+              color: "var(--w-on-accent-a)",
+            }}
+          >
+            {game.catalogId ? (
+              <>
+                <ExternalLink className="size-4" />
+                <span>Open game</span>
+              </>
+            ) : (
+              <>
+                <Search className="size-4" />
+                <span>Search in Discover</span>
+              </>
+            )}
+          </a>
         </div>
       </div>
     </div>

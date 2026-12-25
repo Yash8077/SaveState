@@ -29,34 +29,44 @@ class TrophiesHappenedSlide extends StatelessWidget {
     final desktop = MediaQuery.sizeOf(context).width >= 900;
     final accent = accentColor ?? palette.heroAccentC;
 
-    final fan = Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < trophyTiers.length; i++)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: desktop ? 10 : 6),
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: WrappedTrophyTierColors.forTier(trophyTiers[i])
-                        .withValues(alpha: 0.32),
-                    blurRadius: 22,
-                    spreadRadius: 2,
-                  ),
-                ],
-              ),
-              child: TrophyTierIcon(
-                type: trophyTiers[i],
-                size: desktop ? 84 : 62,
-                graded: false,
-                shrinkWrapWidth: true,
-              ),
+    // Stepped overlapping fan matching the PlayStation reference (shared flat bottom baseline).
+    final k = desktop ? 1.48 : 1.0;
+    Widget steppedTrophy(String tier, double height, double left) => Positioned(
+          left: left * k,
+          bottom: 0,
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: WrappedTrophyTierColors.forTier(tier)
+                      .withValues(alpha: tier == 'platinum' ? 0.36 : 0.22),
+                  blurRadius: 24 * k,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: TrophyTierIcon(
+              type: tier,
+              size: height * k,
+              graded: false,
+              shrinkWrapWidth: true,
             ),
           ),
-      ],
+        );
+
+    final fan = SizedBox(
+      width: 288 * k,
+      height: 158 * k,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          steppedTrophy('bronze', 92, 208),
+          steppedTrophy('silver', 108, 146),
+          steppedTrophy('gold', 128, 74),
+          steppedTrophy('platinum', 152, 0),
+        ],
+      ),
     );
 
     final counter = Column(

@@ -103,7 +103,7 @@ class MostPlayedSlide extends StatelessWidget {
                   children: [
                     Text(
                       lead.title,
-                      maxLines: desktop ? 2 : 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: palette.text,

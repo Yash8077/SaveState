@@ -6,6 +6,7 @@ export function WrappedPoster({
   coverUrl,
   className = "",
   parallaxX = 0,
+  enableParallax = false,
   compact = false,
   showTitle = true,
 }: {
@@ -13,6 +14,7 @@ export function WrappedPoster({
   coverUrl: string | null | undefined;
   className?: string;
   parallaxX?: number;
+  enableParallax?: boolean;
   compact?: boolean;
   showTitle?: boolean;
 }) {
@@ -44,12 +46,13 @@ export function WrappedPoster({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="size-full object-cover object-[50%_22%] transition-transform duration-200 ease-out"
+          className="size-full object-cover object-top transition-transform duration-200 ease-out"
           style={{
-            transform:
-              parallaxX !== 0
+            transform: enableParallax
+              ? parallaxX !== 0
                 ? `scale(1.06) translate3d(${parallaxX}px, 0, 0)`
-                : "scale(1.06) translate3d(var(--card-parallax, 0px), 0, 0)",
+                : "scale(1.06) translate3d(var(--card-parallax, 0px), 0, 0)"
+              : undefined,
           }}
         />
       ) : (

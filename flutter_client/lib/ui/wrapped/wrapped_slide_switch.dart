@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../models/wrapped_demo.dart';
 import '../../models/wrapped_derived.dart';
@@ -120,6 +121,38 @@ void showWrappedGameDetailDialog(
                     Divider(color: palette.border, height: 18),
                     _detailRow(palette, 'Trophies Earned', '${game.trophies}'),
                   ],
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        final id = game.catalogId;
+                        if (id != null && id.isNotEmpty) {
+                          context.push('/game/$id');
+                        } else {
+                          context.push(
+                            '/discover?q=${Uri.encodeComponent(game.title)}',
+                          );
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.accentA,
+                        foregroundColor: palette.onAccentA,
+                      ),
+                      icon: Icon(
+                        game.catalogId != null && game.catalogId!.isNotEmpty
+                            ? Icons.open_in_new_rounded
+                            : Icons.search_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        game.catalogId != null && game.catalogId!.isNotEmpty
+                            ? 'Open game'
+                            : 'Search in Discover',
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

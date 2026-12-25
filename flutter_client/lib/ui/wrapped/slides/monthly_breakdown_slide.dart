@@ -97,6 +97,7 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                                   title: m.topGame.title,
                                   coverUrl: m.topGame.coverUrl,
                                   parallaxX: px,
+                                  enableParallax: true,
                                   showTitle: false,
                                 ),
                                 DecoratedBox(

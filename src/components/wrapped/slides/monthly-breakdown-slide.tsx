@@ -58,6 +58,7 @@ export function MonthlyBreakdownSlide({
                   <WrappedPoster
                     title={m.topGame.title}
                     coverUrl={m.topGame.coverUrl}
+                    enableParallax
                     showTitle={false}
                     className="size-full"
                   />

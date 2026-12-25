@@ -1,6 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Palette, SlidersHorizontal } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Palette,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { type WrappedFixtureVariant } from "@/lib/wrapped-demo";
 import { type WrappedPaletteMode } from "@/lib/appearance";
 
@@ -29,6 +36,7 @@ export function WrappedNav({
   onTogglePalette: () => void;
   onHero: boolean;
 }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   const showDevSwitcher = import.meta.env.DEV;
   const total = slides.length;
   const activeAccent = slides[activeSlide]?.accent ?? "var(--w-accent-a)";
@@ -37,19 +45,89 @@ export function WrappedNav({
     : "color-mix(in srgb, var(--w-panel-high) 86%, transparent)";
   const borderCol = onHero ? "var(--w-hero-border)" : "var(--w-border)";
   const textCol = onHero ? "var(--w-hero-text)" : "var(--w-text)";
-  const segRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  useEffect(() => {
-    const activeEl = segRefs.current[activeSlide];
-    if (activeEl && typeof activeEl.scrollIntoView === "function") {
-      activeEl.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-    }
-  }, [activeSlide]);
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-2">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6">
+        {/* Compact single-row phone header: ← | 13 micro-segments | palette | 4/13 sheet trigger */}
+        <div className="mx-auto flex h-11 max-w-[1360px] items-center justify-between gap-2 min-[900px]:hidden">
+          <Link
+            to="/stats"
+            aria-label="Back to Stats"
+            className="pointer-events-auto inline-flex size-9 shrink-0 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-200"
+            style={{
+              backgroundColor: surfaceBg,
+              borderColor: borderCol,
+              color: textCol,
+            }}
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
+
+          {total > 1 && (
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label={`Slide progress, slide ${activeSlide + 1} of ${total}. Tap to jump.`}
+              className="pointer-events-auto flex h-9 min-w-0 flex-1 items-center gap-[2px]"
+            >
+              {slides.map((slide, idx) => {
+                const isPast = idx < activeSlide;
+                const isCurrent = idx === activeSlide;
+                return (
+                  <span
+                    key={slide.id}
+                    className="min-w-0 flex-1 rounded-full transition-all duration-300"
+                    style={{
+                      height: isCurrent ? "5px" : "3.5px",
+                      backgroundColor: isCurrent
+                        ? slide.accent
+                        : isPast
+                          ? `color-mix(in srgb, ${slide.accent} 65%, transparent)`
+                          : `color-mix(in srgb, ${textCol} 24%, transparent)`,
+                    }}
+                  />
+                );
+              })}
+            </button>
+          )}
+
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onTogglePalette}
+              aria-label={`Switch Wrap-Up colors (currently ${paletteMode === "dynamic" ? "Dynamic" : "Classic PlayStation"})`}
+              className="inline-flex size-9 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-200"
+              style={{
+                backgroundColor: surfaceBg,
+                borderColor: borderCol,
+                color: activeAccent,
+              }}
+            >
+              <Palette className="size-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label={`Slide ${activeSlide + 1} of ${total}. Open slide list.`}
+              className="inline-flex h-9 items-center gap-0.5 rounded-full border px-2.5 text-[11px] font-black tabular-nums backdrop-blur-md transition-colors duration-200"
+              style={{
+                backgroundColor: surfaceBg,
+                borderColor: borderCol,
+                color: textCol,
+              }}
+            >
+              <span>
+                {activeSlide + 1}/{total}
+              </span>
+              <ChevronDown className="size-3.5 opacity-75" />
+            </button>
+          </div>
+        </div>
+
+        {/* Tablet / desktop header */}
+        <div className="mx-auto hidden max-w-[1360px] items-center justify-between gap-2 min-[900px]:flex">
           <div className="pointer-events-auto flex items-center gap-1.5">
             <Link
               to="/stats"
@@ -74,7 +152,10 @@ export function WrappedNav({
                   color: textCol,
                 }}
               >
-                <SlidersHorizontal className="size-3.5 shrink-0" style={{ color: activeAccent }} />
+                <SlidersHorizontal
+                  className="size-3.5 shrink-0"
+                  style={{ color: activeAccent }}
+                />
                 <span className="sr-only">Preview fixture</span>
                 <select
                   aria-label="Preview fixture"
@@ -118,9 +199,7 @@ export function WrappedNav({
               }}
             >
               <Palette className="size-3.5" style={{ color: activeAccent }} />
-              <span className="hidden sm:inline">
-                {paletteMode === "dynamic" ? "Dynamic" : "Classic PS"}
-              </span>
+              <span>{paletteMode === "dynamic" ? "Dynamic" : "Classic PS"}</span>
             </button>
 
             <span
@@ -137,45 +216,81 @@ export function WrappedNav({
             </span>
           </div>
         </div>
+      </header>
 
-        {/* Phone segmented progress bar: >= 44px hit width and >= 44px height per segment */}
-        {total > 1 && (
-          <nav
-            aria-label={`Slide progress, slide ${activeSlide + 1} of ${total}`}
-            className="pointer-events-auto mx-auto mt-1 flex w-full items-center gap-1 overflow-x-auto px-1 min-[900px]:hidden"
-            style={{ scrollbarWidth: "none" }}
+      {/* Phone slide-list sheet */}
+      {sheetOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs min-[900px]:hidden"
+          onClick={() => setSheetOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-label="Jump to slide"
+            className="max-h-[75dvh] w-full overflow-y-auto rounded-t-3xl border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            style={{
+              backgroundColor: "var(--w-panel-high)",
+              borderColor: "var(--w-border)",
+              color: "var(--w-text)",
+            }}
+            onClick={(e) => e.stopPropagation()}
           >
-            {slides.map((slide, idx) => {
-              const isPast = idx < activeSlide;
-              const isCurrent = idx === activeSlide;
-              return (
-                <button
-                  key={slide.id}
-                  ref={(el) => {
-                    segRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  aria-label={`Jump to ${slide.label}, slide ${idx + 1} of ${total}`}
-                  aria-current={isCurrent ? "step" : undefined}
-                  onClick={() => onSelectSlide(idx)}
-                  className="flex h-11 min-w-[44px] flex-1 shrink-0 items-center px-0.5 py-4"
-                >
-                  <span
-                    className="block h-1.5 w-full rounded-full transition-all duration-300"
+            <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20" />
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-base font-black">Jump to slide</p>
+              <button
+                type="button"
+                aria-label="Close slide list"
+                onClick={() => setSheetOpen(false)}
+                className="inline-flex size-9 items-center justify-center rounded-full"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="space-y-1">
+              {slides.map((s, idx) => {
+                const isCurrent = idx === activeSlide;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => {
+                      setSheetOpen(false);
+                      onSelectSlide(idx);
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition"
                     style={{
                       backgroundColor: isCurrent
-                        ? slide.accent
-                        : isPast
-                          ? `color-mix(in srgb, ${slide.accent} 65%, transparent)`
-                          : `color-mix(in srgb, ${textCol} 24%, transparent)`,
+                        ? `color-mix(in srgb, ${s.accent} 16%, transparent)`
+                        : "transparent",
                     }}
-                  />
-                </button>
-              );
-            })}
-          </nav>
-        )}
-      </header>
+                  >
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: s.accent }}
+                    />
+                    <span
+                      className="w-5 text-xs font-extrabold tabular-nums"
+                      style={{ color: "var(--w-text-muted)" }}
+                    >
+                      {idx + 1}
+                    </span>
+                    <span
+                      className={`flex-1 ${isCurrent ? "font-black" : "font-bold"}`}
+                      style={{ color: isCurrent ? s.accent : "var(--w-text)" }}
+                    >
+                      {s.label}
+                    </span>
+                    {isCurrent && (
+                      <Check className="size-4" style={{ color: s.accent }} />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Tablet / laptop right-edge vertical dot rail */}
       {total > 1 && (

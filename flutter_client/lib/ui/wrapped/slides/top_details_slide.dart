@@ -89,6 +89,7 @@ class TopDetailsSlide extends StatelessWidget {
                           title: g.title,
                           coverUrl: g.coverUrl,
                           parallaxX: px,
+                          enableParallax: true,
                           showTitle: false,
                         ),
                         DecoratedBox(
@@ -139,43 +140,6 @@ class TopDetailsSlide extends StatelessWidget {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      4,
-                                      4,
-                                      12,
-                                      4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withValues(alpha: 0.58),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        WrappedPieRing(
-                                          percent: pct,
-                                          active: active,
-                                          resetToken: resetToken,
-                                          color: accent,
-                                          trackColor: Colors.white24,
-                                          textColor: Colors.white,
-                                          size: 42,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        const Text(
-                                          'of your total\nplaytime',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.w700,
-                                            height: 1.15,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
                                   Text(
                                     g.title,
                                     maxLines: 2,
@@ -188,13 +152,14 @@ class TopDetailsSlide extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Row(
+                                  Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
                                     children: [
                                       _statPill('${g.hours}h'),
-                                      if (g.sessions != null) ...[
-                                        const SizedBox(width: 8),
+                                      if (g.sessions != null)
                                         _statPill('${g.sessions} sessions'),
-                                      ],
+                                      _shareChip(pct, accent),
                                     ],
                                   ),
                                 ],
@@ -223,8 +188,42 @@ class TopDetailsSlide extends StatelessWidget {
     );
   }
 
+  Widget _shareChip(int pct, Color accent) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 12,
+              height: 12,
+              child: CircularProgressIndicator(
+                value: (pct / 100).clamp(0.04, 1.0),
+                strokeWidth: 2.2,
+                color: accent,
+                backgroundColor: Colors.white24,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              '$pct% total',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      );
+
   Widget _statPill(String label) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(999),
@@ -234,7 +233,7 @@ class TopDetailsSlide extends StatelessWidget {
           label,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 12,
+            fontSize: 11.5,
             fontWeight: FontWeight.w800,
             fontFeatures: [FontFeature.tabularFigures()],
           ),

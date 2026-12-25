@@ -5,11 +5,7 @@ import {
 } from "@/lib/wrapped-derived";
 import { WrappedCarousel } from "../wrapped-carousel";
 import { WrappedPoster } from "../wrapped-poster";
-import {
-  WrappedPieChart,
-  WrappedReveal,
-  WrappedTypeHeading,
-} from "../wrapped-motion";
+import { WrappedReveal, WrappedTypeHeading } from "../wrapped-motion";
 
 export function TopDetailsSlide({
   data,
@@ -50,6 +46,7 @@ export function TopDetailsSlide({
                 <WrappedPoster
                   title={game.title}
                   coverUrl={game.coverUrl}
+                  enableParallax
                   showTitle={false}
                   className="absolute inset-0 size-full"
                 />
@@ -76,32 +73,35 @@ export function TopDetailsSlide({
                     </span>
                   </div>
 
-                  <div className="space-y-2.5">
-                    <div className="inline-flex items-center gap-2.5 rounded-full bg-black/55 py-1 pl-1 pr-3 backdrop-blur-sm">
-                      <WrappedPieChart
-                        percent={pct}
-                        color={heroAccent}
-                        seen={seen}
-                        size={42}
-                      />
-                      <span className="text-xs font-bold leading-tight text-white/95">
-                        of your total
-                        <br />
-                        playtime
+                  <div className="space-y-2">
+                    <p className="line-clamp-2 text-base font-black leading-snug text-white min-[900px]:text-lg">
+                      {game.title}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-extrabold tabular-nums text-white">
+                      <span className="rounded-full border border-white/25 bg-black/70 px-2.5 py-0.5">
+                        {game.hours}h
                       </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <p className="line-clamp-2 text-base font-black leading-snug text-white min-[900px]:text-lg">
-                        {game.title}
-                      </p>
-                      <p
-                        className="text-xs font-extrabold tabular-nums text-white/90 min-[900px]:text-sm"
-                      >
-                        {game.sessions !== null
-                          ? `${game.hours}h played · ${game.sessions} sessions`
-                          : `${game.hours}h played`}
-                      </p>
+                      {game.sessions !== null && (
+                        <span className="rounded-full border border-white/25 bg-black/70 px-2.5 py-0.5">
+                          {game.sessions} sessions
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/70 px-2.5 py-0.5">
+                        <svg viewBox="0 0 16 16" className="size-3 shrink-0 -rotate-90" aria-hidden>
+                          <circle cx="8" cy="8" r="6" fill="none" stroke="rgba(255,255,255,0.24)" strokeWidth="2.5" />
+                          <circle
+                            cx="8"
+                            cy="8"
+                            r="6"
+                            fill="none"
+                            stroke={heroAccent}
+                            strokeWidth="2.5"
+                            strokeDasharray={`${Math.max(4, Math.min(100, pct)) * 0.377} 37.7`}
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <span>{pct}% total</span>
+                      </span>
                     </div>
                   </div>
                 </button>

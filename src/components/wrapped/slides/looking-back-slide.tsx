@@ -41,10 +41,23 @@ export function LookingBackSlide({
               fadeOnly
               className={colsBasis}
             >
-              <div
-                className="aspect-[3/4] overflow-hidden rounded-xl border border-white/15 shadow-md"
+              <button
+                type="button"
+                title={item.title}
+                aria-label={
+                  item.catalogId
+                    ? `Open ${item.title}`
+                    : `Search for ${item.title}`
+                }
+                onClick={() => {
+                  window.location.href = item.catalogId
+                    ? `/game/${encodeURIComponent(item.catalogId)}`
+                    : `/discover?q=${encodeURIComponent(item.title)}`;
+                }}
+                className="block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-xl border border-white/15 shadow-md transition hover:scale-[1.03] focus-visible:outline focus-visible:outline-2"
                 style={{
                   backgroundColor: "var(--w-hero-bg)",
+                  outlineColor: heroAccent,
                 }}
               >
                 <WrappedPoster
@@ -54,7 +67,7 @@ export function LookingBackSlide({
                   compact
                   className="size-full"
                 />
-              </div>
+              </button>
             </WrappedReveal>
           ))}
         </div>

@@ -41,6 +41,7 @@ export function TrophyHighlightsSlide({
                 <WrappedPoster
                   title={h.game}
                   coverUrl={h.coverUrl}
+                  enableParallax
                   showTitle={false}
                   className="size-full"
                 />

@@ -83,6 +83,7 @@ class TrophyHighlightsSlide extends StatelessWidget {
                             title: h.game,
                             coverUrl: h.coverUrl,
                             parallaxX: px,
+                            enableParallax: true,
                             showTitle: false,
                           ),
                           DecoratedBox(

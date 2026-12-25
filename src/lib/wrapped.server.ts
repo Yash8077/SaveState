@@ -260,7 +260,7 @@ export async function buildWrappedForUser(
   // duplicate-free 15-card mosaic (skipping repeated cover art from remasters/editions).
   const seenPlayedTitles = new Set<string>();
   const seenMosaicCovers = new Set<string>();
-  const mosaicGames: Array<{ title: string; coverUrl: string | null }> = [];
+  const mosaicGames: Array<{ title: string; coverUrl: string | null; catalogId?: string | null }> = [];
   for (const g of resolvedGames) {
     if (g.seconds <= 0) continue;
     const key = g.titleName.toLowerCase().replace(/[^a-z0-9]+/g, "");
@@ -270,7 +270,11 @@ export async function buildWrappedForUser(
     if (normCover && seenMosaicCovers.has(normCover)) continue;
     if (normCover) seenMosaicCovers.add(normCover);
     if (mosaicGames.length < 15) {
-      mosaicGames.push({ title: g.titleName, coverUrl: g.coverUrl });
+      mosaicGames.push({
+        title: g.titleName,
+        coverUrl: g.coverUrl,
+        ...(g.catalogId ? { catalogId: g.catalogId } : {}),
+      });
     }
   }
   const gamesPlayed = seenPlayedTitles.size;
@@ -616,6 +620,7 @@ export async function buildWrappedForUser(
       sessions: g.sessions,
       coverUrl: g.coverUrl,
       trophies: trophiesBlock?.hasEarnDates ? earnedCount : null,
+      ...(g.catalogId ? { catalogId: g.catalogId } : {}),
     };
   });
 

@@ -53,7 +53,8 @@
           "pctOfTotal": { "type": "number", "minimum": 0, "maximum": 100 },
           "sessions": { "type": ["integer", "null"], "minimum": 0 },
           "coverUrl": { "type": ["string", "null"] },
-          "trophies": { "type": ["integer", "null"], "minimum": 0 }
+          "trophies": { "type": ["integer", "null"], "minimum": 0 },
+          "catalogId": { "type": ["string", "null"] }
         }
       }
     },
@@ -65,7 +66,8 @@
         "required": ["title", "coverUrl"],
         "properties": {
           "title": { "type": "string", "minLength": 1 },
-          "coverUrl": { "type": ["string", "null"] }
+          "coverUrl": { "type": ["string", "null"] },
+          "catalogId": { "type": ["string", "null"] }
         }
       }
     },

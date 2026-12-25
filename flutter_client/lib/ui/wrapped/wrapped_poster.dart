@@ -8,6 +8,7 @@ class WrappedPoster extends StatelessWidget {
   final String title;
   final String? coverUrl;
   final double parallaxX;
+  final bool enableParallax;
   final bool compact;
   final bool showTitle;
   final BorderRadius? borderRadius;
@@ -18,10 +19,11 @@ class WrappedPoster extends StatelessWidget {
     required this.title,
     this.coverUrl,
     this.parallaxX = 0,
+    this.enableParallax = false,
     this.compact = false,
     this.showTitle = true,
     this.borderRadius,
-    this.alignment = const Alignment(0, -0.45),
+    this.alignment = Alignment.topCenter,
   });
 
   @override
@@ -37,9 +39,10 @@ class WrappedPoster extends StatelessWidget {
     final raw = coverUrl?.trim();
     if (raw != null && raw.startsWith('/wrapped/')) {
       content = Transform.translate(
-        offset: Offset(parallaxX, 0),
+        offset: Offset(enableParallax ? parallaxX : 0, 0),
         child: Transform.scale(
-          scale: parallaxX == 0 ? 1.0 : 1.06,
+          // Constant scale when parallax is active prevents snap-zoom pop at parallaxX == 0.
+          scale: enableParallax ? 1.06 : 1.0,
           child: Image.asset(
             'assets$raw',
             fit: BoxFit.cover,
@@ -53,9 +56,9 @@ class WrappedPoster extends StatelessWidget {
       final url = normalizeArtUrl(coverUrl);
       if (url != null && url.isNotEmpty) {
         content = Transform.translate(
-          offset: Offset(parallaxX, 0),
+          offset: Offset(enableParallax ? parallaxX : 0, 0),
           child: Transform.scale(
-            scale: parallaxX == 0 ? 1.0 : 1.06,
+            scale: enableParallax ? 1.06 : 1.0,
             child: CachedNetworkImage(
               imageUrl: url,
               fit: BoxFit.cover,

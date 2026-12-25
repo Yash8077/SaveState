@@ -16,6 +16,7 @@ export type WrappedTopGame = {
   sessions: number | null;
   coverUrl: string | null;
   trophies: number | null;
+  catalogId?: string | null;
 };
 
 export type WrappedGenre = {
@@ -27,6 +28,7 @@ export type WrappedGenre = {
 export type WrappedMosaicGame = {
   title: string;
   coverUrl: string | null;
+  catalogId?: string | null;
 };
 
 export type WrappedRhythm = {
@@ -342,14 +344,19 @@ export function lookingBackMosaic(
 ): WrappedMosaicGame[] {
   const cap = Math.min(limit, Math.max(0, data.totals.gamesPlayed));
   if (cap === 0) return [];
-  const source: Array<{ title: string; coverUrl: string | null }> =
+  const source: Array<{ title: string; coverUrl: string | null; catalogId?: string | null }> =
     data.mosaicGames && data.mosaicGames.length > 0
       ? data.mosaicGames
       : [
-          ...data.topGames.map((g) => ({ title: g.title, coverUrl: g.coverUrl })),
+          ...data.topGames.map((g) => ({
+            title: g.title,
+            coverUrl: g.coverUrl,
+            catalogId: g.catalogId ?? null,
+          })),
           ...data.months.map((m) => ({
             title: m.topGame.title,
             coverUrl: m.topGame.coverUrl,
+            catalogId: null,
           })),
         ];
   const seen = new Set<string>();
@@ -362,7 +369,11 @@ export function lookingBackMosaic(
     const normCover = item.coverUrl?.trim().toLowerCase() ?? "";
     if (normCover && seenCovers.has(normCover)) continue;
     if (normCover) seenCovers.add(normCover);
-    out.push({ title: item.title, coverUrl: item.coverUrl ?? null });
+    out.push({
+      title: item.title,
+      coverUrl: item.coverUrl ?? null,
+      ...(item.catalogId ? { catalogId: item.catalogId } : {}),
+    });
     if (out.length >= cap) break;
   }
   return out;
