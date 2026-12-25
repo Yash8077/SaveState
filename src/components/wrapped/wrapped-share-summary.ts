@@ -243,7 +243,7 @@ export async function renderSummaryCardPng(
   const contentW = width - pad * 2;
 
   // 2. Floating minimal top row (NO opaque navbar, NO taped border!)
-  const headerY = isStory ? 92 : 76;
+  const headerY = isStory ? 92 : 66;
   ctx.fillStyle = variant.accent;
   ctx.font = `900 ${isStory ? 26 : 22}px system-ui, -apple-system, sans-serif`;
   ctx.fillText("SAVESTATE", pad, headerY);
@@ -255,9 +255,9 @@ export async function renderSummaryCardPng(
   ctx.fillText(yearTag, width - pad - ytw, headerY);
 
   // 3. Profile row directly on the canvas (single avatar — never duplicated)
-  const profR = isStory ? 52 : 40;
+  const profR = isStory ? 52 : 38;
   const profCx = pad + profR;
-  const profCy = headerY + (isStory ? 116 : 84);
+  const profCy = headerY + (isStory ? 116 : 72);
   drawCircularAvatar(
     ctx,
     avatarBitmap,
@@ -287,16 +287,16 @@ export async function renderSummaryCardPng(
   }
 
   // Subtle eyebrow
-  const eyebrowY = profCy + profR + (isStory ? 74 : 50);
+  const eyebrowY = profCy + profR + (isStory ? 74 : 44);
   ctx.fillStyle = variant.muted;
   ctx.font = `800 ${isStory ? 22 : 18}px system-ui, -apple-system, sans-serif`;
   ctx.fillText("A SUMMARY OF YOUR YEAR", pad, eyebrowY);
 
   // 4. Clean Top Game showcase (full-width inside padding, NO duplicate mini-thumb, 2-line title!)
   const bannerX = pad;
-  const bannerY = eyebrowY + (isStory ? 24 : 18);
+  const bannerY = eyebrowY + (isStory ? 24 : 16);
   const bannerW = contentW;
-  const bannerH = isStory ? 620 : 340;
+  const bannerH = isStory ? 680 : 316;
 
   ctx.save();
   roundRectPath(ctx, bannerX, bannerY, bannerW, bannerH, 30);
@@ -369,33 +369,30 @@ export async function renderSummaryCardPng(
       value: data.trophies.total.toLocaleString(),
     });
   }
-  rows.push({ glyph: "clock", label: "Hours Played", value: data.totals.hours.toLocaleString() });
-  if (isStory) {
-    rows.push({
-      glyph: "flame",
-      label: "Active Days",
-      value: data.rhythm.daysPlayed.toLocaleString(),
-    });
-  }
+  rows.push(
+    { glyph: "clock", label: "Hours Played", value: data.totals.hours.toLocaleString() },
+    { glyph: "flame", label: "Active Days", value: data.rhythm.daysPlayed.toLocaleString() },
+  );
 
-  const footerH = isStory ? 84 : 62;
-  const tierBlockH = isStory && showTrophies && data.trophies ? 124 : 0;
-  const rowsTop = bannerY + bannerH + (isStory ? 44 : 28);
-  const availH = height - pad - footerH - tierBlockH - rowsTop;
-  const rowH = Math.max(isStory ? 112 : 78, Math.floor(availH / Math.max(1, rows.length)));
+  const bottomY = height - (isStory ? 64 : 44);
+  const tierBlockH = showTrophies && data.trophies ? (isStory ? 116 : 96) : 0;
+  const rowsTop = bannerY + bannerH + (isStory ? 44 : 20);
+  const availH = bottomY - tierBlockH - rowsTop;
+  const rawRowH = Math.floor(availH / Math.max(1, rows.length));
+  const rowH = Math.min(isStory ? 172 : 126, Math.max(isStory ? 112 : 76, rawRowH));
 
   const dividerColor = `${variant.text}1f`;
   rows.forEach((row, idx) => {
     const ry = rowsTop + idx * rowH;
     const cy = ry + rowH / 2;
-    drawStatGlyph(ctx, row.glyph, pad + 22, cy, isStory ? 44 : 34, variant.accent);
+    drawStatGlyph(ctx, row.glyph, pad + 22, cy, isStory ? 44 : 32, variant.accent);
 
     ctx.fillStyle = variant.muted;
-    ctx.font = `700 ${isStory ? 34 : 28}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `700 ${isStory ? 34 : 27}px system-ui, -apple-system, sans-serif`;
     ctx.fillText(row.label, pad + 72, cy + (isStory ? 12 : 10));
 
     ctx.fillStyle = variant.text;
-    ctx.font = `900 ${isStory ? 50 : 38}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `900 ${isStory ? 50 : 36}px system-ui, -apple-system, sans-serif`;
     const vw = ctx.measureText(row.value).width;
     ctx.fillText(row.value, pad + contentW - vw, cy + (isStory ? 17 : 13));
 
@@ -405,11 +402,12 @@ export async function renderSummaryCardPng(
     }
   });
 
-  // Inline trophy tier row on Story when trophies are gated in
-  if (isStory && showTrophies && data.trophies) {
-    const ty = height - pad - footerH - tierBlockH + 18;
+  // Inline trophy tier row when trophies are gated in (Story & Square)
+  if (showTrophies && data.trophies) {
+    const dividerY = bottomY - tierBlockH;
+    const rowCy = dividerY + tierBlockH / 2;
     ctx.fillStyle = dividerColor;
-    ctx.fillRect(pad, ty - 18, contentW, 2);
+    ctx.fillRect(pad, dividerY, contentW, 2);
     const tierVals = [
       data.trophies.tiers.platinum,
       data.trophies.tiers.gold,
@@ -417,30 +415,25 @@ export async function renderSummaryCardPng(
       data.trophies.tiers.bronze,
     ];
     const slotW = contentW / 4;
+    const dh = isStory ? 52 : 42;
+    const fontSize = isStory ? 32 : 28;
+    const textBaseline = rowCy + (isStory ? 11 : 10);
     trophyTiers.forEach((_, idx) => {
       const sx = pad + idx * slotW;
       const img = trophyBitmaps[idx];
       const valStr = tierVals[idx]!.toLocaleString();
-      ctx.font = "900 32px system-ui, -apple-system, sans-serif";
+      ctx.font = `900 ${fontSize}px system-ui, -apple-system, sans-serif`;
       const tw = ctx.measureText(valStr).width;
-      const dh = 52;
-      const dw = img && img.naturalHeight > 0 ? Math.round(dh * (img.naturalWidth / img.naturalHeight)) : 38;
+      const dw = img && img.naturalHeight > 0 ? Math.round(dh * (img.naturalWidth / img.naturalHeight)) : Math.round(dh * 0.73);
       const totalW = dw + 12 + tw;
       const startX = sx + (slotW - totalW) / 2;
       if (img && img.naturalHeight > 0) {
-        ctx.drawImage(img, startX, ty + 20, dw, dh);
+        ctx.drawImage(img, startX, rowCy - dh / 2, dw, dh);
       }
       ctx.fillStyle = variant.text;
-      ctx.fillText(valStr, startX + dw + 12, ty + 58);
+      ctx.fillText(valStr, startX + dw + 12, textBaseline);
     });
   }
-
-  // 6. Quiet centered footer
-  ctx.fillStyle = variant.muted;
-  ctx.font = `700 ${isStory ? 22 : 18}px system-ui, -apple-system, sans-serif`;
-  const footer = "made with SaveState";
-  const fw = ctx.measureText(footer).width;
-  ctx.fillText(footer, (width - fw) / 2, height - (isStory ? 44 : 28));
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(

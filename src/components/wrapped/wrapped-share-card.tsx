@@ -45,7 +45,7 @@ function SummarySharePreview({
       className={`relative flex w-full flex-col justify-between overflow-hidden rounded-3xl border shadow-2xl transition-all duration-300 ${
         isStory
           ? "aspect-[9/16] max-h-[46dvh] min-[900px]:w-auto min-[900px]:h-[64dvh] min-[900px]:min-h-[540px] min-[900px]:max-h-[72dvh] min-[900px]:max-w-[390px]"
-          : "aspect-square max-w-[356px] max-h-[44dvh] min-[900px]:w-auto min-[900px]:h-[62dvh] min-[900px]:min-h-[520px] min-[900px]:max-h-[68dvh] min-[900px]:max-w-[560px]"
+          : "aspect-square max-w-[356px] max-h-[48dvh] min-[900px]:w-auto min-[900px]:h-[62dvh] min-[900px]:min-h-[520px] min-[900px]:max-h-[68dvh] min-[900px]:max-w-[560px]"
       }`}
       style={{
         backgroundColor: variant.cardBg,
@@ -131,7 +131,7 @@ function SummarySharePreview({
         </div>
 
         {/* Eyebrow + clean Top Game showcase (no duplicate thumbnail, no loud border) */}
-        <div className="my-2 min-[900px]:my-3">
+        <div className={isStory ? "my-2 min-[900px]:my-3" : "my-1.5 min-[900px]:my-2.5"}>
           <p
             className="mb-1 text-left text-[7.5px] font-extrabold uppercase tracking-[0.18em] min-[900px]:mb-1.5 min-[900px]:text-[10px]"
             style={{ color: variant.muted }}
@@ -141,7 +141,7 @@ function SummarySharePreview({
           {lead && (
             <div
               className={`relative overflow-hidden rounded-2xl border border-white/15 ${
-                isStory ? "aspect-[16/11]" : "aspect-[2.15/1]"
+                isStory ? "aspect-[16/11]" : "aspect-[2.9/1]"
               }`}
             >
               <WrappedPoster
@@ -180,7 +180,7 @@ function SummarySharePreview({
 
         {/* Clean hairline stat rows directly on the unified card */}
         <div className="text-[9.5px] min-[900px]:text-xs">
-          <div className="flex items-center justify-between py-1 min-[900px]:py-1.5">
+          <div className={`flex items-center justify-between ${isStory ? "py-1 min-[900px]:py-1.5" : "py-0.5 min-[900px]:py-1.5"}`}>
             <span
               className="inline-flex items-center gap-1.5 font-bold"
               style={{ color: variant.muted }}
@@ -194,7 +194,7 @@ function SummarySharePreview({
           </div>
           {showTrophies && data.trophies && (
             <div
-              className="flex items-center justify-between border-t py-1 min-[900px]:py-1.5"
+              className={`flex items-center justify-between border-t ${isStory ? "py-1 min-[900px]:py-1.5" : "py-0.5 min-[900px]:py-1.5"}`}
               style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
             >
               <span
@@ -210,7 +210,7 @@ function SummarySharePreview({
             </div>
           )}
           <div
-            className="flex items-center justify-between border-t py-1 min-[900px]:py-1.5"
+            className={`flex items-center justify-between border-t ${isStory ? "py-1 min-[900px]:py-1.5" : "py-0.5 min-[900px]:py-1.5"}`}
             style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
           >
             <span
@@ -224,27 +224,25 @@ function SummarySharePreview({
               {data.totals.hours.toLocaleString()}
             </span>
           </div>
-          {isStory && (
-            <div
-              className="flex items-center justify-between border-t py-1 min-[900px]:py-1.5"
-              style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
+          <div
+            className={`flex items-center justify-between border-t ${isStory ? "py-1 min-[900px]:py-1.5" : "py-0.5 min-[900px]:py-1.5"}`}
+            style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
+          >
+            <span
+              className="inline-flex items-center gap-1.5 font-bold"
+              style={{ color: variant.muted }}
             >
-              <span
-                className="inline-flex items-center gap-1.5 font-bold"
-                style={{ color: variant.muted }}
-              >
-                <Flame className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
-                Active Days
-              </span>
-              <span className="font-black tabular-nums min-[900px]:text-base">
-                {data.rhythm.daysPlayed.toLocaleString()}
-              </span>
-            </div>
-          )}
+              <Flame className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
+              Active Days
+            </span>
+            <span className="font-black tabular-nums min-[900px]:text-base">
+              {data.rhythm.daysPlayed.toLocaleString()}
+            </span>
+          </div>
         </div>
 
-        {/* Inline trophy tier row on Story */}
-        {isStory && showTrophies && data.trophies && (
+        {/* Inline trophy tier row when trophies are gated in (Story & Square) */}
+        {showTrophies && data.trophies && (
           <div
             className="mt-1 flex items-center justify-between border-t pt-1.5 min-[900px]:mt-1.5 min-[900px]:pt-2"
             style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
@@ -263,13 +261,6 @@ function SummarySharePreview({
             ))}
           </div>
         )}
-
-        <p
-          className="mt-1 text-center text-[7.5px] font-bold tracking-wide min-[900px]:mt-2 min-[900px]:text-[10px]"
-          style={{ color: variant.muted }}
-        >
-          made with SaveState
-        </p>
       </div>
     </div>
   );

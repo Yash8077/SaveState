@@ -87,7 +87,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(isStory ? 18 : 15),
+              padding: EdgeInsets.all(isStory ? 18 : 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -119,7 +119,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                   // Single avatar profile row
                   Row(
                     children: [
-                      _avatarCircle(active, isStory ? 38 : 30),
+                      _avatarCircle(active, isStory ? 38 : 28),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -164,10 +164,10 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                           letterSpacing: 1.4,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 5),
                       if (lead != null)
                         AspectRatio(
-                          aspectRatio: isStory ? 16 / 11 : 2.15,
+                          aspectRatio: isStory ? 16 / 11 : 2.9,
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
@@ -285,19 +285,17 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                         fmt.format(data.totals.hours),
                         isStory,
                       ),
-                      if (isStory) ...[
-                        Divider(color: dividerColor, height: 1),
-                        _statRow(
-                          active,
-                          Icons.local_fire_department_rounded,
-                          'Active Days',
-                          fmt.format(data.rhythm.daysPlayed),
-                          isStory,
-                        ),
-                      ],
+                      Divider(color: dividerColor, height: 1),
+                      _statRow(
+                        active,
+                        Icons.local_fire_department_rounded,
+                        'Active Days',
+                        fmt.format(data.rhythm.daysPlayed),
+                        isStory,
+                      ),
                     ],
                   ),
-                  if (isStory && showTrophies) ...[
+                  if (showTrophies) ...[
                     Divider(color: dividerColor, height: 1),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -307,34 +305,32 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                           fmt,
                           'platinum',
                           data.trophies!.platinum,
+                          isStory,
                         ),
-                        _inlineTier(active, fmt, 'gold', data.trophies!.gold),
+                        _inlineTier(
+                          active,
+                          fmt,
+                          'gold',
+                          data.trophies!.gold,
+                          isStory,
+                        ),
                         _inlineTier(
                           active,
                           fmt,
                           'silver',
                           data.trophies!.silver,
+                          isStory,
                         ),
                         _inlineTier(
                           active,
                           fmt,
                           'bronze',
                           data.trophies!.bronze,
+                          isStory,
                         ),
                       ],
                     ),
                   ],
-                  Center(
-                    child: Text(
-                      'made with SaveState',
-                      style: TextStyle(
-                        color: active.muted,
-                        fontSize: isStory ? 9.5 : 8.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -434,13 +430,14 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
     NumberFormat fmt,
     String tier,
     int count,
+    bool isStory,
   ) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         TrophyTierIcon(
           type: tier,
-          size: 20,
+          size: isStory ? 20 : 18,
           graded: false,
           shrinkWrapWidth: true,
         ),
@@ -449,7 +446,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
           fmt.format(count),
           style: TextStyle(
             color: active.text,
-            fontSize: 11,
+            fontSize: isStory ? 11 : 10,
             fontWeight: FontWeight.w900,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
