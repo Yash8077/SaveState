@@ -8,12 +8,14 @@ export function WrappedTypeHeading({
   seen,
   onHero = false,
   accentColor,
+  size = "default",
   className = "",
 }: {
   text: string;
   seen: boolean;
   onHero?: boolean;
   accentColor?: string;
+  size?: "default" | "large";
   className?: string;
 }) {
   const reduced = useWrappedReducedMotion();
@@ -61,7 +63,11 @@ export function WrappedTypeHeading({
     <h2
       aria-label={`${cleanText}_`}
       data-wrapped-heading="true"
-      className={`relative text-balance text-center text-2xl font-black uppercase tracking-[0.06em] sm:text-3xl min-[900px]:text-[44px] min-[900px]:leading-[1.12] ${className}`}
+      className={`relative text-balance text-center font-black uppercase tracking-[0.06em] ${
+        size === "large"
+          ? "text-3xl sm:text-4xl min-[900px]:text-[56px] min-[900px]:leading-[1.06]"
+          : "text-2xl sm:text-3xl min-[900px]:text-[44px] min-[900px]:leading-[1.12]"
+      } ${className}`}
       style={{ color: onHero ? "var(--w-hero-text)" : "var(--w-text)" }}
     >
       {/* Reserve final multi-line heading height/width from frame 0 */}

@@ -19,21 +19,14 @@ export function ThankYouSlide({
   onReplay: () => void;
 }) {
   const headingBlock = (
-    <div className="flex flex-col items-center gap-1.5 text-center min-[900px]:items-start min-[900px]:gap-2 min-[900px]:text-left">
-      <WrappedTypeHeading
-        text="THANK YOU"
-        seen={seen}
-        onHero
-        accentColor={heroAccent}
-        className="min-[900px]:text-left"
-      />
-      <p
-        className="hidden text-sm min-[900px]:block min-[900px]:text-base"
-        style={{ color: "var(--w-hero-muted)" }}
-      >
-        Every hour from your {data.year} log, ready to save or copy.
-      </p>
-    </div>
+    <WrappedTypeHeading
+      text="THANK YOU"
+      seen={seen}
+      onHero
+      size="large"
+      accentColor={heroAccent}
+      className="min-[900px]:text-left"
+    />
   );
 
   const bottomLinks = (

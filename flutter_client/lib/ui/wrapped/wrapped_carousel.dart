@@ -116,13 +116,10 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
     final disabled = wrappedAnimationsDisabled(context);
     final activeIdx =
         widget.itemCount <= 0 ? 0 : _page.round().clamp(0, widget.itemCount - 1).toInt();
-    final remaining =
-        (widget.itemCount - 1 - activeIdx).clamp(0, widget.itemCount).toInt();
-    final progress =
-        widget.itemCount <= 1 ? 1.0 : (_page / (widget.itemCount - 1)).clamp(0.14, 1.0);
     final borderCol = widget.onHero ? widget.palette.heroBorder : widget.palette.border;
     final panelCol = widget.onHero ? widget.palette.heroBg : widget.palette.panelHigh;
     final textCol = widget.onHero ? widget.palette.heroText : widget.palette.text;
+    final useDots = widget.itemCount <= 8;
 
     return CallbackShortcuts(
       bindings: {
@@ -179,8 +176,9 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
             if (widget.itemCount > 1) ...[
               const SizedBox(height: 12),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
+                constraints: const BoxConstraints(maxWidth: 360),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     _arrowButton(
                       tooltip: 'Previous ${widget.label}',
@@ -191,29 +189,58 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
                       border: borderCol,
                       fg: textCol,
                     ),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: Container(
-                        height: 6,
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          color: borderCol.withValues(alpha: 0.7),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        alignment: Alignment.centerLeft,
-                        child: FractionallySizedBox(
-                          widthFactor: progress,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: widget.progressColor,
-                              borderRadius: BorderRadius.circular(999),
+                      child: useDots
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var i = 0; i < widget.itemCount; i++)
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => _jumpTo(i),
+                                    child: Semantics(
+                                      button: true,
+                                      label:
+                                          '${widget.label} item ${i + 1} of ${widget.itemCount}',
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 14,
+                                        ),
+                                        child: AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 200),
+                                          width: i == activeIdx ? 22 : 7,
+                                          height: 7,
+                                          decoration: BoxDecoration(
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                            color: i == activeIdx
+                                                ? widget.progressColor
+                                                : textCol.withValues(
+                                                    alpha: 0.28,
+                                                  ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            )
+                          : Center(
+                              child: Text(
+                                '${activeIdx + 1} / ${widget.itemCount}',
+                                style: TextStyle(
+                                  color: textCol,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
                             ),
-                            child: const SizedBox.expand(),
-                          ),
-                        ),
-                      ),
                     ),
-                    const SizedBox(width: 8),
                     _arrowButton(
                       tooltip: 'Advance ${widget.label}',
                       icon: Icons.arrow_forward_rounded,
@@ -222,44 +249,6 @@ class _WrappedCarouselState extends State<WrappedCarousel> {
                       bg: panelCol,
                       border: borderCol,
                       fg: textCol,
-                    ),
-                    const SizedBox(width: 6),
-                    IgnorePointer(
-                      ignoring: remaining == 0,
-                      child: AnimatedOpacity(
-                        opacity: remaining > 0 ? 1 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        child: InkWell(
-                          customBorder: const StadiumBorder(),
-                          onTap: () => _jumpTo(activeIdx + 1),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minWidth: WrappedMotionTokens.minTapTarget,
-                              minHeight: WrappedMotionTokens.minTapTarget,
-                            ),
-                            child: Container(
-                              alignment: Alignment.center,
-                              padding: const EdgeInsets.symmetric(horizontal: 10),
-                              decoration: BoxDecoration(
-                                color: panelCol,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: widget.progressColor),
-                              ),
-                              child: Text(
-                                '+${math.max(1, remaining)}',
-                                style: TextStyle(
-                                  color: textCol,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                     ),
                   ],
                 ),

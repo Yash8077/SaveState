@@ -162,9 +162,11 @@ class LookingBackSlide extends StatelessWidget {
                               if (id != null && id.isNotEmpty) {
                                 context.push('/game/$id');
                               } else {
-                                context.push(
-                                  '/discover?q=${Uri.encodeComponent(item.title)}',
-                                );
+                                // Use go() because /discover lives inside ShellRoute while /wrapped is on _rootKey.
+                                final q = item.title
+                                    .replaceAll(RegExp(r'[™®]'), '')
+                                    .trim();
+                                context.go('/discover?q=${Uri.encodeComponent(q)}');
                               }
                             },
                             child: Container(

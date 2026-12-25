@@ -31,34 +31,15 @@ class ThankYouSlide extends StatelessWidget {
     final desktop = MediaQuery.sizeOf(context).width >= 900;
     final accent = accentColor ?? palette.heroAccentC;
 
-    final headerBlock = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-          desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-      children: [
-        WrappedTypeHeading(
-          text: 'THANK YOU',
-          active: active,
-          resetToken: resetToken,
-          palette: palette,
-          onHero: true,
-          accentColor: accent,
-          textAlign: desktop ? TextAlign.left : TextAlign.center,
-        ),
-        SizedBox(height: desktop ? 8 : 3),
-        Text(
-          desktop
-              ? 'Every hour from your ${data.year} log, ready to save or copy.'
-              : 'Your ${data.year} log, ready to save or share.',
-          maxLines: desktop ? 2 : 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: desktop ? TextAlign.left : TextAlign.center,
-          style: TextStyle(
-            color: palette.heroMuted,
-            fontSize: desktop ? 16 : 12.5,
-          ),
-        ),
-      ],
+    final headerBlock = WrappedTypeHeading(
+      text: 'THANK YOU',
+      active: active,
+      resetToken: resetToken,
+      palette: palette,
+      onHero: true,
+      accentColor: accent,
+      fontSize: desktop ? 50.0 : 32.0,
+      textAlign: desktop ? TextAlign.left : TextAlign.center,
     );
 
     final bottomRow = desktop

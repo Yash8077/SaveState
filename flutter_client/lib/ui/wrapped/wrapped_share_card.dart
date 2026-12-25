@@ -113,7 +113,7 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
     final mobileAvailH =
         (size.height - mq.padding.top - mq.padding.bottom - 54.0 - 18.0)
             .clamp(420.0, 920.0);
-    final mobilePreviewMaxH = (mobileAvailH - 236.0).clamp(240.0, 520.0);
+    final mobilePreviewMaxH = (mobileAvailH - 226.0).clamp(240.0, 520.0);
     final mobilePreviewMaxW = size.width - 32.0;
 
     final canonicalCard = SizedBox(

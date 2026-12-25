@@ -32,7 +32,6 @@ export function WrappedCarousel({
   const items = useMemo(() => Children.toArray(children), [children]);
   const count = items.length;
   const [activeCard, setActiveCard] = useState(0);
-  const [progress, setProgress] = useState(0);
   const [parallaxOffsets, setParallaxOffsets] = useState<number[]>(() =>
     Array(count).fill(0),
   );
@@ -41,8 +40,6 @@ export function WrappedCarousel({
     const track = trackRef.current;
     if (!track || count === 0) return;
     const center = track.scrollLeft + track.clientWidth / 2;
-    const maxScroll = track.scrollWidth - track.clientWidth;
-    setProgress(maxScroll > 0 ? track.scrollLeft / maxScroll : 0);
 
     const cardEls = Array.from(
       track.querySelectorAll<HTMLElement>("[data-carousel-item]"),
@@ -112,7 +109,7 @@ export function WrappedCarousel({
     }
   };
 
-  const remaining = Math.max(0, count - 1 - activeCard);
+  const useDots = count <= 8;
   const borderCol = onHero ? "var(--w-hero-border)" : "var(--w-border)";
   const panelCol = onHero ? "var(--w-hero-bg)" : "var(--w-panel-high)";
   const textCol = onHero ? "var(--w-hero-text)" : "var(--w-text)";
@@ -167,7 +164,7 @@ export function WrappedCarousel({
       </div>
 
       {showProgressBar && count > 1 && (
-        <div className="mx-auto mt-3 flex max-w-md items-center justify-center gap-2 px-3">
+        <div className="mx-auto mt-3 flex max-w-sm items-center justify-center gap-3 px-3">
           <button
             type="button"
             aria-label={`Previous ${label}`}
@@ -183,19 +180,41 @@ export function WrappedCarousel({
             <ArrowLeft className="size-4" />
           </button>
 
-          <div
-            className="relative h-1.5 flex-1 overflow-hidden rounded-full"
-            style={{
-              backgroundColor: `color-mix(in srgb, ${borderCol} 70%, transparent)`,
-            }}
-          >
-            <div
-              className="h-full rounded-full transition-all duration-200"
-              style={{
-                width: `${Math.max(16, Math.round(progress * 100))}%`,
-                backgroundColor: progressColor,
-              }}
-            />
+          <div className="flex flex-1 items-center justify-center">
+            {useDots ? (
+              <div className="flex items-center gap-1.5">
+                {items.map((_, idx) => {
+                  const active = idx === activeCard;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      aria-label={`${label} item ${idx + 1} of ${count}`}
+                      aria-current={active ? "true" : undefined}
+                      onClick={() => scrollToIndex(idx)}
+                      className="inline-flex h-8 items-center justify-center px-0.5"
+                    >
+                      <span
+                        className="block h-[7px] rounded-full transition-all duration-200"
+                        style={{
+                          width: active ? "22px" : "7px",
+                          backgroundColor: active
+                            ? progressColor
+                            : `color-mix(in srgb, ${textCol} 28%, transparent)`,
+                        }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span
+                className="text-xs font-black tabular-nums"
+                style={{ color: textCol }}
+              >
+                {activeCard + 1} / {count}
+              </span>
+            )}
           </div>
 
           <button
@@ -212,23 +231,6 @@ export function WrappedCarousel({
           >
             <ArrowRight className="size-4" />
           </button>
-
-          {remaining > 0 && (
-            <button
-              type="button"
-              onClick={() => scrollToIndex(activeCard + 1)}
-              aria-label={`${remaining} unseen cards remaining, advance`}
-              className="relative inline-flex h-11 min-w-11 items-center justify-center rounded-full border px-2.5 text-xs font-black tabular-nums"
-              style={{
-                backgroundColor: panelCol,
-                borderColor: progressColor,
-                color: textCol,
-                boxShadow: `-2px 0 0 var(--w-accent-a), 2px 0 0 var(--w-accent-c)`,
-              }}
-            >
-              +{remaining}
-            </button>
-          )}
         </div>
       )}
     </div>

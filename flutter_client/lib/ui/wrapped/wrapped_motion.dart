@@ -116,6 +116,7 @@ class WrappedTypeHeading extends StatefulWidget {
   final bool onHero;
   final Color? accentColor;
   final TextAlign textAlign;
+  final double? fontSize;
 
   const WrappedTypeHeading({
     super.key,
@@ -126,6 +127,7 @@ class WrappedTypeHeading extends StatefulWidget {
     this.onHero = false,
     this.accentColor,
     this.textAlign = TextAlign.center,
+    this.fontSize,
   });
 
   @override
@@ -199,7 +201,7 @@ class _WrappedTypeHeadingState extends State<WrappedTypeHeading>
   Widget build(BuildContext context) {
     final disabled = wrappedAnimationsDisabled(context);
     final isDesktop = MediaQuery.sizeOf(context).width >= 900;
-    final fontSize = isDesktop ? 36.0 : 20.0;
+    final fontSize = widget.fontSize ?? (isDesktop ? 36.0 : 20.0);
     final count = disabled || !_started
         ? _cleanText.length
         : _chars.clamp(0, _cleanText.length).toInt();
