@@ -280,7 +280,7 @@ export function WrappedShareCard({
   const variants = buildShareVariants(palette);
   const [variantIdx, setVariantIdx] = useState(0);
   const [format, setFormat] = useState<ShareCardFormat>("story");
-  const [layout, setLayout] = useState<ShareCardLayout>("poster");
+  const [layout, setLayout] = useState<ShareCardLayout>("summary");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -514,13 +514,6 @@ export function WrappedShareCard({
                   </div>
                 )}
               </div>
-
-              <p
-                className="relative z-10 text-center text-[8px] font-bold tracking-wide min-[900px]:text-[10px]"
-                style={{ color: activeVariant.muted }}
-              >
-                made with SaveState
-              </p>
             </div>
           )}
         </div>
@@ -530,7 +523,7 @@ export function WrappedShareCard({
           {controlsSlot}
 
           <div className="flex flex-wrap items-center justify-center gap-2 min-[900px]:flex-col min-[900px]:items-start min-[900px]:gap-3">
-            {/* Layout switch: existing Poster vs new Summary card */}
+            {/* Layout switch: Summary (default) vs Poster */}
             <div
               className="inline-flex items-center gap-1 rounded-full border p-1"
               style={{
@@ -538,7 +531,7 @@ export function WrappedShareCard({
                 borderColor: "var(--w-hero-border)",
               }}
             >
-              {(["poster", "summary"] as const).map((key) => {
+              {(["summary", "poster"] as const).map((key) => {
                 const active = layout === key;
                 return (
                   <button

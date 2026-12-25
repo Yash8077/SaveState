@@ -15,7 +15,7 @@ import 'wrapped_tokens.dart';
 
 enum _ShareFormat { story, square }
 
-enum _ShareLayout { poster, summary }
+enum _ShareLayout { summary, poster }
 
 class WrappedShareCard extends StatefulWidget {
   final WrappedData data;
@@ -39,7 +39,7 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
   final _boundaryKey = GlobalKey();
   int _variantIdx = 0;
   _ShareFormat _format = _ShareFormat.story;
-  _ShareLayout _layout = _ShareLayout.poster;
+  _ShareLayout _layout = _ShareLayout.summary;
   bool _busy = false;
 
   Future<void> _exportPng() async {
@@ -140,16 +140,16 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
           runSpacing: 8,
           children: [
             ChoiceChip(
-              label: const Text('Poster'),
-              selected: _layout == _ShareLayout.poster,
-              onSelected: (_) =>
-                  setState(() => _layout = _ShareLayout.poster),
-            ),
-            ChoiceChip(
               label: const Text('Summary'),
               selected: _layout == _ShareLayout.summary,
               onSelected: (_) =>
                   setState(() => _layout = _ShareLayout.summary),
+            ),
+            ChoiceChip(
+              label: const Text('Poster'),
+              selected: _layout == _ShareLayout.poster,
+              onSelected: (_) =>
+                  setState(() => _layout = _ShareLayout.poster),
             ),
             ChoiceChip(
               label: const Text('Story'),

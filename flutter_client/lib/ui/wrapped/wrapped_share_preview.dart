@@ -257,17 +257,6 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
                         _tierChip(active, fmt, 'bronze', data.trophies!.bronze),
                       ],
                     ),
-                  Center(
-                    child: Text(
-                      'made with SaveState',
-                      style: TextStyle(
-                        color: active.muted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),

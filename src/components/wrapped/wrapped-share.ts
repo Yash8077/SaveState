@@ -175,7 +175,7 @@ export async function renderShareCardPng(
 
   // 7. Tier counts ONLY if trophies?.available (with proportional unstretched trophy PNGs)
   if (showTrophies && data.trophies) {
-    const tierY = isStory ? gy + 94 : height - 168;
+    const tierY = isStory ? gy + 94 : height - 144;
     const boxW = Math.floor((width - pad * 2 - 36) / 4);
     const boxH = isStory ? 148 : 88;
     const tierVals = [
@@ -214,13 +214,6 @@ export async function renderShareCardPng(
     });
   }
 
-  // 8. Subtle footer
-  ctx.fillStyle = variant.muted;
-  ctx.font = "700 20px system-ui, -apple-system, sans-serif";
-  const footer = "made with SaveState";
-  const fw = ctx.measureText(footer).width;
-  ctx.fillText(footer, (width - fw) / 2, height - (isStory ? 44 : 30));
-
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("PNG export failed"))),
@@ -241,7 +234,7 @@ export async function copyWrappedPng(
   data: WrappedData,
   variant: ShareCardVariant,
   format: ShareCardFormat,
-  layout: ShareCardLayout = "poster",
+  layout: ShareCardLayout = "summary",
 ): Promise<void> {
   if (!canCopyShareImage()) {
     throw new Error("Clipboard image copy not supported in this browser");
@@ -257,7 +250,7 @@ export async function shareOrDownloadWrappedPng(
   data: WrappedData,
   variant: ShareCardVariant,
   format: ShareCardFormat = "story",
-  layout: ShareCardLayout = "poster",
+  layout: ShareCardLayout = "summary",
 ): Promise<"shared" | "downloaded"> {
   const blob =
     layout === "summary"
