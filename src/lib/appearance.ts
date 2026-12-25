@@ -8,7 +8,41 @@ export const ACCENTS = [
   { id: "rose", label: "Rose", accent: "#ffb4ab", fg: "#690005" },
 ] as const;
 
+export const APP_ICONS = [
+  {
+    id: "flagships",
+    label: "Flagships",
+    games: "GoW · Spider-Man · Yōtei · Astro",
+    src: "/icons/flagships.png",
+  },
+  {
+    id: "legends",
+    label: "Story Legends",
+    games: "Tsushima · Horizon · TLOU · Uncharted",
+    src: "/icons/legends.png",
+  },
+  {
+    id: "scifi",
+    label: "Sci-Fi & Speed",
+    games: "Ratchet · Helldivers · GT · Returnal",
+    src: "/icons/scifi.png",
+  },
+  {
+    id: "moody",
+    label: "Moody Icons",
+    games: "Bloodborne · Death Stranding · Ω · Yōtei",
+    src: "/icons/moody.png",
+  },
+  {
+    id: "heritage",
+    label: "Heritage",
+    games: "Spider-Man · Horizon · Sly · Astro",
+    src: "/icons/heritage.png",
+  },
+] as const;
+
 export type AccentId = (typeof ACCENTS)[number]["id"];
+export type AppIconId = (typeof APP_ICONS)[number]["id"];
 export type ThemeMode = "system" | "light" | "dark";
 export type WrappedPaletteMode = "dynamic" | "classic";
 
@@ -18,6 +52,7 @@ export type Appearance = {
   accent: AccentId;
   dynamic: boolean;
   wrappedPalette: WrappedPaletteMode;
+  appIcon: AppIconId;
 };
 
 const KEY = "savestate-appearance";
@@ -28,7 +63,12 @@ export const DEFAULT_APPEARANCE: Appearance = {
   accent: "teal",
   dynamic: false,
   wrappedPalette: "dynamic",
+  appIcon: "flagships",
 };
+
+export function appIconPath(id: AppIconId): string {
+  return APP_ICONS.find((item) => item.id === id)?.src ?? APP_ICONS[0].src;
+}
 
 function isAccent(value: unknown): value is AccentId {
   return ACCENTS.some((item) => item.id === value);
@@ -42,6 +82,10 @@ function isWrappedPalette(value: unknown): value is WrappedPaletteMode {
   return value === "dynamic" || value === "classic";
 }
 
+function isAppIcon(value: unknown): value is AppIconId {
+  return APP_ICONS.some((item) => item.id === value);
+}
+
 export function parseAppearance(raw: unknown): Appearance {
   if (!raw || typeof raw !== "object") return DEFAULT_APPEARANCE;
   const parsed = raw as Partial<Appearance>;
@@ -53,6 +97,7 @@ export function parseAppearance(raw: unknown): Appearance {
     wrappedPalette: isWrappedPalette(parsed.wrappedPalette)
       ? parsed.wrappedPalette
       : "dynamic",
+    appIcon: isAppIcon(parsed.appIcon) ? parsed.appIcon : "flagships",
   };
 }
 

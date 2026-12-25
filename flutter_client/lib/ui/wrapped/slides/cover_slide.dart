@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../models/wrapped_demo.dart';
-import '../../widgets/save_state_mark.dart';
 import '../../widgets/user_avatar.dart';
 import '../wrapped_motion.dart';
 import '../wrapped_palette.dart';
@@ -65,6 +64,29 @@ class _CoverSlideState extends State<CoverSlide>
     final posters = widget.data.topGames.take(3).toList();
     final tiltRad = (WrappedMotionTokens.introTiltDeg * math.pi) / 180;
 
+    final hintChip = widget.showHint
+        ? Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            decoration: BoxDecoration(
+              color: widget.palette.heroBg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: widget.palette.heroBorder),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              _preferTouchHint
+                  ? 'Swipe up to start'
+                  : 'Scroll or press the down key',
+              style: TextStyle(
+                color: accent,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          )
+        : null;
+
     final identityBlock = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment:
@@ -76,36 +98,46 @@ class _CoverSlideState extends State<CoverSlide>
           index: 0,
           fadeOnly: true,
           child: Container(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.symmetric(
+              horizontal: desktop ? 16 : 14,
+              vertical: desktop ? 12 : 10,
+            ),
             decoration: BoxDecoration(
-              color: widget.palette.heroBg.withValues(alpha: 0.72),
+              color: widget.palette.heroBg.withValues(alpha: 0.78),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
                 color: Colors.white.withValues(alpha: 0.16),
               ),
               boxShadow: [
                 BoxShadow(
-                  color: accent.withValues(alpha: 0.25),
+                  color: accent.withValues(alpha: 0.22),
                   blurRadius: 18,
                 ),
               ],
             ),
-            child: const SaveStateMark(size: 32),
+            child: Image.asset(
+              'assets/wrapped/ps-logo.png',
+              width: desktop ? 46 : 36,
+              height: desktop ? 36 : 28,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              semanticLabel: 'PlayStation',
+            ),
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: desktop ? 14 : 12),
         Text(
-          '${widget.data.year} WRAP-UP_',
+          '${widget.data.year} WRAP-UP',
           textAlign: desktop ? TextAlign.left : TextAlign.center,
           style: TextStyle(
             color: widget.palette.heroText,
-            fontSize: desktop ? 52 : 38,
+            fontSize: desktop ? 52 : 36,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.2,
             height: 1.05,
           ),
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: desktop ? 22 : 16),
         WrappedReveal(
           active: widget.active,
           resetToken: widget.resetToken,
@@ -122,7 +154,7 @@ class _CoverSlideState extends State<CoverSlide>
                 child: UserAvatar(
                   image: widget.data.profile.avatarAsset,
                   name: widget.data.profile.name,
-                  size: desktop ? 84 : 76,
+                  size: desktop ? 84 : 68,
                 ),
               ),
               const SizedBox(width: 14),
@@ -181,28 +213,9 @@ class _CoverSlideState extends State<CoverSlide>
             ],
           ),
         ),
-        if (widget.showHint) ...[
+        if (desktop && hintChip != null) ...[
           const SizedBox(height: 24),
-          Container(
-            height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            decoration: BoxDecoration(
-              color: widget.palette.heroBg,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: widget.palette.heroBorder),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              _preferTouchHint
-                  ? 'Swipe up to start'
-                  : 'Scroll or press the down key',
-              style: TextStyle(
-                color: accent,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
+          hintChip,
         ],
       ],
     );
@@ -271,11 +284,15 @@ class _CoverSlideState extends State<CoverSlide>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (posters.isNotEmpty) ...[
-          collageBlock,
-          const SizedBox(height: 18),
-        ],
         identityBlock,
+        if (posters.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          collageBlock,
+        ],
+        if (hintChip != null) ...[
+          const SizedBox(height: 18),
+          hintChip,
+        ],
       ],
     );
   }

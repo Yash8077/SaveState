@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import {
   ACCENTS,
+  APP_ICONS,
   type ThemeMode,
 } from "@/lib/appearance";
 import { HomeLayoutEditor } from "@/components/home-layout-editor";
@@ -313,16 +314,51 @@ function AppearancePane() {
       </section>
 
       <section className="rounded-xl bg-elevated p-4 sm:p-5">
+        <p className="text-sm font-medium text-muted">App icon</p>
+        <p className="mt-1 text-xs text-faint">
+          Choose one of five 4-world PlayStation memory-card icons. Updates the brand mark and tab icon immediately everywhere.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {APP_ICONS.map((icon) => {
+            const selected = appearance.appIcon === icon.id;
+            return (
+              <button
+                key={icon.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() =>
+                  setAppearance({ ...appearance, appIcon: icon.id })
+                }
+                className={cn(
+                  "flex flex-col items-center rounded-xl border p-3 text-center transition",
+                  selected
+                    ? "border-accent bg-accent/10"
+                    : "border-border bg-subtle hover:border-muted",
+                )}
+              >
+                <BrandMark
+                  iconId={icon.id}
+                  className="size-16 rounded-full shadow-sm"
+                  title={icon.label}
+                />
+                <span className="mt-2.5 text-sm font-medium">{icon.label}</span>
+                <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-faint">
+                  {icon.games}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="rounded-xl bg-elevated p-4 sm:p-5">
         <p className="text-sm font-medium text-muted">Material You</p>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Dynamic tints the cartridge mark, favicon, and chrome from the home banner.
-          On Android 12+ the app also reads your wallpaper, and on Android 13+ the
-          home-screen icon can follow Material You if Themed icons is enabled in
-          wallpaper settings.
+          Dynamic tints chrome from the home banner. On Android 12+ the app also reads your wallpaper, and on Android 13+ the home-screen icon can follow Material You using the chamfered memory-card monochrome layer when Themed icons is enabled.
         </p>
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-subtle px-3 py-3">
-          <BrandMark className="size-10" />
-          <p className="text-xs text-faint">Preview — the screen glow uses your current accent.</p>
+          <BrandMark className="size-10 shrink-0" />
+          <p className="text-xs text-faint">Active SaveState icon preview — shown in navigation, login, share cards, and the browser tab.</p>
         </div>
       </section>
     </div>

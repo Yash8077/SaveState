@@ -40,6 +40,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/avatars/
+    - assets/brand/
     - assets/trophies/
     - assets/wrapped/
     - assets/wrapped/posters/

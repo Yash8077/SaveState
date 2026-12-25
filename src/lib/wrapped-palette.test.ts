@@ -14,6 +14,7 @@ describe("wrapped-palette WCAG AA contrast", () => {
             accent: accent.id,
             dynamic: false,
             wrappedPalette: mode,
+            appIcon: "flagships",
           };
           const p = resolveWrappedPalette(mode, appearance, isDark);
 

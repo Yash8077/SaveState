@@ -66,6 +66,9 @@ jobs:
       - name: Install themed launcher icons
         run: python3 tool/apply_brand_icons.py
 
+      - name: Configure dynamic app icon aliases
+        run: python3 tool/configure_app_icons.py
+
       - name: Configure persistent release signing
         env:
           SAVESTATE_KEYSTORE_BASE64: ${{ secrets.SAVESTATE_KEYSTORE_BASE64 }}

@@ -321,16 +321,102 @@ class _AppearancePage extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 22),
+          Text(
+            'App icon',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Changes the SaveState icon inside the app and switches your Android launcher icon (some launchers take a moment to refresh).',
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          GridView.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 0.94,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            children: AppIconId.values.map((icon) {
+              final selected = theme.appIconId == icon;
+              return Material(
+                color: selected
+                    ? cs.primary.withValues(alpha: 0.12)
+                    : cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () async {
+                    final applied = await theme.setAppIcon(icon);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          applied
+                              ? 'App icon set to ${icon.label}'
+                              : 'In-app icon set to ${icon.label}',
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        width: selected ? 2 : 1,
+                        color: selected ? cs.primary : cs.outlineVariant,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SaveStateMark(size: 62, iconId: icon),
+                        const SizedBox(height: 8),
+                        Text(
+                          icon.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: selected ? cs.primary : cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          icon.games,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.2,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
           const SizedBox(height: 18),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
               backgroundColor: cs.surfaceContainerHighest,
-              child: const SaveStateMark(size: 26),
+              child: const SaveStateMark(size: 32),
             ),
             title: const Text('Material You'),
             subtitle: const Text(
-              'The cartridge glow follows your wallpaper when Dynamic is on. On Android 13+ enable Themed icons in wallpaper settings to tint the home-screen icon too.',
+              'Colors follow your wallpaper when Dynamic is on. On Android 13+ enable Themed icons in wallpaper settings to tint the home-screen memory-card icon too.',
             ),
           ),
         ],
