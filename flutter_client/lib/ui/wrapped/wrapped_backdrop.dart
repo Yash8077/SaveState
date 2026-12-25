@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../state/theme_controller.dart';
 import 'wrapped_backdrop_painters.dart';
 import 'wrapped_palette.dart';
+import 'wrapped_ps_symbols.dart';
 
 enum WrappedStageTheme { cobalt, glitch, dots, shards, waves, outro }
 
@@ -26,64 +28,61 @@ class WrappedBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final onHero = isHeroStageTheme(theme);
     final accentPrimary = heroAccent ?? palette.heroAccentA;
+    final isClassic = palette.mode == WrappedColorMode.classic;
     final Widget child;
     switch (theme) {
       case WrappedStageTheme.cobalt:
         child = Stack(
-          key: ValueKey('cobalt-${accentPrimary.hashCode}'),
+          key: ValueKey('cobalt-${palette.mode.name}-${accentPrimary.hashCode}'),
           fit: StackFit.expand,
           children: [
             DecoratedBox(
               decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.45),
-                  radius: 1.05,
-                  colors: [
-                    Color.lerp(palette.introBg, accentPrimary, 0.24)!,
-                    palette.introBg,
-                  ],
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: isClassic
+                      ? const [
+                          Color(0xFF0079DB),
+                          Color(0xFF004BAA),
+                          Color(0xFF00287C),
+                          Color(0xFF001460),
+                        ]
+                      : [
+                          Color.lerp(palette.introBg, accentPrimary, 0.42)!,
+                          palette.introBg,
+                          Color.lerp(palette.heroBg, Colors.black, 0.12)!,
+                        ],
                 ),
               ),
             ),
-            CustomPaint(
-              painter: WrappedScanlinePainter(
-                color: palette.heroText.withValues(alpha: 0.05),
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(
-                height: 22,
-                width: double.infinity,
-                child: CustomPaint(
-                  painter: WrappedBottomGlitchStripPainter(
-                    a: palette.heroAccentA,
-                    b: palette.heroAccentB,
-                    c: palette.heroAccentC,
-                  ),
-                ),
-              ),
-            ),
+            WrappedPsSymbols(palette: palette, opacity: 1.0),
           ],
         );
 
       case WrappedStageTheme.glitch:
         child = Stack(
-          key: ValueKey('glitch-${accentPrimary.hashCode}'),
+          key: ValueKey('glitch-${palette.mode.name}-${accentPrimary.hashCode}'),
           fit: StackFit.expand,
           children: [
-            ColoredBox(color: palette.heroBg),
-            CustomPaint(
-              painter: WrappedGlitchBeamsPainter(
-                a: accentPrimary,
-                c: palette.heroAccentC,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-0.2, -0.3),
+                  radius: 1.05,
+                  colors: isClassic
+                      ? [
+                          Color.lerp(const Color(0xFF005FBF), const Color(0xFF001460), 0.55)!,
+                          const Color(0xFF050B24),
+                        ]
+                      : [
+                          Color.lerp(palette.heroBg, accentPrimary, 0.26)!,
+                          palette.heroBg,
+                        ],
+                ),
               ),
             ),
-            CustomPaint(
-              painter: WrappedScanlinePainter(
-                color: palette.heroText.withValues(alpha: 0.06),
-              ),
-            ),
+            WrappedPsSymbols(palette: palette, opacity: 0.55),
           ],
         );
 
@@ -120,34 +119,30 @@ class WrappedBackdrop extends StatelessWidget {
 
       case WrappedStageTheme.outro:
         child = Stack(
-          key: ValueKey('outro-${accentPrimary.hashCode}'),
+          key: ValueKey('outro-${palette.mode.name}-${accentPrimary.hashCode}'),
           fit: StackFit.expand,
           children: [
             DecoratedBox(
               decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.25),
-                  radius: 1.0,
-                  colors: [
-                    Color.lerp(palette.introBg, accentPrimary, 0.2)!,
-                    palette.heroBg,
-                  ],
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: isClassic
+                      ? const [
+                          Color(0xFF0079DB),
+                          Color(0xFF004BAA),
+                          Color(0xFF00287C),
+                          Color(0xFF001460),
+                        ]
+                      : [
+                          Color.lerp(palette.introBg, palette.heroAccentB, 0.24)!,
+                          palette.introBg,
+                          palette.heroBg,
+                        ],
                 ),
               ),
             ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                height: 190,
-                width: double.infinity,
-                child: CustomPaint(
-                  painter: WrappedDotCanopyPainter(
-                    color: palette.heroText,
-                    baseOpacity: 0.2,
-                  ),
-                ),
-              ),
-            ),
+            WrappedPsSymbols(palette: palette, opacity: 0.8),
           ],
         );
 

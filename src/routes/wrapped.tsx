@@ -403,6 +403,7 @@ export function WrappedPage() {
               label={meta.label}
               theme={meta.theme}
               heroAccent={HERO_VAR_POOL[Math.abs(heroIdx) % 3]}
+              paletteMode={appearance.wrappedPalette}
               setRef={(el) => {
                 slideRefs.current[index] = el;
               }}

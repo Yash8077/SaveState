@@ -431,6 +431,171 @@ html[data-accent="rose"] {
   );
 }
 
+/* Floating PlayStation symbols backdrop (canonical △ × ○ □ shapes) */
+.wrapped-ps-stage-classic {
+  background: linear-gradient(
+    180deg,
+    #0079db 0%,
+    #0075d7 5%,
+    #006dcf 10%,
+    #0065c4 15%,
+    #005fbf 20%,
+    #0056b6 25%,
+    #0050b0 30%,
+    #004baa 35%,
+    #0046a5 40%,
+    #003f9f 45%,
+    #003895 50%,
+    #00348e 55%,
+    #002f86 60%,
+    #002c84 65%,
+    #00287c 70%,
+    #002576 75%,
+    #002173 80%,
+    #001f72 85%,
+    #001a69 90%,
+    #001763 95%,
+    #001460 100%
+  );
+}
+
+.wrapped-ps-stage-ambient::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 48% 36% at 38% 34%, rgba(30, 150, 255, 0.14) 0%, rgba(0, 80, 200, 0) 72%),
+    radial-gradient(ellipse 42% 34% at 68% 62%, rgba(10, 105, 255, 0.11) 0%, rgba(0, 45, 160, 0) 70%);
+  animation: wrapped-ps-ambient 24s ease-in-out infinite alternate;
+}
+
+.wrapped-ps-stage-dynamic::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 48% 36% at 38% 34%,
+      color-mix(in srgb, var(--w-hero-accent-a) 22%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 42% 34% at 68% 62%,
+      color-mix(in srgb, var(--w-hero-accent-c) 18%, transparent) 0%,
+      transparent 70%
+    );
+  animation: wrapped-ps-ambient 24s ease-in-out infinite alternate;
+}
+
+@keyframes wrapped-ps-ambient {
+  0% {
+    transform: translate3d(-4%, -2%, 0) scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-1%, 4%, 0) scale(1.02);
+    opacity: 0.8;
+  }
+}
+
+.wrapped-ps-sym {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s, 3.2vmin);
+  aspect-ratio: 1 / 1;
+  --ty: -50%;
+  opacity: 0;
+  filter: blur(var(--blur, 0vmin));
+  animation: wrapped-ps-drift var(--dur, 18s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes wrapped-ps-drift {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, var(--ty)) translate3d(0, 0, 0) scale(var(--s0, 0.85)) rotate(var(--r0, 0deg));
+  }
+  5% {
+    opacity: 0;
+  }
+  22% {
+    opacity: var(--peak, 0.72);
+  }
+  74% {
+    opacity: var(--peak, 0.72);
+  }
+  92% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, var(--ty)) translate3d(var(--dx, 10vw), var(--dy, -8vh), 0) scale(var(--s1, 1.12)) rotate(var(--r1, 90deg));
+  }
+}
+
+.wrapped-ps-sym.triangle {
+  --ty: -64.4%;
+  transform-origin: 50% 64.4%;
+  background: var(--c, #a8ceff);
+  clip-path: polygon(
+    evenodd,
+    50% 6.7%, 100% 93.3%, 0% 93.3%, 50% 6.7%,
+    50% 31.8%, 21.8% 80.7%, 78.2% 80.7%, 50% 31.8%
+  );
+  filter: blur(var(--blur, 0.05vmin)) drop-shadow(0 0 calc(var(--s) * 0.22) var(--glow, rgba(130, 190, 255, 0.42)));
+}
+
+.wrapped-ps-sym.circle {
+  border-radius: 50%;
+  border: calc(var(--s) * var(--t, 0.145)) solid var(--c, #209aff);
+  box-shadow:
+    0 0 calc(var(--s) * 0.26) var(--glow, rgba(30, 155, 255, 0.74)),
+    inset 0 0 calc(var(--s) * 0.14) var(--glow, rgba(30, 155, 255, 0.35));
+}
+
+.wrapped-ps-sym.square {
+  border: calc(var(--s) * var(--t, 0.125)) solid var(--c, #4aa6ff);
+  box-shadow:
+    0 0 calc(var(--s) * 0.2) var(--glow, rgba(65, 165, 255, 0.44)),
+    inset 0 0 calc(var(--s) * 0.08) var(--glow, rgba(65, 165, 255, 0.22));
+}
+
+.wrapped-ps-sym.cross::before,
+.wrapped-ps-sym.cross::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: var(--t, 22%);
+  border-radius: 999px;
+  background: var(--c, #1c92ff);
+  box-shadow: 0 0 calc(var(--s) * 0.24) var(--glow, rgba(26, 145, 255, 0.7));
+  transform: translate(-50%, -50%);
+}
+
+.wrapped-ps-sym.cross::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-ps-stage-ambient::before,
+  .wrapped-ps-stage-dynamic::before {
+    animation: none;
+  }
+  .wrapped-ps-sym {
+    animation: none !important;
+    opacity: var(--peak, 0.65);
+    transform: translate(-50%, var(--ty)) rotate(var(--r0, 0deg));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,43 +1,37 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { WrappedPaletteMode } from "@/lib/appearance";
 import { isHeroStageTheme, type WrappedStageTheme } from "./wrapped-hooks";
+import { WrappedPsSymbols } from "./wrapped-ps-symbols";
 
 export function WrappedBackdrop({
   theme,
   heroAccent = "var(--w-hero-accent-a)",
+  paletteMode = "dynamic",
 }: {
   theme: WrappedStageTheme;
   heroAccent?: string;
+  paletteMode?: WrappedPaletteMode;
 }) {
+  const isClassic = paletteMode === "classic";
+
   if (theme === "cobalt") {
     return (
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden transition-colors duration-200"
-        style={{
-          background: `radial-gradient(circle at 50% 24%, color-mix(in srgb, ${heroAccent} 24%, var(--w-intro-bg)) 0%, var(--w-intro-bg) 72%)`,
-        }}
+        className={`pointer-events-none absolute inset-0 overflow-hidden transition-colors duration-200 ${
+          isClassic
+            ? "wrapped-ps-stage-classic wrapped-ps-stage-ambient"
+            : "wrapped-ps-stage-dynamic"
+        }`}
+        style={
+          isClassic
+            ? undefined
+            : {
+                background: `linear-gradient(180deg, color-mix(in srgb, ${heroAccent} 42%, var(--w-intro-bg)) 0%, var(--w-intro-bg) 52%, color-mix(in srgb, var(--w-hero-bg) 88%, black) 100%)`,
+              }
+        }
       >
-        <div className="wrapped-scanlines absolute inset-0 opacity-60" />
-        <div className="absolute inset-x-0 bottom-0 h-6 overflow-hidden opacity-90">
-          <div className="flex h-full w-full items-end gap-1.5">
-            <span
-              className="h-3.5 w-[22%]"
-              style={{ backgroundColor: "var(--w-hero-accent-a)" }}
-            />
-            <span
-              className="h-2.5 w-[18%]"
-              style={{ backgroundColor: "var(--w-hero-accent-c)" }}
-            />
-            <span
-              className="h-4 w-[24%]"
-              style={{ backgroundColor: "var(--w-hero-accent-b)" }}
-            />
-            <span
-              className="h-2.5 flex-1"
-              style={{ backgroundColor: "var(--w-hero-accent-a)" }}
-            />
-          </div>
-        </div>
+        <WrappedPsSymbols classic={isClassic} opacity={1} />
       </div>
     );
   }
@@ -46,22 +40,16 @@ export function WrappedBackdrop({
     return (
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden transition-colors duration-200"
+        className={`pointer-events-none absolute inset-0 overflow-hidden transition-colors duration-200 ${
+          isClassic ? "wrapped-ps-stage-ambient" : "wrapped-ps-stage-dynamic"
+        }`}
         style={{
-          background: `radial-gradient(circle at 38% 36%, color-mix(in srgb, ${heroAccent} 28%, var(--w-hero-bg)) 0%, var(--w-hero-bg) 68%)`,
+          background: isClassic
+            ? `radial-gradient(circle at 40% 35%, color-mix(in srgb, #005fbf 45%, #001460) 0%, #050b24 72%)`
+            : `radial-gradient(circle at 38% 36%, color-mix(in srgb, ${heroAccent} 26%, var(--w-hero-bg)) 0%, var(--w-hero-bg) 72%)`,
         }}
       >
-        <div
-          className="absolute -left-24 -top-12 h-[130%] w-[52%] -skew-x-12 opacity-18"
-          style={{
-            background: `linear-gradient(180deg, ${heroAccent} 0%, transparent 80%)`,
-          }}
-        />
-        <div
-          className="absolute right-[-10%] top-[28%] h-40 w-[55%] -skew-x-12 opacity-16"
-          style={{ backgroundColor: "var(--w-hero-accent-c)" }}
-        />
-        <div className="wrapped-scanlines absolute inset-0 opacity-75" />
+        <WrappedPsSymbols classic={isClassic} opacity={0.55} />
       </div>
     );
   }
@@ -120,13 +108,21 @@ export function WrappedBackdrop({
     return (
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--w-hero-accent-b) 18%, var(--w-intro-bg)) 0%, var(--w-hero-bg) 75%)",
-        }}
+        className={`pointer-events-none absolute inset-0 overflow-hidden transition-colors duration-200 ${
+          isClassic
+            ? "wrapped-ps-stage-classic wrapped-ps-stage-ambient"
+            : "wrapped-ps-stage-dynamic"
+        }`}
+        style={
+          isClassic
+            ? undefined
+            : {
+                background:
+                  "linear-gradient(180deg, color-mix(in srgb, var(--w-hero-accent-b) 24%, var(--w-intro-bg)) 0%, var(--w-intro-bg) 48%, var(--w-hero-bg) 100%)",
+              }
+        }
       >
-        <div className="wrapped-dot-canopy absolute inset-x-0 top-0 h-60 opacity-70" />
+        <WrappedPsSymbols classic={isClassic} opacity={0.8} />
       </div>
     );
   }
@@ -148,6 +144,7 @@ export function WrappedSlideFrame({
   label,
   theme,
   heroAccent,
+  paletteMode = "dynamic",
   setRef,
   children,
 }: {
@@ -156,6 +153,7 @@ export function WrappedSlideFrame({
   label: string;
   theme: WrappedStageTheme;
   heroAccent?: string;
+  paletteMode?: WrappedPaletteMode;
   setRef: (el: HTMLElement | null) => void;
   children: ReactNode;
 }) {
@@ -175,7 +173,11 @@ export function WrappedSlideFrame({
         } as CSSProperties
       }
     >
-      <WrappedBackdrop theme={theme} heroAccent={heroAccent} />
+      <WrappedBackdrop
+        theme={theme}
+        heroAccent={heroAccent}
+        paletteMode={paletteMode}
+      />
       <div className="relative z-10 mx-auto flex w-full max-w-[1360px] flex-1 flex-col items-center justify-start px-4 pb-8 pt-24 sm:px-8 min-[900px]:justify-center min-[900px]:px-14 min-[900px]:pr-20 min-[900px]:pt-20">
         {children}
       </div>
