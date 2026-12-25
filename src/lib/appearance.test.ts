@@ -14,17 +14,24 @@ describe("parseAppearance", () => {
       oled: true,
       accent: "rose",
       dynamic: true,
+      wrappedPalette: "classic",
     });
     assert.equal(parsed.mode, "light");
     assert.equal(parsed.oled, true);
     assert.equal(parsed.accent, "rose");
     assert.equal(parsed.dynamic, true);
+    assert.equal(parsed.wrappedPalette, "classic");
   });
 
   it("ignores unknown accents and modes", () => {
-    const parsed = parseAppearance({ mode: "neon", accent: "chartreuse" });
+    const parsed = parseAppearance({
+      mode: "neon",
+      accent: "chartreuse",
+      wrappedPalette: "retro",
+    });
     assert.equal(parsed.mode, "dark");
     assert.equal(parsed.accent, "teal");
     assert.equal(parsed.dynamic, false);
+    assert.equal(parsed.wrappedPalette, "dynamic");
   });
 });

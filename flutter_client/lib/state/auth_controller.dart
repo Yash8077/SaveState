@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -5,10 +6,32 @@ import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 
+typedef TokenReader = Future<String?> Function(String key);
+typedef TokenWriter = Future<void> Function(String key, String value);
+typedef TokenDeleter = Future<void> Function(String key);
+typedef PrefsLoader = Future<SharedPreferences> Function();
+
 class AuthController extends ChangeNotifier {
-  AuthController(this.api);
+  AuthController(
+    this.api, {
+    TokenReader? readToken,
+    TokenWriter? writeToken,
+    TokenDeleter? deleteToken,
+    PrefsLoader? loadPrefs,
+    Duration storageTimeout = const Duration(seconds: 4),
+  })  : _readToken = readToken ?? ((key) => _storage.read(key: key)),
+        _writeToken =
+            writeToken ?? ((key, value) => _storage.write(key: key, value: value)),
+        _deleteToken = deleteToken ?? ((key) => _storage.delete(key: key)),
+        _loadPrefs = loadPrefs ?? SharedPreferences.getInstance,
+        _storageTimeout = storageTimeout;
 
   final ApiClient api;
+  final TokenReader _readToken;
+  final TokenWriter _writeToken;
+  final TokenDeleter _deleteToken;
+  final PrefsLoader _loadPrefs;
+  final Duration _storageTimeout;
   static const _storage = FlutterSecureStorage();
   static const _key = 'savestate.session';
   static const _userKey = 'savestate.user_v1';
@@ -19,34 +42,86 @@ class AuthController extends ChangeNotifier {
 
   bool get isSignedIn => user != null;
 
+  Future<SharedPreferences?> _safePrefs() async {
+    try {
+      return await _loadPrefs().timeout(_storageTimeout);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String?> _safeReadToken() async {
+    try {
+      return await _readToken(_key).timeout(_storageTimeout);
+    } catch (_) {
+      await _safeDeleteToken();
+      return null;
+    }
+  }
+
+  Future<void> _safeWriteToken(String value) async {
+    try {
+      await _writeToken(_key, value).timeout(_storageTimeout);
+    } catch (_) {}
+  }
+
+  Future<void> _safeDeleteToken() async {
+    try {
+      await _deleteToken(_key).timeout(const Duration(seconds: 2));
+    } catch (_) {}
+  }
+
   Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = await _storage.read(key: _key);
-    api.sessionToken = token;
-    if (token != null) {
-      final cached = prefs.getString(_userKey);
-      if (cached != null) {
+    SharedPreferences? prefs;
+    String? token;
+    try {
+      final results = await Future.wait<Object?>([
+        _safePrefs(),
+        _safeReadToken(),
+      ]);
+      prefs = results[0] as SharedPreferences?;
+      token = results[1] as String?;
+      api.sessionToken = token;
+      if (token != null && token.isNotEmpty) {
+        final cached = prefs?.getString(_userKey);
+        if (cached != null) {
+          try {
+            final decoded = jsonDecode(cached);
+            if (decoded is Map) {
+              user = AuthUser.fromJson(Map<String, dynamic>.from(decoded));
+            }
+          } catch (_) {}
+        }
+      } else {
+        user = null;
+        api.sessionToken = null;
         try {
-          final decoded = jsonDecode(cached);
-          if (decoded is Map) {
-            user = AuthUser.fromJson(Map<String, dynamic>.from(decoded));
-          }
+          await prefs?.remove(_userKey);
         } catch (_) {}
       }
+    } catch (_) {
+      token = null;
+      user = null;
+      api.sessionToken = null;
+    } finally {
+      ready = true;
+      notifyListeners();
     }
-    ready = true;
-    notifyListeners();
-    if (token == null) return;
+    if (token == null || token.isEmpty) return;
     try {
       final next = await api.getSession();
       if (next == null) {
         user = null;
         api.sessionToken = null;
-        await _storage.delete(key: _key);
-        await prefs.remove(_userKey);
+        await _safeDeleteToken();
+        try {
+          await prefs?.remove(_userKey);
+        } catch (_) {}
       } else {
         user = next;
-        await prefs.setString(_userKey, jsonEncode(next.toJson()));
+        try {
+          await prefs?.setString(_userKey, jsonEncode(next.toJson()));
+        } catch (_) {}
       }
     } catch (_) {
       /* keep the cached user so Home can still load the library */
@@ -97,19 +172,25 @@ class AuthController extends ChangeNotifier {
     await api.signOut();
     api.sessionToken = null;
     user = null;
-    await _storage.delete(key: _key);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_userKey);
-    await api.clearUserCaches();
+    await _safeDeleteToken();
+    final prefs = await _safePrefs();
+    try {
+      await prefs?.remove(_userKey);
+    } catch (_) {}
+    try {
+      await api.clearUserCaches();
+    } catch (_) {}
     notifyListeners();
   }
 
   Future<void> _setSession(String token, AuthUser next) async {
     api.sessionToken = token;
     user = next;
-    await _storage.write(key: _key, value: token);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userKey, jsonEncode(next.toJson()));
+    await _safeWriteToken(token);
+    final prefs = await _safePrefs();
+    try {
+      await prefs?.setString(_userKey, jsonEncode(next.toJson()));
+    } catch (_) {}
     notifyListeners();
   }
 
@@ -121,8 +202,10 @@ class AuthController extends ChangeNotifier {
       name: name,
       image: image,
     );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userKey, jsonEncode(user!.toJson()));
+    final prefs = await _safePrefs();
+    try {
+      await prefs?.setString(_userKey, jsonEncode(user!.toJson()));
+    } catch (_) {}
     notifyListeners();
   }
 }

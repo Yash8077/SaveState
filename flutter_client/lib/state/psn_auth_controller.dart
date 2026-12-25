@@ -28,7 +28,7 @@ class PsnAuthController extends ChangeNotifier {
       final raw = await api.getSyncStatus();
       status = PsnAuthStatus.fromJson(raw['psnAuth']);
       hidden = await _storedHidden(status);
-    } on ApiException {
+    } catch (_) {
       hidden = await _storedHidden(status);
     }
     notifyListeners();
@@ -38,8 +38,11 @@ class PsnAuthController extends ChangeNotifier {
   Future<void> dismiss() async {
     final key = psnBannerDismissKey(status, DateTime.now());
     if (key == null) return;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(key, true);
+    try {
+      final prefs = await SharedPreferences.getInstance()
+          .timeout(const Duration(seconds: 4));
+      await prefs.setBool(key, true);
+    } catch (_) {}
     hidden = true;
     notifyListeners();
   }
@@ -47,7 +50,12 @@ class PsnAuthController extends ChangeNotifier {
   Future<bool> _storedHidden(PsnAuthStatus next) async {
     final key = psnBannerDismissKey(next, DateTime.now());
     if (key == null) return true;
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(key) ?? false;
+    try {
+      final prefs = await SharedPreferences.getInstance()
+          .timeout(const Duration(seconds: 4));
+      return prefs.getBool(key) ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 }

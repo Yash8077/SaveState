@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+
+import '../../../models/wrapped_demo.dart';
+import '../../../models/wrapped_derived.dart';
+import '../wrapped_motion.dart';
+import '../wrapped_palette.dart';
+import '../wrapped_poster.dart';
+
+class LookingBackSlide extends StatelessWidget {
+  final WrappedData data;
+  final WrappedPalette palette;
+  final bool active;
+  final String resetToken;
+  final Color? accentColor;
+
+  const LookingBackSlide({
+    super.key,
+    required this.data,
+    required this.palette,
+    required this.active,
+    required this.resetToken,
+    this.accentColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final accent = accentColor ?? palette.heroAccentA;
+    final newCount = data.totals.newGamesTried;
+    final mosaic = lookingBackMosaic(data, 15);
+
+    final heroPanel = Column(
+      crossAxisAlignment:
+          desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        WrappedTypeHeading(
+          text: 'LOOKING BACK AT ${data.year}',
+          active: active,
+          resetToken: resetToken,
+          palette: palette,
+          onHero: true,
+          accentColor: accent,
+          textAlign: desktop ? TextAlign.left : TextAlign.center,
+        ),
+        const SizedBox(height: 16),
+        WrappedReveal(
+          active: active,
+          resetToken: resetToken,
+          index: 0,
+          fadeOnly: true,
+          child: Column(
+            crossAxisAlignment:
+                desktop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+              Text(
+                'You jumped into',
+                style: TextStyle(
+                  color: palette.heroMuted,
+                  fontSize: desktop ? 21 : 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              CountUpText(
+                value: data.totals.gamesPlayed,
+                active: active,
+                resetToken: resetToken,
+                style: TextStyle(
+                  color: accent,
+                  fontSize: desktop ? 116 : 84,
+                  fontWeight: FontWeight.w900,
+                  height: 0.96,
+                ),
+              ),
+              Text(
+                'games',
+                style: TextStyle(
+                  color: palette.heroText,
+                  fontSize: desktop ? 28 : 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (newCount != null) ...[
+          const SizedBox(height: 18),
+          WrappedReveal(
+            active: active,
+            resetToken: resetToken,
+            index: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              decoration: BoxDecoration(
+                color: palette.heroBg.withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: palette.heroBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: desktop
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    newCount > 0
+                        ? 'Including $newCount new adventures tried for the first time.'
+                        : 'Every game brought a different pace.',
+                    textAlign: desktop ? TextAlign.left : TextAlign.center,
+                    style: TextStyle(
+                      color: palette.heroText,
+                      fontSize: desktop ? 16 : 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final mosaicGrid = WrappedReveal(
+      active: active,
+      resetToken: resetToken,
+      index: 0,
+      fadeOnly: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: desktop ? 600 : 420),
+        child: GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: mosaic.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: mosaic.length <= 5 ? mosaic.length.clamp(1, 5).toInt() : 5,
+            crossAxisSpacing: desktop ? 10 : 6,
+            mainAxisSpacing: desktop ? 10 : 6,
+            childAspectRatio: 0.75,
+          ),
+          itemBuilder: (_, idx) {
+            final g = mosaic[idx];
+            return WrappedReveal(
+              active: active,
+              resetToken: resetToken,
+              index: idx % 5,
+              fadeOnly: true,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: palette.heroBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: idx == 0 ? accent : palette.heroBorder,
+                    width: idx == 0 ? 1.8 : 1,
+                  ),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: WrappedPoster(
+                  title: g.title,
+                  coverUrl: g.coverUrl,
+                  compact: true,
+                  showTitle: false,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+    if (desktop) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(flex: 7, child: Center(child: mosaicGrid)),
+          const SizedBox(width: 44),
+          Expanded(flex: 5, child: heroPanel),
+        ],
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        mosaicGrid,
+        const SizedBox(height: 22),
+        heroPanel,
+      ],
+    );
+  }
+}

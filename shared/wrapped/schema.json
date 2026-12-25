@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://savestate.app/schemas/wrapped-v1.json",
+  "title": "SaveState Wrap-Up Contract (v1)",
+  "description": "Single canonical JSON contract consumed identically by both Web (/wrapped) and Flutter (WrappedScreen). Unknown values must be null rather than invented. Trophy slides remain gated unless trophies.available && trophies.hasEarnDates are both true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "year",
+    "profile",
+    "totals",
+    "topGames",
+    "genres",
+    "rhythm",
+    "months",
+    "hallOfFame",
+    "trophies",
+    "yearTheme"
+  ],
+  "properties": {
+    "schema": { "const": 1 },
+    "year": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+    "profile": {
+      "type": "object",
+      "required": ["name", "joinedYear", "avatarAsset"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "joinedYear": { "type": ["integer", "null"], "minimum": 1990, "maximum": 2100 },
+        "avatarAsset": { "type": "string" }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "required": ["hours", "gamesPlayed", "newGamesTried"],
+      "properties": {
+        "hours": { "type": "number", "minimum": 0 },
+        "gamesPlayed": { "type": "integer", "minimum": 0 },
+        "newGamesTried": { "type": ["integer", "null"], "minimum": 0 },
+        "avgHoursPerActiveDay": { "type": ["number", "null"], "minimum": 0 }
+      }
+    },
+    "topGames": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["rank", "title", "hours", "pctOfTotal", "sessions", "coverUrl", "trophies"],
+        "properties": {
+          "rank": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "title": { "type": "string", "minLength": 1 },
+          "hours": { "type": "number", "minimum": 0 },
+          "pctOfTotal": { "type": "number", "minimum": 0, "maximum": 100 },
+          "sessions": { "type": ["integer", "null"], "minimum": 0 },
+          "coverUrl": { "type": ["string", "null"] },
+          "trophies": { "type": ["integer", "null"], "minimum": 0 }
+        }
+      }
+    },
+    "mosaicGames": {
+      "type": "array",
+      "maxItems": 15,
+      "items": {
+        "type": "object",
+        "required": ["title", "coverUrl"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "coverUrl": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "genres": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["name", "pct"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "pct": { "type": "number", "minimum": 0, "maximum": 100 },
+          "topGameCover": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "rhythm": {
+      "type": "object",
+      "required": ["daysPlayed", "longestStreak", "weekdayHours", "biggestDay", "mostReturnedGame"],
+      "properties": {
+        "daysPlayed": { "type": "integer", "minimum": 0 },
+        "longestStreak": { "type": "integer", "minimum": 0 },
+        "weekdayHours": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": { "type": "number", "minimum": 0 }
+        },
+        "biggestDay": {
+          "type": "object",
+          "required": ["date", "hours", "game"],
+          "properties": {
+            "date": { "type": "string" },
+            "hours": { "type": "number", "minimum": 0 },
+            "game": { "type": "string" }
+          }
+        },
+        "mostReturnedGame": {
+          "type": "object",
+          "required": ["title", "daysPlayed"],
+          "properties": {
+            "title": { "type": "string" },
+            "daysPlayed": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "months": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["month", "hours", "gamesPlayed", "topGame", "trophies"],
+        "properties": {
+          "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+          "hours": { "type": "number", "minimum": 0 },
+          "gamesPlayed": { "type": "integer", "minimum": 0 },
+          "topGame": {
+            "type": "object",
+            "required": ["title", "hours", "coverUrl"],
+            "properties": {
+              "title": { "type": "string" },
+              "hours": { "type": "number", "minimum": 0 },
+              "coverUrl": { "type": ["string", "null"] }
+            }
+          },
+          "trophies": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "required": ["total", "platinum", "gold", "silver", "bronze"],
+                "properties": {
+                  "total": { "type": "integer", "minimum": 0 },
+                  "platinum": { "type": "integer", "minimum": 0 },
+                  "gold": { "type": "integer", "minimum": 0 },
+                  "silver": { "type": "integer", "minimum": 0 },
+                  "bronze": { "type": "integer", "minimum": 0 }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "hallOfFame": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["year", "title", "coverUrl"],
+        "properties": {
+          "year": { "type": "integer", "minimum": 1990, "maximum": 2100 },
+          "title": { "type": "string", "minLength": 1 },
+          "coverUrl": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "trophies": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": [
+            "available",
+            "hasEarnDates",
+            "total",
+            "level",
+            "growthPct",
+            "tiers",
+            "highlights",
+            "biggestHaulGame"
+          ],
+          "properties": {
+            "available": { "type": "boolean" },
+            "hasEarnDates": { "type": "boolean" },
+            "total": { "type": "integer", "minimum": 0 },
+            "level": { "type": ["integer", "null"], "minimum": 1, "maximum": 999 },
+            "growthPct": { "type": ["number", "null"], "minimum": 0 },
+            "tiers": {
+              "type": "object",
+              "required": ["platinum", "gold", "silver", "bronze"],
+              "properties": {
+                "platinum": { "type": "integer", "minimum": 0 },
+                "gold": { "type": "integer", "minimum": 0 },
+                "silver": { "type": "integer", "minimum": 0 },
+                "bronze": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "highlights": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "array",
+                  "maxItems": 8,
+                  "items": {
+                    "type": "object",
+                    "required": ["game", "coverUrl", "tier", "title", "desc"],
+                    "properties": {
+                      "game": { "type": "string", "minLength": 1 },
+                      "coverUrl": { "type": ["string", "null"] },
+                      "tier": { "enum": ["platinum", "gold", "silver", "bronze"] },
+                      "title": { "type": "string", "minLength": 1 },
+                      "desc": { "type": "string" },
+                      "date": { "type": ["string", "null"] }
+                    }
+                  }
+                }
+              ]
+            },
+            "biggestHaulGame": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "yearTheme": {
+      "type": "object",
+      "required": ["glitchPattern", "accentOrder"],
+      "properties": {
+        "word": { "type": ["string", "null"] },
+        "glitchPattern": { "enum": [0, 1, 2] },
+        "accentOrder": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": { "type": "integer" }
+        }
+      }
+    }
+  }
+}

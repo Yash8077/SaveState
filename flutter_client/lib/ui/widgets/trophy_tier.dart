@@ -35,6 +35,7 @@ class TrophyTierIcon extends StatelessWidget {
   final double size;
   final bool faded;
   final bool graded;
+  final bool shrinkWrapWidth;
 
   const TrophyTierIcon({
     super.key,
@@ -42,6 +43,7 @@ class TrophyTierIcon extends StatelessWidget {
     this.size = 22,
     this.faded = false,
     this.graded = true,
+    this.shrinkWrapWidth = false,
   });
 
   @override
@@ -51,15 +53,14 @@ class TrophyTierIcon extends StatelessWidget {
     final drawn = size * scale;
 
     return SizedBox(
-      width: slot,
-      height: slot,
+      width: shrinkWrapWidth ? null : slot,
+      height: shrinkWrapWidth ? drawn : slot,
       child: Opacity(
         opacity: faded ? 0.38 : 1,
         child: Center(
           child: Image.asset(
             trophyTierAsset(type),
             height: drawn,
-            width: drawn,
             fit: BoxFit.contain,
             filterQuality: FilterQuality.high,
             gaplessPlayback: true,

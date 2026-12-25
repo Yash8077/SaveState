@@ -270,6 +270,49 @@ function AppearancePane() {
       </section>
 
       <section className="rounded-xl bg-elevated p-4 sm:p-5">
+        <p className="text-sm font-medium text-muted">Wrap-Up colors</p>
+        <p className="mt-1 text-xs text-faint">
+          Choose between your SaveState theme scheme or the classic cobalt &amp; neon PlayStation look.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              setAppearance({ ...appearance, wrappedPalette: "dynamic" })
+            }
+            className={cn(
+              "min-h-12 rounded-xl border px-3 py-3 text-left transition",
+              appearance.wrappedPalette === "dynamic"
+                ? "border-accent bg-accent/10"
+                : "border-border bg-subtle",
+            )}
+          >
+            <span className="dynamic-preview block h-10 rounded-lg ring-1 ring-border" />
+            <span className="mt-2 block text-sm font-medium">Dynamic</span>
+            <span className="text-xs text-faint">Follows app accent</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setAppearance({ ...appearance, wrappedPalette: "classic" })
+            }
+            className={cn(
+              "min-h-12 rounded-xl border px-3 py-3 text-left transition",
+              appearance.wrappedPalette === "classic"
+                ? "border-accent bg-accent/10"
+                : "border-border bg-subtle",
+            )}
+          >
+            <span className="wrapped-classic-preview block h-10 rounded-lg ring-1 ring-border" />
+            <span className="mt-2 block text-sm font-medium">
+              Classic PlayStation
+            </span>
+            <span className="text-xs text-faint">Cobalt, cyan &amp; lime</span>
+          </button>
+        </div>
+      </section>
+
+      <section className="rounded-xl bg-elevated p-4 sm:p-5">
         <p className="text-sm font-medium text-muted">Material You</p>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           Dynamic tints the cartridge mark, favicon, and chrome from the home banner.
