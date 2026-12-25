@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import {
   computeSharePct,
   type WrappedData,
@@ -16,7 +15,6 @@ export function TopDetailsSlide({
   data,
   seen,
   accent = "var(--w-accent-b)",
-  onAccent = "var(--w-on-accent-b)",
   heroAccent = "var(--w-hero-accent-b)",
   onSelectGame,
 }: {
@@ -73,18 +71,9 @@ export function TopDetailsSlide({
                   onClick={() => onSelectGame(game)}
                   className="relative z-10 flex size-full flex-col justify-between p-5 text-left"
                 >
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-start">
                     <span className="text-3xl font-black text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] tabular-nums min-[900px]:text-4xl">
                       #{game.rank}
-                    </span>
-                    <span
-                      className="grid size-11 place-items-center rounded-full shadow-lg transition hover:scale-105"
-                      style={{
-                        backgroundColor: accent,
-                        color: onAccent,
-                      }}
-                    >
-                      <Plus className="size-4 stroke-[2.7]" />
                     </span>
                   </div>
 

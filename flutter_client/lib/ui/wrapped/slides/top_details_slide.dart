@@ -111,8 +111,7 @@ class TopDetailsSlide extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment: MainAxisAlignment.start,
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.symmetric(
@@ -129,27 +128,6 @@ class TopDetailsSlide extends StatelessWidget {
                                         color: palette.onAccentA,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withValues(alpha: 0.65),
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: Colors.white24,
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'Tap for details',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ),

@@ -192,15 +192,28 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                                     Divider(color: palette.border, height: 6),
                                     Row(
                                       mainAxisAlignment:
-                                          MainAxisAlignment.spaceAround,
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
-                                        _miniTier('platinum',
-                                            m.trophies!.platinum),
-                                        _miniTier('gold', m.trophies!.gold),
                                         _miniTier(
-                                            'silver', m.trophies!.silver),
+                                          'platinum',
+                                          m.trophies!.platinum,
+                                          desktop,
+                                        ),
                                         _miniTier(
-                                            'bronze', m.trophies!.bronze),
+                                          'gold',
+                                          m.trophies!.gold,
+                                          desktop,
+                                        ),
+                                        _miniTier(
+                                          'silver',
+                                          m.trophies!.silver,
+                                          desktop,
+                                        ),
+                                        _miniTier(
+                                          'bronze',
+                                          m.trophies!.bronze,
+                                          desktop,
+                                        ),
                                       ],
                                     ),
                                   ],
@@ -253,22 +266,22 @@ class MonthlyBreakdownSlide extends StatelessWidget {
     );
   }
 
-  Widget _miniTier(String tier, int count) {
-    return Column(
+  Widget _miniTier(String tier, int count, bool desktop) {
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         TrophyTierIcon(
           type: tier,
-          size: 20,
+          size: desktop ? 32 : 28,
           graded: false,
           shrinkWrapWidth: true,
         ),
-        const SizedBox(height: 3),
+        SizedBox(width: desktop ? 6 : 4),
         Text(
           '$count',
           style: TextStyle(
             color: palette.text,
-            fontSize: 13.5,
+            fontSize: desktop ? 15.5 : 13.5,
             fontWeight: FontWeight.w900,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),

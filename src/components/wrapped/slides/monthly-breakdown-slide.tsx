@@ -1,5 +1,5 @@
 import {
-  TrophyTierIcon,
+  trophyTierSrc,
   trophyTiers,
 } from "@/components/trophy-tier";
 import {
@@ -110,16 +110,20 @@ export function MonthlyBreakdownSlide({
                         </span>
                       </div>
                       <div
-                        className="mt-1 grid grid-cols-4 gap-1 border-t pt-3 text-center"
+                        className="mt-1 flex items-center justify-between gap-2 border-t pt-3.5"
                         style={{ borderColor: "var(--w-border)" }}
                       >
                         {trophyTiers.map((tier) => (
                           <div
                             key={tier}
-                            className="flex flex-col items-center gap-1"
+                            className="flex items-center gap-1 min-[900px]:gap-1.5"
                           >
-                            <TrophyTierIcon type={tier} size={22} graded={false} />
-                            <span className="text-sm font-black tabular-nums">
+                            <img
+                              src={trophyTierSrc(tier)}
+                              alt={tier}
+                              className="h-7 w-auto shrink-0 object-contain min-[900px]:h-8"
+                            />
+                            <span className="text-sm font-black tabular-nums min-[900px]:text-base">
                               {m.trophies![tier]}
                             </span>
                           </div>
