@@ -489,6 +489,25 @@ html[data-accent="rose"] {
   animation: wrapped-ps-ambient 24s ease-in-out infinite alternate;
 }
 
+.wrapped-ps-stage-content-ambient::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 52% 40% at 24% 28%,
+      color-mix(in srgb, var(--w-stage-glow, var(--w-accent-a)) 20%, transparent) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 44% 38% at 78% 72%,
+      color-mix(in srgb, var(--w-stage-glow-alt, var(--w-accent-c)) 14%, transparent) 0%,
+      transparent 70%
+    );
+  animation: wrapped-ps-ambient 24s ease-in-out infinite alternate;
+}
+
 @keyframes wrapped-ps-ambient {
   0% {
     transform: translate3d(-4%, -2%, 0) scale(1);
@@ -586,7 +605,8 @@ html[data-accent="rose"] {
 
 @media (prefers-reduced-motion: reduce) {
   .wrapped-ps-stage-ambient::before,
-  .wrapped-ps-stage-dynamic::before {
+  .wrapped-ps-stage-dynamic::before,
+  .wrapped-ps-stage-content-ambient::before {
     animation: none;
   }
   .wrapped-ps-sym {

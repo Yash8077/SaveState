@@ -29,6 +29,7 @@ class WrappedBackdrop extends StatelessWidget {
     final onHero = isHeroStageTheme(theme);
     final accentPrimary = heroAccent ?? palette.heroAccentA;
     final isClassic = palette.mode == WrappedColorMode.classic;
+    final isDark = palette.isDark;
     final Widget child;
     switch (theme) {
       case WrappedStageTheme.cobalt:
@@ -72,7 +73,11 @@ class WrappedBackdrop extends StatelessWidget {
                   radius: 1.05,
                   colors: isClassic
                       ? [
-                          Color.lerp(const Color(0xFF005FBF), const Color(0xFF001460), 0.55)!,
+                          Color.lerp(
+                            const Color(0xFF005FBF),
+                            const Color(0xFF001460),
+                            0.55,
+                          )!,
                           const Color(0xFF050B24),
                         ]
                       : [
@@ -83,37 +88,6 @@ class WrappedBackdrop extends StatelessWidget {
               ),
             ),
             WrappedPsSymbols(palette: palette, opacity: 0.55),
-          ],
-        );
-
-      case WrappedStageTheme.shards:
-        child = Stack(
-          key: const ValueKey('shards'),
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: palette.stageBg),
-            CustomPaint(
-              painter: WrappedShardsPainter(
-                a: palette.accentA.withValues(alpha: 0.16),
-                b: palette.accentB.withValues(alpha: 0.2),
-                c: palette.accentC.withValues(alpha: 0.16),
-              ),
-            ),
-          ],
-        );
-
-      case WrappedStageTheme.waves:
-        child = Stack(
-          key: const ValueKey('waves'),
-          fit: StackFit.expand,
-          children: [
-            ColoredBox(color: palette.stageBg),
-            CustomPaint(
-              painter: WrappedWavesPainter(
-                a: palette.accentA.withValues(alpha: 0.16),
-                b: palette.accentB.withValues(alpha: 0.14),
-              ),
-            ),
           ],
         );
 
@@ -146,25 +120,82 @@ class WrappedBackdrop extends StatelessWidget {
           ],
         );
 
+      case WrappedStageTheme.shards:
+      case WrappedStageTheme.waves:
       case WrappedStageTheme.dots:
+        final stageColors = isClassic
+            ? (isDark
+                ? [
+                    Color.lerp(const Color(0xFF081A46), accentPrimary, 0.14)!,
+                    const Color(0xFF07112B),
+                    const Color(0xFF040917),
+                  ]
+                : [
+                    Color.lerp(const Color(0xFFEAF0FC), accentPrimary, 0.10)!,
+                    const Color(0xFFF2F6FD),
+                    const Color(0xFFE6EEFB),
+                  ])
+            : (isDark
+                ? [
+                    Color.lerp(palette.stageBg, accentPrimary, 0.18)!,
+                    palette.stageBg,
+                    Color.lerp(palette.stageBg, palette.heroBg, 0.30)!,
+                  ]
+                : [
+                    Color.lerp(palette.stageBg, accentPrimary, 0.11)!,
+                    palette.stageBg,
+                    Color.lerp(palette.stageBg, palette.accentC, 0.08)!,
+                  ]);
         child = Stack(
-          key: const ValueKey('dots'),
+          key: ValueKey(
+            '${theme.name}-${palette.mode.name}-${isDark ? 'd' : 'l'}-${accentPrimary.hashCode}',
+          ),
           fit: StackFit.expand,
           children: [
-            ColoredBox(color: palette.stageBg),
-            Align(
-              alignment: Alignment.topCenter,
-              child: SizedBox(
-                height: 190,
-                width: double.infinity,
-                child: CustomPaint(
-                  painter: WrappedDotCanopyPainter(
-                    color: onHero ? palette.heroText : palette.text,
-                    baseOpacity: 0.16,
-                  ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: stageColors,
                 ),
               ),
             ),
+            WrappedPsSymbols(
+              palette: palette,
+              variant: WrappedPsSymbolsVariant.bokeh,
+              opacity: isDark ? 0.56 : 0.24,
+              accentTint: accentPrimary,
+            ),
+            if (theme == WrappedStageTheme.shards)
+              CustomPaint(
+                painter: WrappedShardsPainter(
+                  a: palette.accentA.withValues(alpha: 0.10),
+                  b: palette.accentB.withValues(alpha: 0.12),
+                  c: palette.accentC.withValues(alpha: 0.10),
+                ),
+              )
+            else if (theme == WrappedStageTheme.waves)
+              CustomPaint(
+                painter: WrappedWavesPainter(
+                  a: palette.accentA.withValues(alpha: 0.12),
+                  b: palette.accentB.withValues(alpha: 0.10),
+                ),
+              )
+            else
+              Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  height: 190,
+                  width: double.infinity,
+                  child: CustomPaint(
+                    painter: WrappedDotCanopyPainter(
+                      color: onHero ? palette.heroText : palette.text,
+                      baseOpacity: 0.09,
+                    ),
+                  ),
+                ),
+              ),
           ],
         );
     }

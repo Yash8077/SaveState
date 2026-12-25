@@ -6,6 +6,8 @@ import '../../state/theme_controller.dart';
 import 'wrapped_motion.dart';
 import 'wrapped_palette.dart';
 
+enum WrappedPsSymbolsVariant { full, bokeh }
+
 enum _PsShape { circle, cross, square, triangle }
 
 class _PsSymbolSpec {
@@ -102,14 +104,24 @@ const List<_PsSymbolSpec> _psSymbols = [
   _PsSymbolSpec(_PsShape.square, 19.3, 49.0, 3.98, -14.4, 11.9, -27, 57, 1.08, 0.92, 0.8, 0.12, 13.4, 0.0),
 ];
 
+// Curated 19-symbol bokeh subset for content/chart slides (mirrors Web).
+final List<_PsSymbolSpec> _bokehSymbols = [
+  for (var i = 0; i < _psSymbols.length; i++)
+    if (i % 3 == 0) _psSymbols[i],
+];
+
 class WrappedPsSymbols extends StatefulWidget {
   final WrappedPalette palette;
+  final WrappedPsSymbolsVariant variant;
   final double opacity;
+  final Color? accentTint;
 
   const WrappedPsSymbols({
     super.key,
     required this.palette,
+    this.variant = WrappedPsSymbolsVariant.full,
     this.opacity = 1.0,
+    this.accentTint,
   });
 
   @override
@@ -155,6 +167,7 @@ class _WrappedPsSymbolsState extends State<WrappedPsSymbols>
             widget.palette.heroAccentB,
           ];
 
+    final isBokeh = widget.variant == WrappedPsSymbolsVariant.bokeh;
     final paint = disabled
         ? CustomPaint(
             painter: _PsSymbolsPainter(
@@ -162,6 +175,8 @@ class _WrappedPsSymbolsState extends State<WrappedPsSymbols>
               colors: colors,
               opacity: widget.opacity,
               reducedMotion: true,
+              bokeh: isBokeh,
+              accentTint: widget.accentTint,
             ),
           )
         : AnimatedBuilder(
@@ -175,6 +190,8 @@ class _WrappedPsSymbolsState extends State<WrappedPsSymbols>
                   colors: colors,
                   opacity: widget.opacity,
                   reducedMotion: false,
+                  bokeh: isBokeh,
+                  accentTint: widget.accentTint,
                 ),
               );
             },
@@ -193,12 +210,16 @@ class _PsSymbolsPainter extends CustomPainter {
   final List<Color> colors;
   final double opacity;
   final bool reducedMotion;
+  final bool bokeh;
+  final Color? accentTint;
 
   const _PsSymbolsPainter({
     required this.elapsedSeconds,
     required this.colors,
     required this.opacity,
     required this.reducedMotion,
+    required this.bokeh,
+    this.accentTint,
   });
 
   @override
@@ -209,64 +230,60 @@ class _PsSymbolsPainter extends CustomPainter {
 
     // Soft drifting ambient glows behind the symbols.
     final ambientT = reducedMotion ? 0.0 : math.sin(elapsedSeconds / 24.0 * math.pi);
-    final glowA = colors[1];
+    final glowA = bokeh ? (accentTint ?? colors[1]) : colors[1];
     final glowB = colors[2];
+    final glowAlphaA = bokeh ? 0.20 * opacity : 0.14 * opacity;
+    final glowAlphaB = bokeh ? 0.14 * opacity : 0.11 * opacity;
+    final cA = bokeh
+        ? Offset(size.width * (0.24 + ambientT * 0.04), size.height * (0.28 - ambientT * 0.02))
+        : Offset(size.width * (0.38 + ambientT * 0.04), size.height * (0.34 - ambientT * 0.02));
+    final cB = bokeh
+        ? Offset(size.width * (0.78 - ambientT * 0.03), size.height * (0.72 + ambientT * 0.03))
+        : Offset(size.width * (0.68 - ambientT * 0.03), size.height * (0.62 + ambientT * 0.03));
     canvas.drawCircle(
-      Offset(size.width * (0.38 + ambientT * 0.04), size.height * (0.34 - ambientT * 0.02)),
-      vmin * 46,
+      cA,
+      vmin * 50,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            glowA.withValues(alpha: 0.14 * opacity),
+            glowA.withValues(alpha: glowAlphaA),
             glowA.withValues(alpha: 0),
           ],
-        ).createShader(
-          Rect.fromCircle(
-            center: Offset(
-              size.width * (0.38 + ambientT * 0.04),
-              size.height * (0.34 - ambientT * 0.02),
-            ),
-            radius: vmin * 46,
-          ),
-        ),
+        ).createShader(Rect.fromCircle(center: cA, radius: vmin * 50)),
     );
     canvas.drawCircle(
-      Offset(size.width * (0.68 - ambientT * 0.03), size.height * (0.62 + ambientT * 0.03)),
-      vmin * 42,
+      cB,
+      vmin * 44,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            glowB.withValues(alpha: 0.11 * opacity),
+            glowB.withValues(alpha: glowAlphaB),
             glowB.withValues(alpha: 0),
           ],
-        ).createShader(
-          Rect.fromCircle(
-            center: Offset(
-              size.width * (0.68 - ambientT * 0.03),
-              size.height * (0.62 + ambientT * 0.03),
-            ),
-            radius: vmin * 42,
-          ),
-        ),
+        ).createShader(Rect.fromCircle(center: cB, radius: vmin * 44)),
     );
 
-    for (final s in _psSymbols) {
+    final list = bokeh ? _bokehSymbols : _psSymbols;
+    for (var i = 0; i < list.length; i++) {
+      final s = list[i];
+      final dur = bokeh ? s.durS * 1.25 : s.durS;
+      final peak = bokeh ? math.min(0.42, s.peak * 0.56) : s.peak;
       final raw = reducedMotion
           ? 0.5
-          : ((elapsedSeconds - s.delayS) % s.durS) / s.durS;
+          : ((elapsedSeconds - s.delayS) % dur) / dur;
       final t = raw < 0 ? raw + 1 : raw;
 
       final double fade;
       if (reducedMotion) {
-        fade = s.peak;
+        fade = peak;
       } else if (t < 0.05) {
         fade = 0;
       } else if (t < 0.22) {
-        fade = s.peak * ((t - 0.05) / 0.17);
+        fade = peak * ((t - 0.05) / 0.17);
       } else if (t < 0.74) {
-        fade = s.peak;
+        fade = peak;
       } else if (t < 0.92) {
-        fade = s.peak * (1 - (t - 0.74) / 0.18);
+        fade = peak * (1 - (t - 0.74) / 0.18);
       } else {
         fade = 0;
       }
@@ -275,31 +292,39 @@ class _PsSymbolsPainter extends CustomPainter {
 
       final px = s.xPct * vw + (reducedMotion ? 0 : s.dxVw * vw * t);
       final py = s.yPct * vh + (reducedMotion ? 0 : s.dyVh * vh * t);
-      final side = s.sizeVmin * vmin;
+      final side = (bokeh ? s.sizeVmin * 1.75 : s.sizeVmin) * vmin;
       final scale = reducedMotion ? 1.0 : (s.s0 + (s.s1 - s.s0) * t);
       final angle =
           (reducedMotion ? s.r0Deg : (s.r0Deg + (s.r1Deg - s.r0Deg) * t)) *
               (math.pi / 180.0);
 
-      final color = switch (s.shape) {
-        _PsShape.triangle => colors[0],
-        _PsShape.circle => colors[1],
-        _PsShape.square => colors[2],
-        _PsShape.cross => colors[3],
-      };
+      final color = (bokeh && accentTint != null && i % 3 == 1)
+          ? accentTint!
+          : switch (s.shape) {
+              _PsShape.triangle => colors[0],
+              _PsShape.circle => colors[1],
+              _PsShape.square => colors[2],
+              _PsShape.cross => colors[3],
+            };
 
       canvas.save();
       canvas.translate(px, py);
       canvas.rotate(angle);
       canvas.scale(scale);
 
+      final blurSigma = bokeh
+          ? math.max(3.6, math.max(0.32, s.blurVmin * 2.6) * vmin * 2.2)
+          : math.max(1.2, s.blurVmin * vmin * 1.8 + side * 0.14);
       final glowPaint = Paint()
-        ..color = color.withValues(alpha: alpha * 0.36)
-        ..maskFilter = MaskFilter.blur(
-          BlurStyle.normal,
-          math.max(1.2, s.blurVmin * vmin * 1.8 + side * 0.14),
-        );
+        ..color = color.withValues(alpha: alpha * (bokeh ? 0.55 : 0.36))
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blurSigma);
       final crispPaint = Paint()..color = color.withValues(alpha: alpha);
+      if (bokeh) {
+        crispPaint.maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          math.max(1.6, s.blurVmin * vmin * 1.5),
+        );
+      }
 
       switch (s.shape) {
         case _PsShape.circle:
@@ -382,6 +407,8 @@ class _PsSymbolsPainter extends CustomPainter {
       oldDelegate.elapsedSeconds != elapsedSeconds ||
       oldDelegate.opacity != opacity ||
       oldDelegate.reducedMotion != reducedMotion ||
+      oldDelegate.bokeh != bokeh ||
+      oldDelegate.accentTint != accentTint ||
       oldDelegate.colors[0] != colors[0] ||
       oldDelegate.colors[1] != colors[1] ||
       oldDelegate.colors[2] != colors[2] ||

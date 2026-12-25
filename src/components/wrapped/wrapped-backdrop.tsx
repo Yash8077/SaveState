@@ -6,11 +6,15 @@ import { WrappedPsSymbols } from "./wrapped-ps-symbols";
 export function WrappedBackdrop({
   theme,
   heroAccent = "var(--w-hero-accent-a)",
+  stageAccent = "var(--w-accent-a)",
   paletteMode = "dynamic",
+  isDark = true,
 }: {
   theme: WrappedStageTheme;
   heroAccent?: string;
+  stageAccent?: string;
   paletteMode?: WrappedPaletteMode;
+  isDark?: boolean;
 }) {
   const isClassic = paletteMode === "classic";
 
@@ -54,56 +58,6 @@ export function WrappedBackdrop({
     );
   }
 
-  if (theme === "shards") {
-    return (
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-        style={{ backgroundColor: "var(--w-stage-bg)" }}
-      >
-        <svg
-          className="absolute inset-x-0 top-0 h-56 w-full opacity-20"
-          viewBox="0 0 1200 220"
-          preserveAspectRatio="none"
-        >
-          <polygon points="0,0 180,0 70,120" fill="var(--w-accent-b)" />
-          <polygon points="260,0 440,0 370,145" fill="var(--w-accent-a)" />
-          <polygon points="820,0 990,0 885,120" fill="var(--w-accent-c)" />
-          <polygon points="1030,0 1200,0 1130,130" fill="var(--w-accent-b)" />
-        </svg>
-      </div>
-    );
-  }
-
-  if (theme === "waves") {
-    return (
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-        style={{ backgroundColor: "var(--w-stage-bg)" }}
-      >
-        <svg
-          className="absolute inset-0 size-full opacity-15"
-          viewBox="0 0 1200 700"
-          preserveAspectRatio="none"
-        >
-          {[0, 1, 2, 3, 4].map((row) => {
-            const y = 90 + row * 120;
-            return (
-              <path
-                key={row}
-                d={`M0,${y} C280,${y - 45} 520,${y + 45} 800,${y - 25} C990,${y - 70} 1120,${y + 30} 1200,${y - 10}`}
-                fill="none"
-                stroke={row % 2 === 0 ? "var(--w-accent-a)" : "var(--w-accent-b)"}
-                strokeWidth="2"
-              />
-            );
-          })}
-        </svg>
-      </div>
-    );
-  }
-
   if (theme === "outro") {
     return (
       <div
@@ -127,13 +81,68 @@ export function WrappedBackdrop({
     );
   }
 
+  // Content/chart slides ("dots", "shards", "waves"):
+  // Deep tinted stage + drifting ambient glow + soft bokeh PS symbols + whisper motif.
+  const contentStageStyle = {
+    background: isClassic
+      ? isDark
+        ? `linear-gradient(165deg, color-mix(in srgb, ${stageAccent} 14%, #081a46) 0%, #07112b 48%, #040917 100%)`
+        : `linear-gradient(165deg, color-mix(in srgb, ${stageAccent} 10%, #eaf0fc) 0%, #f2f6fd 55%, #e6eefb 100%)`
+      : isDark
+        ? `linear-gradient(165deg, color-mix(in srgb, ${stageAccent} 18%, var(--w-stage-bg)) 0%, var(--w-stage-bg) 52%, color-mix(in srgb, var(--w-hero-bg) 70%, var(--w-stage-bg)) 100%)`
+        : `linear-gradient(165deg, color-mix(in srgb, ${stageAccent} 11%, var(--w-stage-bg)) 0%, var(--w-stage-bg) 60%, color-mix(in srgb, var(--w-accent-c) 8%, var(--w-stage-bg)) 100%)`,
+    "--w-stage-glow": stageAccent,
+    "--w-stage-glow-alt": isClassic ? "#209aff" : heroAccent,
+  } as CSSProperties;
+
+  const bokehOpacity = isDark ? 0.56 : 0.24;
+
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden"
-      style={{ backgroundColor: "var(--w-stage-bg)" }}
+      className="wrapped-ps-stage-content-ambient pointer-events-none absolute inset-0 overflow-hidden transition-colors duration-200"
+      style={contentStageStyle}
     >
-      <div className="wrapped-dot-canopy absolute inset-x-0 top-0 h-56 opacity-90" />
+      <WrappedPsSymbols
+        classic={isClassic}
+        variant="bokeh"
+        opacity={bokehOpacity}
+        accentTint={stageAccent}
+      />
+
+      {theme === "shards" ? (
+        <svg
+          className="absolute inset-x-0 top-0 h-56 w-full opacity-12"
+          viewBox="0 0 1200 220"
+          preserveAspectRatio="none"
+        >
+          <polygon points="0,0 180,0 70,120" fill="var(--w-accent-b)" />
+          <polygon points="260,0 440,0 370,145" fill="var(--w-accent-a)" />
+          <polygon points="820,0 990,0 885,120" fill="var(--w-accent-c)" />
+          <polygon points="1030,0 1200,0 1130,130" fill="var(--w-accent-b)" />
+        </svg>
+      ) : theme === "waves" ? (
+        <svg
+          className="absolute inset-0 size-full opacity-12"
+          viewBox="0 0 1200 700"
+          preserveAspectRatio="none"
+        >
+          {[0, 1, 2, 3, 4].map((row) => {
+            const y = 90 + row * 120;
+            return (
+              <path
+                key={row}
+                d={`M0,${y} C280,${y - 45} 520,${y + 45} 800,${y - 25} C990,${y - 70} 1120,${y + 30} 1200,${y - 10}`}
+                fill="none"
+                stroke={row % 2 === 0 ? "var(--w-accent-a)" : "var(--w-accent-b)"}
+                strokeWidth="2"
+              />
+            );
+          })}
+        </svg>
+      ) : (
+        <div className="wrapped-dot-canopy absolute inset-x-0 top-0 h-56 opacity-45" />
+      )}
     </div>
   );
 }
@@ -144,7 +153,9 @@ export function WrappedSlideFrame({
   label,
   theme,
   heroAccent,
+  stageAccent,
   paletteMode = "dynamic",
+  isDark = true,
   setRef,
   children,
 }: {
@@ -153,7 +164,9 @@ export function WrappedSlideFrame({
   label: string;
   theme: WrappedStageTheme;
   heroAccent?: string;
+  stageAccent?: string;
   paletteMode?: WrappedPaletteMode;
+  isDark?: boolean;
   setRef: (el: HTMLElement | null) => void;
   children: ReactNode;
 }) {
@@ -176,7 +189,9 @@ export function WrappedSlideFrame({
       <WrappedBackdrop
         theme={theme}
         heroAccent={heroAccent}
+        stageAccent={stageAccent}
         paletteMode={paletteMode}
+        isDark={isDark}
       />
       <div className="relative z-10 mx-auto flex w-full max-w-[1360px] flex-1 flex-col items-center justify-start px-4 pb-8 pt-24 sm:px-8 min-[900px]:justify-center min-[900px]:px-14 min-[900px]:pr-20 min-[900px]:pt-20">
         {children}

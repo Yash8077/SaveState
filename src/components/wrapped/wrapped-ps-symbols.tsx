@@ -81,6 +81,11 @@ const PS_SYMBOLS: readonly PsSymbolSpec[] = [
   ["square", 19.3, 49.0, 3.98, -14.4, 11.9, -27, 57, 1.08, 0.92, 0.8, 0.12, 13.4, 0.0],
 ];
 
+// Curated 19-symbol bokeh subset for content/chart slides (larger, softer, calmer).
+const BOKEH_SYMBOLS: readonly PsSymbolSpec[] = PS_SYMBOLS.filter(
+  (_, idx) => idx % 3 === 0,
+);
+
 const CLASSIC_COLORS: Record<PsShape, { c: string; glow: string; t?: string }> = {
   triangle: { c: "#a8ceff", glow: "rgba(130, 190, 255, 0.42)" },
   circle: { c: "#209aff", glow: "rgba(30, 155, 255, 0.74)", t: "0.145" },
@@ -112,12 +117,18 @@ const DYNAMIC_COLORS: Record<PsShape, { c: string; glow: string; t?: string }> =
 
 export function WrappedPsSymbols({
   classic = false,
+  variant = "full",
   opacity = 1,
+  accentTint,
 }: {
   classic?: boolean;
+  variant?: "full" | "bokeh";
   opacity?: number;
+  accentTint?: string;
 }) {
-  const palette = classic ? CLASSIC_COLORS : DYNAMIC_COLORS;
+  const isBokeh = variant === "bokeh";
+  const basePalette = classic ? CLASSIC_COLORS : DYNAMIC_COLORS;
+  const list = isBokeh ? BOKEH_SYMBOLS : PS_SYMBOLS;
 
   return (
     <div
@@ -125,24 +136,32 @@ export function WrappedPsSymbols({
       className="wrapped-ps-symbols pointer-events-none absolute inset-0 overflow-hidden"
       style={{ opacity }}
     >
-      {PS_SYMBOLS.map(([shape, x, y, s, dx, dy, r0, r1, s0, s1, peak, blur, dur, delay], idx) => {
-        const theme = palette[shape];
+      {list.map(([shape, x, y, s, dx, dy, r0, r1, s0, s1, peak, blur, dur, delay], idx) => {
+        const theme = basePalette[shape];
+        const useAccent = isBokeh && accentTint && idx % 3 === 1;
+        const sizeVal = isBokeh ? s * 1.75 : s;
+        const blurVal = isBokeh ? Math.max(0.32, blur * 2.6) : blur;
+        const peakVal = isBokeh ? Math.min(0.42, peak * 0.56) : peak;
+        const durVal = isBokeh ? dur * 1.25 : dur;
+
         const style: CSSProperties = {
           ["--x" as string]: `${x}%`,
           ["--y" as string]: `${y}%`,
-          ["--s" as string]: `${s}vmin`,
+          ["--s" as string]: `${sizeVal.toFixed(2)}vmin`,
           ["--dx" as string]: `${dx}vw`,
           ["--dy" as string]: `${dy}vh`,
           ["--r0" as string]: `${r0}deg`,
           ["--r1" as string]: `${r1}deg`,
           ["--s0" as string]: s0,
           ["--s1" as string]: s1,
-          ["--peak" as string]: peak,
-          ["--blur" as string]: `${blur}vmin`,
-          ["--dur" as string]: `${dur}s`,
+          ["--peak" as string]: Number(peakVal.toFixed(2)),
+          ["--blur" as string]: `${blurVal.toFixed(2)}vmin`,
+          ["--dur" as string]: `${durVal.toFixed(1)}s`,
           ["--delay" as string]: `${delay}s`,
-          ["--c" as string]: theme.c,
-          ["--glow" as string]: theme.glow,
+          ["--c" as string]: useAccent ? accentTint : theme.c,
+          ["--glow" as string]: useAccent
+            ? `color-mix(in srgb, ${accentTint} 55%, transparent)`
+            : theme.glow,
           ...(theme.t ? { ["--t" as string]: theme.t } : {}),
         };
         return <span key={idx} className={`wrapped-ps-sym ${shape}`} style={style} />;
