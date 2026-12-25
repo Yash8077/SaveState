@@ -5,8 +5,6 @@ import {
   type ShareCardFormat,
   type ShareCardVariant,
   drawCoverImage,
-  drawPill,
-  drawPosterBox,
   loadBitmap,
   roundRectPath,
 } from "./wrapped-share-canvas";
@@ -66,7 +64,7 @@ function drawStatGlyph(
   ctx.save();
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
-  ctx.lineWidth = Math.max(2.5, size * 0.095);
+  ctx.lineWidth = Math.max(2.6, size * 0.095);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   const r = size * 0.42;
@@ -131,6 +129,52 @@ function drawStatGlyph(
   ctx.restore();
 }
 
+function wrapTwoLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let idx = 0;
+
+  let line1 = "";
+  while (idx < words.length) {
+    const word = words[idx]!;
+    const candidate = line1 ? `${line1} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      line1 = candidate;
+      idx += 1;
+    } else if (!line1) {
+      let clipped = word;
+      while (clipped.length > 2 && ctx.measureText(`${clipped}…`).width > maxWidth) {
+        clipped = clipped.slice(0, -1);
+      }
+      line1 = `${clipped}${clipped.length < word.length ? "…" : ""}`;
+      idx += 1;
+      break;
+    } else {
+      break;
+    }
+  }
+  lines.push(line1);
+
+  if (idx < words.length) {
+    const rest = words.slice(idx).join(" ");
+    if (ctx.measureText(rest).width <= maxWidth) {
+      lines.push(rest);
+    } else {
+      let clipped = rest;
+      while (clipped.length > 2 && ctx.measureText(`${clipped}…`).width > maxWidth) {
+        clipped = clipped.slice(0, -1);
+      }
+      lines.push(`${clipped}…`);
+    }
+  }
+  return lines;
+}
+
 export async function renderSummaryCardPng(
   data: WrappedData,
   variant: ShareCardVariant,
@@ -155,152 +199,107 @@ export async function renderSummaryCardPng(
       : Promise.resolve([null, null, null, null]),
   ]);
 
-  // 1. Background stage tinted to SaveState variant
-  ctx.fillStyle = variant.bg;
-  ctx.fillRect(0, 0, width, height);
-
-  const stageGrad = ctx.createLinearGradient(0, 0, width, height);
-  stageGrad.addColorStop(0, `${variant.accent}24`);
-  stageGrad.addColorStop(0.5, `${variant.bg}00`);
-  stageGrad.addColorStop(1, `${variant.accentAlt}1e`);
-  ctx.fillStyle = stageGrad;
-  ctx.fillRect(0, 0, width, height);
-
-  // Soft decorative geometric light bloom matching the Summary aesthetic
-  ctx.save();
-  ctx.fillStyle = `${variant.accent}18`;
-  ctx.beginPath();
-  ctx.arc(width * 0.86, height * 0.14, width * 0.36, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = `${variant.accentAlt}12`;
-  ctx.beginPath();
-  ctx.arc(width * 0.12, height * 0.88, width * 0.34, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  const pad = isStory ? 64 : 52;
-
-  // 2. Top bar strip: SaveState mark + YEAR WRAP-UP + circular avatar
-  const headerH = isStory ? 116 : 92;
-  const headerGrad = ctx.createLinearGradient(0, 0, width, 0);
-  headerGrad.addColorStop(0, `${variant.cardBg}ee`);
-  headerGrad.addColorStop(0.75, `${variant.cardBg}ee`);
-  headerGrad.addColorStop(1, `${variant.accent}44`);
-  ctx.fillStyle = headerGrad;
-  ctx.fillRect(0, 0, width, headerH);
-  ctx.fillStyle = variant.border;
-  ctx.fillRect(0, headerH - 2, width, 2);
-
-  // Small brand badge left
-  drawPill(
-    ctx,
-    "SAVESTATE",
-    pad,
-    Math.round((headerH - 44) / 2),
-    variant.chipBg,
-    variant.chipBg,
-    variant.chipText,
-    20,
-    22,
-    44,
-  );
-
-  // Centered YEAR WRAP-UP
-  const headerTitle = `${data.year} WRAP-UP`;
-  ctx.fillStyle = variant.text;
-  ctx.font = `900 ${isStory ? 40 : 34}px system-ui, -apple-system, sans-serif`;
-  const htw = ctx.measureText(headerTitle).width;
-  ctx.fillText(headerTitle, (width - htw) / 2, Math.round(headerH * 0.64));
-
-  // Right avatar
-  const topAvatarR = isStory ? 34 : 28;
-  drawCircularAvatar(
-    ctx,
-    avatarBitmap,
-    width - pad - topAvatarR,
-    Math.round(headerH / 2),
-    topAvatarR,
-    data.profile.name,
-    variant.chipBg,
-    variant.accent,
-    variant.chipText,
-    3,
-  );
-
-  // 3. Headline
-  const headlineY = headerH + (isStory ? 96 : 64);
-  ctx.fillStyle = variant.text;
-  ctx.font = `900 ${isStory ? 54 : 42}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText("A SUMMARY OF YOUR YEAR", pad, headlineY);
-
-  // 4. Inner rounded Summary card
-  const cardX = pad;
-  const cardY = headlineY + (isStory ? 42 : 28);
-  const cardW = width - pad * 2;
-  const cardH = height - cardY - pad;
-  const innerPad = isStory ? 44 : 36;
-
-  ctx.save();
-  roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
+  // 1. Single unified seamless canvas (matches variant palette with zero clashing slab)
   ctx.fillStyle = variant.cardBg;
-  ctx.fill();
-  ctx.clip();
+  ctx.fillRect(0, 0, width, height);
 
-  // Subtle top accent wash on the card
-  const wash = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + 260);
-  wash.addColorStop(0, `${variant.accent}10`);
-  wash.addColorStop(0.55, `${variant.accent}24`);
-  wash.addColorStop(1, `${variant.accentAlt}30`);
-  ctx.fillStyle = wash;
-  ctx.fillRect(cardX, cardY, cardW, isStory ? 320 : 210);
+  if (leadBitmap) {
+    try {
+      ctx.save();
+      ctx.globalAlpha = 0.24;
+      ctx.filter = "blur(48px) saturate(1.15)";
+      drawCoverImage(ctx, leadBitmap, -80, -80, width + 160, height + 160);
+      ctx.restore();
+    } catch {
+      // keep solid base
+    }
+  }
+
+  // Smooth vertical gradient wash using ONLY the single accent + base tones
+  const bgWash = ctx.createLinearGradient(0, 0, 0, height);
+  bgWash.addColorStop(0, `${variant.bg}d8`);
+  bgWash.addColorStop(0.38, `${variant.cardBg}e8`);
+  bgWash.addColorStop(1, `${variant.cardBg}f8`);
+  ctx.fillStyle = bgWash;
+  ctx.fillRect(0, 0, width, height);
+
+  // One soft accent glow from top-right — never muddy two-color clash
+  ctx.save();
+  const topGlow = ctx.createRadialGradient(
+    width * 0.88,
+    height * 0.04,
+    0,
+    width * 0.88,
+    height * 0.04,
+    width * 0.72,
+  );
+  topGlow.addColorStop(0, `${variant.accent}36`);
+  topGlow.addColorStop(1, `${variant.accent}00`);
+  ctx.fillStyle = topGlow;
+  ctx.fillRect(0, 0, width, height);
   ctx.restore();
 
-  roundRectPath(ctx, cardX, cardY, cardW, cardH, 36);
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = variant.border;
-  ctx.stroke();
+  const pad = isStory ? 76 : 64;
+  const contentW = width - pad * 2;
 
-  // 4a. Profile header row
-  const profAvatarR = isStory ? 50 : 38;
-  const profCx = cardX + innerPad + profAvatarR;
-  const profCy = cardY + innerPad + profAvatarR;
+  // 2. Floating minimal top row (NO opaque navbar, NO taped border!)
+  const headerY = isStory ? 92 : 76;
+  ctx.fillStyle = variant.accent;
+  ctx.font = `900 ${isStory ? 26 : 22}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText("SAVESTATE", pad, headerY);
+
+  const yearTag = `${data.year} WRAP-UP`;
+  ctx.fillStyle = variant.muted;
+  ctx.font = `800 ${isStory ? 26 : 22}px system-ui, -apple-system, sans-serif`;
+  const ytw = ctx.measureText(yearTag).width;
+  ctx.fillText(yearTag, width - pad - ytw, headerY);
+
+  // 3. Profile row directly on the canvas (single avatar — never duplicated)
+  const profR = isStory ? 52 : 40;
+  const profCx = pad + profR;
+  const profCy = headerY + (isStory ? 116 : 84);
   drawCircularAvatar(
     ctx,
     avatarBitmap,
     profCx,
     profCy,
-    profAvatarR,
+    profR,
     data.profile.name,
     variant.chipBg,
-    variant.accentAlt,
+    variant.accent,
     variant.chipText,
     4,
   );
-
-  const nameX = profCx + profAvatarR + 24;
-  ctx.fillStyle = variant.text;
-  ctx.font = `900 ${isStory ? 40 : 32}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(data.profile.name, nameX, profCy + (data.profile.joinedYear !== null || (showTrophies && data.trophies?.level !== null) ? -4 : 12));
 
   const subParts: string[] = [];
   if (data.profile.joinedYear !== null) subParts.push(`Joined ${data.profile.joinedYear}`);
   if (showTrophies && data.trophies?.level !== null && data.trophies?.level !== undefined) {
     subParts.push(`Level ${data.trophies.level}`);
   }
-  if (subParts.length > 0) {
+  const nameX = profCx + profR + 28;
+  ctx.fillStyle = variant.text;
+  ctx.font = `900 ${isStory ? 44 : 36}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText(data.profile.name, nameX, profCy + (subParts.length ? -4 : 14));
+  if (subParts.length) {
     ctx.fillStyle = variant.muted;
     ctx.font = `700 ${isStory ? 26 : 21}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText(subParts.join("  ·  "), nameX, profCy + (isStory ? 32 : 26));
+    ctx.fillText(subParts.join("  ·  "), nameX, profCy + (isStory ? 34 : 28));
   }
 
-  // 4b. Featured Top Game banner
-  const bannerX = cardX + innerPad;
-  const bannerY = profCy + profAvatarR + (isStory ? 40 : 28);
-  const bannerW = cardW - innerPad * 2;
-  const bannerH = isStory ? 520 : 300;
+  // Subtle eyebrow
+  const eyebrowY = profCy + profR + (isStory ? 74 : 50);
+  ctx.fillStyle = variant.muted;
+  ctx.font = `800 ${isStory ? 22 : 18}px system-ui, -apple-system, sans-serif`;
+  ctx.fillText("A SUMMARY OF YOUR YEAR", pad, eyebrowY);
+
+  // 4. Clean Top Game showcase (full-width inside padding, NO duplicate mini-thumb, 2-line title!)
+  const bannerX = pad;
+  const bannerY = eyebrowY + (isStory ? 24 : 18);
+  const bannerW = contentW;
+  const bannerH = isStory ? 620 : 340;
 
   ctx.save();
-  roundRectPath(ctx, bannerX, bannerY, bannerW, bannerH, 28);
+  roundRectPath(ctx, bannerX, bannerY, bannerW, bannerH, 30);
   ctx.clip();
   if (leadBitmap) {
     try {
@@ -314,89 +313,48 @@ export async function renderSummaryCardPng(
     ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
   }
   const scrim = ctx.createLinearGradient(0, bannerY, 0, bannerY + bannerH);
-  scrim.addColorStop(0, "rgba(0,0,0,0.22)");
-  scrim.addColorStop(0.52, "rgba(0,0,0,0.08)");
-  scrim.addColorStop(1, "rgba(0,0,0,0.92)");
+  scrim.addColorStop(0, "rgba(0,0,0,0.06)");
+  scrim.addColorStop(0.5, "rgba(0,0,0,0.04)");
+  scrim.addColorStop(0.75, "rgba(0,0,0,0.68)");
+  scrim.addColorStop(1, "rgba(0,0,0,0.94)");
   ctx.fillStyle = scrim;
   ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
   ctx.restore();
 
-  roundRectPath(ctx, bannerX, bannerY, bannerW, bannerH, 28);
+  // Subtle hairline frame only (no loud cyan border clash)
+  roundRectPath(ctx, bannerX, bannerY, bannerW, bannerH, 30);
   ctx.lineWidth = 2;
-  ctx.strokeStyle = `${variant.accent}88`;
+  ctx.strokeStyle = "rgba(255,255,255,0.14)";
   ctx.stroke();
 
-  // "Your Top Game" top-right pill
-  const tagText = "Your Top Game";
-  ctx.font = `800 ${isStory ? 24 : 20}px system-ui, -apple-system, sans-serif`;
-  const tagW = Math.ceil(ctx.measureText(tagText).width) + 42;
-  drawPill(
-    ctx,
-    tagText,
-    bannerX + bannerW - tagW - 22,
-    bannerY + 22,
-    "rgba(5,10,20,0.82)",
-    variant.accent,
-    "#ffffff",
-    isStory ? 24 : 20,
-    21,
-    isStory ? 50 : 42,
-  );
-
-  // Bottom row inside banner: small thumb + title + hours on right
   if (lead) {
-    const thumbW = isStory ? 112 : 76;
-    const thumbH = Math.round(thumbW * 1.28);
-    const thumbX = bannerX + 26;
-    const thumbY = bannerY + bannerH - thumbH - 24;
-    drawPosterBox(
-      ctx,
-      lead.title,
-      leadBitmap,
-      thumbX,
-      thumbY,
-      thumbW,
-      thumbH,
-      14,
-      "rgba(255,255,255,0.45)",
-    );
+    const hoursNum = `${lead.hours}h`;
+    ctx.font = `900 ${isStory ? 56 : 42}px system-ui, -apple-system, sans-serif`;
+    const hnw = ctx.measureText(hoursNum).width;
+    const titleMaxW = bannerW - 64 - hnw - 36;
 
-    const hoursStr = `${lead.hours}`;
-    const hoursLabel = "Hours";
     ctx.fillStyle = "#ffffff";
-    ctx.font = `900 ${isStory ? 44 : 34}px system-ui, -apple-system, sans-serif`;
-    const hw = ctx.measureText(hoursStr).width;
-    ctx.font = `700 ${isStory ? 22 : 18}px system-ui, -apple-system, sans-serif`;
-    const hlw = ctx.measureText(hoursLabel).width;
-    const rightColW = Math.max(hw, hlw) + 42;
+    ctx.font = `900 ${isStory ? 38 : 28}px system-ui, -apple-system, sans-serif`;
+    const titleLines = wrapTwoLines(ctx, lead.title, titleMaxW);
+    const baseLineY = bannerY + bannerH - (titleLines.length > 1 ? (isStory ? 78 : 60) : (isStory ? 44 : 34));
+    const eyebrowLineY = baseLineY - (isStory ? 46 : 36);
 
-    const titleX = thumbX + thumbW + 24;
-    const titleMaxW = bannerW - (titleX - bannerX) - rightColW - 36;
-    ctx.fillStyle = "#ffffff";
-    ctx.font = `800 ${isStory ? 34 : 26}px system-ui, -apple-system, sans-serif`;
-    let shownTitle = lead.title;
-    while (shownTitle.length > 4 && ctx.measureText(shownTitle).width > titleMaxW) {
-      shownTitle = `${shownTitle.slice(0, -2)}…`;
-    }
-    ctx.fillText(shownTitle, titleX, bannerY + bannerH - 52);
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.font = `800 ${isStory ? 20 : 17}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText("YOUR TOP GAME", bannerX + 32, eyebrowLineY);
 
-    ctx.font = `900 ${isStory ? 44 : 34}px system-ui, -apple-system, sans-serif`;
     ctx.fillStyle = "#ffffff";
-    ctx.fillText(hoursStr, bannerX + bannerW - hw - 26, bannerY + bannerH - 76);
-    drawStatGlyph(
-      ctx,
-      "clock",
-      bannerX + bannerW - hw - 52,
-      bannerY + bannerH - 92,
-      isStory ? 34 : 26,
-      variant.accent,
-    );
-    ctx.font = `700 ${isStory ? 22 : 18}px system-ui, -apple-system, sans-serif`;
-    ctx.fillStyle = "rgba(255,255,255,0.85)";
-    ctx.fillText(hoursLabel, bannerX + bannerW - hlw - 26, bannerY + bannerH - 42);
+    ctx.font = `900 ${isStory ? 38 : 28}px system-ui, -apple-system, sans-serif`;
+    titleLines.forEach((line, idx) => {
+      ctx.fillText(line, bannerX + 32, baseLineY + idx * (isStory ? 44 : 32));
+    });
+
+    ctx.fillStyle = variant.accent;
+    ctx.font = `900 ${isStory ? 56 : 42}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(hoursNum, bannerX + bannerW - hnw - 32, bannerY + bannerH - (isStory ? 40 : 30));
   }
 
-  // 4c. Stat rows with hairline dividers
+  // 5. Airy stat rows directly on the unified surface
   const rows: Array<{
     glyph: "gamepad" | "trophy" | "clock" | "flame";
     label: string;
@@ -420,72 +378,69 @@ export async function renderSummaryCardPng(
     });
   }
 
-  const footerH = isStory ? 84 : 68;
-  const tierBlockH = isStory && showTrophies && data.trophies ? 108 : 0;
-  const rowsTop = bannerY + bannerH + (isStory ? 36 : 24);
-  const availH = cardY + cardH - footerH - tierBlockH - rowsTop;
-  const rowH = Math.max(isStory ? 102 : 76, Math.floor(availH / Math.max(1, rows.length)));
+  const footerH = isStory ? 84 : 62;
+  const tierBlockH = isStory && showTrophies && data.trophies ? 124 : 0;
+  const rowsTop = bannerY + bannerH + (isStory ? 44 : 28);
+  const availH = height - pad - footerH - tierBlockH - rowsTop;
+  const rowH = Math.max(isStory ? 112 : 78, Math.floor(availH / Math.max(1, rows.length)));
 
+  const dividerColor = `${variant.text}1f`;
   rows.forEach((row, idx) => {
     const ry = rowsTop + idx * rowH;
     const cy = ry + rowH / 2;
-    drawStatGlyph(ctx, row.glyph, bannerX + 20, cy, isStory ? 44 : 34, variant.accent);
+    drawStatGlyph(ctx, row.glyph, pad + 22, cy, isStory ? 44 : 34, variant.accent);
+
+    ctx.fillStyle = variant.muted;
+    ctx.font = `700 ${isStory ? 34 : 28}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(row.label, pad + 72, cy + (isStory ? 12 : 10));
 
     ctx.fillStyle = variant.text;
-    ctx.font = `700 ${isStory ? 34 : 28}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText(row.label, bannerX + 68, cy + (isStory ? 12 : 10));
-
-    ctx.font = `900 ${isStory ? 46 : 36}px system-ui, -apple-system, sans-serif`;
+    ctx.font = `900 ${isStory ? 50 : 38}px system-ui, -apple-system, sans-serif`;
     const vw = ctx.measureText(row.value).width;
-    ctx.fillText(row.value, bannerX + bannerW - vw, cy + (isStory ? 16 : 12));
+    ctx.fillText(row.value, pad + contentW - vw, cy + (isStory ? 17 : 13));
 
     if (idx < rows.length - 1) {
-      ctx.fillStyle = variant.border;
-      ctx.fillRect(bannerX, ry + rowH - 1, bannerW, 2);
+      ctx.fillStyle = dividerColor;
+      ctx.fillRect(pad, ry + rowH - 1, contentW, 2);
     }
   });
 
-  // Optional compact inline trophy tier row on Story when trophies are gated in
+  // Inline trophy tier row on Story when trophies are gated in
   if (isStory && showTrophies && data.trophies) {
-    const ty = cardY + cardH - footerH - tierBlockH + 14;
-    ctx.fillStyle = variant.border;
-    ctx.fillRect(bannerX, ty - 14, bannerW, 2);
+    const ty = height - pad - footerH - tierBlockH + 18;
+    ctx.fillStyle = dividerColor;
+    ctx.fillRect(pad, ty - 18, contentW, 2);
     const tierVals = [
       data.trophies.tiers.platinum,
       data.trophies.tiers.gold,
       data.trophies.tiers.silver,
       data.trophies.tiers.bronze,
     ];
-    const slotW = bannerW / 4;
+    const slotW = contentW / 4;
     trophyTiers.forEach((_, idx) => {
-      const sx = bannerX + idx * slotW;
+      const sx = pad + idx * slotW;
       const img = trophyBitmaps[idx];
       const valStr = tierVals[idx]!.toLocaleString();
-      ctx.font = "900 30px system-ui, -apple-system, sans-serif";
+      ctx.font = "900 32px system-ui, -apple-system, sans-serif";
       const tw = ctx.measureText(valStr).width;
-      const dh = 48;
-      const dw = img && img.naturalHeight > 0 ? Math.round(dh * (img.naturalWidth / img.naturalHeight)) : 36;
-      const totalW = dw + 10 + tw;
+      const dh = 52;
+      const dw = img && img.naturalHeight > 0 ? Math.round(dh * (img.naturalWidth / img.naturalHeight)) : 38;
+      const totalW = dw + 12 + tw;
       const startX = sx + (slotW - totalW) / 2;
       if (img && img.naturalHeight > 0) {
-        ctx.drawImage(img, startX, ty + 18, dw, dh);
+        ctx.drawImage(img, startX, ty + 20, dw, dh);
       }
       ctx.fillStyle = variant.text;
-      ctx.fillText(valStr, startX + dw + 10, ty + 54);
+      ctx.fillText(valStr, startX + dw + 12, ty + 58);
     });
   }
 
-  // 4d. Footer strip
-  const fy = cardY + cardH - Math.round(footerH / 2) + 10;
-  ctx.fillStyle = variant.text;
-  ctx.font = `900 ${isStory ? 30 : 24}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(`${data.year} WRAP-UP`, bannerX, fy);
-
-  const brandFooter = "SaveState";
-  ctx.font = `800 ${isStory ? 30 : 24}px system-ui, -apple-system, sans-serif`;
-  const bfw = ctx.measureText(brandFooter).width;
+  // 6. Quiet centered footer
   ctx.fillStyle = variant.muted;
-  ctx.fillText(brandFooter, bannerX + bannerW - bfw, fy);
+  ctx.font = `700 ${isStory ? 22 : 18}px system-ui, -apple-system, sans-serif`;
+  const footer = "made with SaveState";
+  const fw = ctx.measureText(footer).width;
+  ctx.fillText(footer, (width - fw) / 2, height - (isStory ? 44 : 28));
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(

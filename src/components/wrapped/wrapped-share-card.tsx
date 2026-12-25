@@ -42,121 +42,107 @@ function SummarySharePreview({
   return (
     <div
       data-wrapped-hero="true"
-      className={`relative flex w-full flex-col overflow-hidden rounded-3xl border-2 shadow-2xl transition-all duration-300 ${
+      className={`relative flex w-full flex-col justify-between overflow-hidden rounded-3xl border shadow-2xl transition-all duration-300 ${
         isStory
           ? "aspect-[9/16] max-h-[46dvh] min-[900px]:w-auto min-[900px]:h-[64dvh] min-[900px]:min-h-[540px] min-[900px]:max-h-[72dvh] min-[900px]:max-w-[390px]"
           : "aspect-square max-w-[356px] max-h-[44dvh] min-[900px]:w-auto min-[900px]:h-[62dvh] min-[900px]:min-h-[520px] min-[900px]:max-h-[68dvh] min-[900px]:max-w-[560px]"
       }`}
       style={{
-        backgroundColor: variant.bg,
+        backgroundColor: variant.cardBg,
         borderColor: variant.border,
         color: variant.text,
       }}
     >
-      {/* Ambient tinted light blooms */}
+      {/* Unified blurred artwork aura */}
+      {lead && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="size-full scale-115 opacity-28 blur-2xl">
+            <WrappedPoster
+              title={lead.title}
+              coverUrl={lead.coverUrl}
+              showTitle={false}
+              className="size-full"
+            />
+          </div>
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(180deg, color-mix(in srgb, ${variant.bg} 84%, transparent) 0%, color-mix(in srgb, ${variant.cardBg} 90%, transparent) 42%, color-mix(in srgb, ${variant.cardBg} 97%, transparent) 100%)`,
+            }}
+          />
+        </div>
+      )}
+
+      {/* Single subtle top-right glow using only variant.accent */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{
-          background: `radial-gradient(circle at 86% 12%, color-mix(in srgb, ${variant.accent} 24%, transparent) 0%, transparent 45%), radial-gradient(circle at 12% 88%, color-mix(in srgb, ${variant.accentAlt} 18%, transparent) 0%, transparent 45%)`,
+          background: `radial-gradient(circle at 88% 4%, color-mix(in srgb, ${variant.accent} 26%, transparent) 0%, transparent 56%)`,
         }}
       />
 
-      {/* Top header strip */}
-      <div
-        className="relative z-10 flex items-center justify-between border-b px-3 py-2 min-[900px]:px-4 min-[900px]:py-2.5"
-        style={{
-          background: `linear-gradient(90deg, ${variant.cardBg}ee 0%, ${variant.cardBg}ee 72%, color-mix(in srgb, ${variant.accent} 28%, ${variant.cardBg}) 100%)`,
-          borderColor: variant.border,
-        }}
-      >
-        <span
-          className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[7px] font-black uppercase tracking-wider min-[900px]:px-2 min-[900px]:text-[9px]"
-          style={{
-            backgroundColor: variant.chipBg,
-            color: variant.chipText,
-          }}
-        >
-          <BrandMark className="size-2.5 min-[900px]:size-3" title="SaveState" />
-          <span className="hidden min-[900px]:inline">SaveState</span>
-        </span>
-        <span className="text-[10px] font-black uppercase tracking-wider min-[900px]:text-xs">
-          {data.year} WRAP-UP
-        </span>
-        <div
-          className="size-6 overflow-hidden rounded-full border min-[900px]:size-7"
-          style={{
-            borderColor: variant.accent,
-            backgroundColor: variant.cardBg,
-          }}
-        >
-          <img
-            src={data.profile.avatarAsset}
-            alt={data.profile.name}
-            className="size-full object-cover"
-          />
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-between p-3.5 min-[900px]:p-6">
+        {/* Minimal floating top row */}
+        <div className="flex items-center justify-between">
+          <span
+            className="inline-flex items-center gap-1.5 text-[8px] font-black uppercase tracking-[0.14em] min-[900px]:text-[10px]"
+            style={{ color: variant.accent }}
+          >
+            <BrandMark className="size-2.5 min-[900px]:size-3.5" title="SaveState" />
+            SaveState
+          </span>
+          <span
+            className="text-[8px] font-extrabold uppercase tracking-[0.12em] min-[900px]:text-[10px]"
+            style={{ color: variant.muted }}
+          >
+            {data.year} Wrap-Up
+          </span>
         </div>
-      </div>
 
-      {/* Body */}
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-1.5 p-2.5 min-[900px]:gap-2.5 min-[900px]:p-4">
-        <p className="text-left text-[9px] font-black uppercase tracking-[0.06em] min-[900px]:text-xs">
-          A Summary of Your Year
-        </p>
-
-        <div
-          className="relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-2xl border p-2.5 min-[900px]:p-3.5"
-          style={{
-            backgroundColor: variant.cardBg,
-            borderColor: variant.border,
-          }}
-        >
-          {/* Subtle top wash inside the card */}
+        {/* Profile row (single avatar) */}
+        <div className="mt-2 flex items-center gap-2.5 min-[900px]:mt-3 min-[900px]:gap-3">
           <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-20"
+            className="size-8 shrink-0 overflow-hidden rounded-full border-2 min-[900px]:size-11"
             style={{
-              background: `linear-gradient(120deg, color-mix(in srgb, ${variant.accent} 8%, transparent) 0%, color-mix(in srgb, ${variant.accentAlt} 22%, transparent) 100%)`,
+              borderColor: variant.accent,
+              backgroundColor: variant.bg,
             }}
-          />
-
-          {/* Profile row */}
-          <div className="relative z-10 flex items-center gap-2 min-[900px]:gap-2.5">
-            <div
-              className="size-7 shrink-0 overflow-hidden rounded-full border-2 min-[900px]:size-9"
-              style={{
-                borderColor: variant.accentAlt,
-                backgroundColor: variant.bg,
-              }}
-            >
-              <img
-                src={data.profile.avatarAsset}
-                alt={data.profile.name}
-                className="size-full object-cover"
-              />
-            </div>
-            <div className="min-w-0 text-left">
-              <p className="truncate text-[10px] font-black leading-tight min-[900px]:text-sm">
-                {data.profile.name}
-              </p>
-              {subParts.length > 0 && (
-                <p
-                  className="truncate text-[8px] font-bold min-[900px]:text-[10px]"
-                  style={{ color: variant.muted }}
-                >
-                  {subParts.join(" · ")}
-                </p>
-              )}
-            </div>
+          >
+            <img
+              src={data.profile.avatarAsset}
+              alt={data.profile.name}
+              className="size-full object-cover"
+            />
           </div>
+          <div className="min-w-0 text-left">
+            <p className="truncate text-[11px] font-black leading-tight min-[900px]:text-base">
+              {data.profile.name}
+            </p>
+            {subParts.length > 0 && (
+              <p
+                className="truncate text-[8px] font-bold min-[900px]:text-[11px]"
+                style={{ color: variant.muted }}
+              >
+                {subParts.join(" · ")}
+              </p>
+            )}
+          </div>
+        </div>
 
-          {/* Featured Top Game banner */}
+        {/* Eyebrow + clean Top Game showcase (no duplicate thumbnail, no loud border) */}
+        <div className="my-2 min-[900px]:my-3">
+          <p
+            className="mb-1 text-left text-[7.5px] font-extrabold uppercase tracking-[0.18em] min-[900px]:mb-1.5 min-[900px]:text-[10px]"
+            style={{ color: variant.muted }}
+          >
+            A Summary of Your Year
+          </p>
           {lead && (
             <div
-              className={`relative z-10 my-1.5 overflow-hidden rounded-xl border min-[900px]:my-2 ${
-                isStory ? "aspect-[16/10]" : "aspect-[2.1/1]"
+              className={`relative overflow-hidden rounded-2xl border border-white/15 ${
+                isStory ? "aspect-[16/11]" : "aspect-[2.15/1]"
               }`}
-              style={{ borderColor: `color-mix(in srgb, ${variant.accent} 55%, transparent)` }}
             >
               <WrappedPoster
                 title={lead.title}
@@ -169,123 +155,121 @@ function SummarySharePreview({
                 className="absolute inset-0"
                 style={{
                   background:
-                    "linear-gradient(180deg, rgba(0,0,0,0.22) 0%, transparent 48%, rgba(0,0,0,0.92) 100%)",
+                    "linear-gradient(180deg, rgba(0,0,0,0.06) 0%, transparent 48%, rgba(0,0,0,0.68) 76%, rgba(0,0,0,0.94) 100%)",
                 }}
               />
-              <span
-                className="absolute right-2 top-2 rounded-full border px-2 py-0.5 text-[7px] font-extrabold text-white backdrop-blur-sm min-[900px]:text-[9px]"
-                style={{
-                  backgroundColor: "rgba(5,10,20,0.8)",
-                  borderColor: variant.accent,
-                }}
-              >
-                Your Top Game
-              </span>
-              <div className="absolute inset-x-2 bottom-2 flex items-end gap-2 text-left text-white">
-                <div className="h-9 w-7 shrink-0 overflow-hidden rounded border border-white/40 min-[900px]:h-12 min-[900px]:w-9">
-                  <WrappedPoster
-                    title={lead.title}
-                    coverUrl={lead.coverUrl}
-                    showTitle={false}
-                    compact
-                    className="size-full"
-                  />
-                </div>
-                <p className="min-w-0 flex-1 truncate text-[9px] font-extrabold min-[900px]:text-xs">
-                  {lead.title}
-                </p>
-                <div className="shrink-0 text-right leading-none">
-                  <p className="inline-flex items-center gap-0.5 text-[10px] font-black tabular-nums min-[900px]:text-sm">
-                    <Clock className="size-2.5 min-[900px]:size-3" style={{ color: variant.accent }} />
-                    {lead.hours}
+              <div className="absolute inset-x-2.5 bottom-2 flex items-end justify-between gap-2 text-left text-white min-[900px]:inset-x-3.5 min-[900px]:bottom-3">
+                <div className="min-w-0">
+                  <p className="text-[7px] font-extrabold uppercase tracking-[0.14em] text-white/75 min-[900px]:text-[9px]">
+                    Your Top Game
                   </p>
-                  <p className="text-[7px] font-bold text-white/80 min-[900px]:text-[9px]">
-                    Hours
+                  <p className="line-clamp-2 text-[10px] font-black leading-tight min-[900px]:text-sm">
+                    {lead.title}
                   </p>
                 </div>
+                <span
+                  className="shrink-0 text-sm font-black leading-none tabular-nums min-[900px]:text-xl"
+                  style={{ color: variant.accent }}
+                >
+                  {lead.hours}h
+                </span>
               </div>
             </div>
           )}
+        </div>
 
-          {/* Stat rows */}
-          <div
-            className="relative z-10 divide-y text-[9px] min-[900px]:text-xs"
-            style={{ borderColor: variant.border }}
-          >
-            <div className="flex items-center justify-between py-1 min-[900px]:py-1.5">
-              <span className="inline-flex items-center gap-1.5 font-bold">
-                <Gamepad2 className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
-                Games Played
-              </span>
-              <span className="font-black tabular-nums min-[900px]:text-sm">
-                {data.totals.gamesPlayed.toLocaleString()}
-              </span>
-            </div>
-            {showTrophies && data.trophies && (
-              <div className="flex items-center justify-between py-1 min-[900px]:py-1.5">
-                <span className="inline-flex items-center gap-1.5 font-bold">
-                  <Trophy className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
-                  Total Trophies
-                </span>
-                <span className="font-black tabular-nums min-[900px]:text-sm">
-                  {data.trophies.total.toLocaleString()}
-                </span>
-              </div>
-            )}
-            <div className="flex items-center justify-between py-1 min-[900px]:py-1.5">
-              <span className="inline-flex items-center gap-1.5 font-bold">
-                <Clock className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
-                Hours Played
-              </span>
-              <span className="font-black tabular-nums min-[900px]:text-sm">
-                {data.totals.hours.toLocaleString()}
-              </span>
-            </div>
-            {isStory && (
-              <div className="flex items-center justify-between py-1 min-[900px]:py-1.5">
-                <span className="inline-flex items-center gap-1.5 font-bold">
-                  <Flame className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
-                  Active Days
-                </span>
-                <span className="font-black tabular-nums min-[900px]:text-sm">
-                  {data.rhythm.daysPlayed.toLocaleString()}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {isStory && showTrophies && data.trophies && (
-            <div
-              className="relative z-10 mt-1 flex items-center justify-between border-t pt-1.5"
-              style={{ borderColor: variant.border }}
-            >
-              {trophyTiers.map((tier) => (
-                <div key={tier} className="inline-flex items-center gap-1">
-                  <img
-                    src={trophyTierSrc(tier)}
-                    alt={tier}
-                    className="h-3.5 w-auto object-contain min-[900px]:h-5"
-                  />
-                  <span className="text-[8.5px] font-black tabular-nums min-[900px]:text-[11px]">
-                    {data.trophies!.tiers[tier]}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Footer */}
-          <div className="relative z-10 mt-1 flex items-center justify-between pt-1 text-[8px] font-black uppercase tracking-wide min-[900px]:text-[10px]">
-            <span>{data.year} WRAP-UP</span>
+        {/* Clean hairline stat rows directly on the unified card */}
+        <div className="text-[9.5px] min-[900px]:text-xs">
+          <div className="flex items-center justify-between py-1 min-[900px]:py-1.5">
             <span
-              className="inline-flex items-center gap-1 font-extrabold normal-case"
+              className="inline-flex items-center gap-1.5 font-bold"
               style={{ color: variant.muted }}
             >
-              <BrandMark className="size-2.5 min-[900px]:size-3" title="SaveState" />
-              SaveState
+              <Gamepad2 className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
+              Games Played
+            </span>
+            <span className="font-black tabular-nums min-[900px]:text-base">
+              {data.totals.gamesPlayed.toLocaleString()}
             </span>
           </div>
+          {showTrophies && data.trophies && (
+            <div
+              className="flex items-center justify-between border-t py-1 min-[900px]:py-1.5"
+              style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
+            >
+              <span
+                className="inline-flex items-center gap-1.5 font-bold"
+                style={{ color: variant.muted }}
+              >
+                <Trophy className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
+                Total Trophies
+              </span>
+              <span className="font-black tabular-nums min-[900px]:text-base">
+                {data.trophies.total.toLocaleString()}
+              </span>
+            </div>
+          )}
+          <div
+            className="flex items-center justify-between border-t py-1 min-[900px]:py-1.5"
+            style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
+          >
+            <span
+              className="inline-flex items-center gap-1.5 font-bold"
+              style={{ color: variant.muted }}
+            >
+              <Clock className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
+              Hours Played
+            </span>
+            <span className="font-black tabular-nums min-[900px]:text-base">
+              {data.totals.hours.toLocaleString()}
+            </span>
+          </div>
+          {isStory && (
+            <div
+              className="flex items-center justify-between border-t py-1 min-[900px]:py-1.5"
+              style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
+            >
+              <span
+                className="inline-flex items-center gap-1.5 font-bold"
+                style={{ color: variant.muted }}
+              >
+                <Flame className="size-3 min-[900px]:size-3.5" style={{ color: variant.accent }} />
+                Active Days
+              </span>
+              <span className="font-black tabular-nums min-[900px]:text-base">
+                {data.rhythm.daysPlayed.toLocaleString()}
+              </span>
+            </div>
+          )}
         </div>
+
+        {/* Inline trophy tier row on Story */}
+        {isStory && showTrophies && data.trophies && (
+          <div
+            className="mt-1 flex items-center justify-between border-t pt-1.5 min-[900px]:mt-1.5 min-[900px]:pt-2"
+            style={{ borderColor: `color-mix(in srgb, ${variant.text} 12%, transparent)` }}
+          >
+            {trophyTiers.map((tier) => (
+              <div key={tier} className="inline-flex items-center gap-1">
+                <img
+                  src={trophyTierSrc(tier)}
+                  alt={tier}
+                  className="h-4 w-auto object-contain min-[900px]:h-6"
+                />
+                <span className="text-[9px] font-black tabular-nums min-[900px]:text-xs">
+                  {data.trophies!.tiers[tier]}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p
+          className="mt-1 text-center text-[7.5px] font-bold tracking-wide min-[900px]:mt-2 min-[900px]:text-[10px]"
+          style={{ color: variant.muted }}
+        >
+          made with SaveState
+        </p>
       </div>
     </div>
   );

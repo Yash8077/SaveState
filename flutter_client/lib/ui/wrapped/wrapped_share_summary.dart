@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -6,8 +8,8 @@ import '../widgets/trophy_tier.dart';
 import 'wrapped_poster.dart';
 import 'wrapped_share_preview.dart';
 
-/// PlayStation-style "A Summary of Your Year" card re-skinned in SaveState's
-/// active Wrap-Up variant palette (Dynamic or Classic PS, Primary/Editorial/Signal).
+/// Unified, single-surface PlayStation-inspired Summary card styled cleanly
+/// with SaveState's active palette variant (zero nested slab or navbar clash).
 class WrappedShareSummaryCanvas extends StatelessWidget {
   final WrappedData data;
   final WrappedShareVariant variant;
@@ -26,6 +28,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
     final active = variant;
     final lead = data.topGames.isNotEmpty ? data.topGames.first : null;
     final showTrophies = data.hasTrophies && data.trophies != null;
+    final dividerColor = active.text.withValues(alpha: 0.12);
 
     final subParts = <String>[
       if (data.profile.joinedYear != null) 'Joined ${data.profile.joinedYear}',
@@ -37,22 +40,36 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
       aspectRatio: isStory ? 9 / 16 : 1.0,
       child: Container(
         decoration: BoxDecoration(
-          color: active.bg,
+          color: active.cardBg,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: active.border, width: 1.8),
+          border: Border.all(color: active.border, width: 1.4),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           fit: StackFit.expand,
           children: [
+            if (lead != null)
+              ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: Opacity(
+                  opacity: 0.28,
+                  child: WrappedPoster(
+                    title: lead.title,
+                    coverUrl: lead.coverUrl,
+                    showTitle: false,
+                  ),
+                ),
+              ),
             DecoratedBox(
               decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.75, -0.78),
-                  radius: 0.9,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.42, 1.0],
                   colors: [
-                    active.accent.withValues(alpha: 0.24),
-                    Colors.transparent,
+                    active.bg.withValues(alpha: 0.84),
+                    active.cardBg.withValues(alpha: 0.90),
+                    active.cardBg.withValues(alpha: 0.97),
                   ],
                 ),
               ),
@@ -60,406 +77,266 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: const Alignment(-0.78, 0.78),
-                  radius: 0.85,
+                  center: const Alignment(0.76, -0.92),
+                  radius: 1.0,
                   colors: [
-                    active.accentAlt.withValues(alpha: 0.18),
+                    active.accent.withValues(alpha: 0.26),
                     Colors.transparent,
                   ],
                 ),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Top header bar
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isStory ? 14 : 12,
-                    vertical: isStory ? 9 : 7,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        active.cardBg.withValues(alpha: 0.94),
-                        Color.lerp(active.cardBg, active.accent, 0.26)!,
-                      ],
-                    ),
-                    border: Border(bottom: BorderSide(color: active.border)),
-                  ),
-                  child: Row(
+            Padding(
+              padding: EdgeInsets.all(isStory ? 18 : 15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // Minimal floating top row (no taped navbar!)
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: active.chipBg,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          'SAVESTATE',
-                          style: TextStyle(
-                            color: active.chipText,
-                            fontSize: isStory ? 8.5 : 7.5,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
-                          ),
+                      Text(
+                        'SAVESTATE',
+                        style: TextStyle(
+                          color: active.accent,
+                          fontSize: isStory ? 10 : 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.4,
                         ),
                       ),
                       Text(
                         '${data.year} WRAP-UP',
                         style: TextStyle(
-                          color: active.text,
-                          fontSize: isStory ? 12 : 11,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.9,
+                          color: active.muted,
+                          fontSize: isStory ? 10 : 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
                         ),
                       ),
-                      _avatarCircle(active, isStory ? 24 : 20, active.accent),
                     ],
                   ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.all(isStory ? 12 : 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'A SUMMARY OF YOUR YEAR',
-                          style: TextStyle(
-                            color: active.text,
-                            fontSize: isStory ? 11.5 : 10,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                        SizedBox(height: isStory ? 8 : 6),
-                        Expanded(
-                          child: Container(
-                            padding: EdgeInsets.all(isStory ? 12 : 10),
-                            decoration: BoxDecoration(
-                              color: active.cardBg,
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(color: active.border),
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                stops: const [0.0, 0.35],
-                                colors: [
-                                  Color.lerp(active.cardBg, active.accentAlt, 0.14)!,
-                                  active.cardBg,
-                                ],
+                  // Single avatar profile row
+                  Row(
+                    children: [
+                      _avatarCircle(active, isStory ? 38 : 30),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              data.profile.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: active.text,
+                                fontSize: isStory ? 14 : 12,
+                                fontWeight: FontWeight.w900,
                               ),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            if (subParts.isNotEmpty)
+                              Text(
+                                subParts.join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: active.muted,
+                                  fontSize: isStory ? 10 : 9,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  // Clean full-width Top Game showcase (no duplicate thumbnail!)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'A SUMMARY OF YOUR YEAR',
+                        style: TextStyle(
+                          color: active.muted,
+                          fontSize: isStory ? 9 : 8,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      if (lead != null)
+                        AspectRatio(
+                          aspectRatio: isStory ? 16 / 11 : 2.15,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.14),
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Stack(
+                              fit: StackFit.expand,
                               children: [
-                                // Profile strip
-                                Row(
-                                  children: [
-                                    _avatarCircle(
-                                      active,
-                                      isStory ? 34 : 28,
-                                      active.accentAlt,
+                                WrappedPoster(
+                                  title: lead.title,
+                                  coverUrl: lead.coverUrl,
+                                  showTitle: false,
+                                ),
+                                const DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      stops: [0.0, 0.48, 0.76, 1.0],
+                                      colors: [
+                                        Color(0x10000000),
+                                        Colors.transparent,
+                                        Color(0xAD000000),
+                                        Color(0xF0000000),
+                                      ],
                                     ),
-                                    const SizedBox(width: 9),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            data.profile.name,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: active.text,
-                                              fontSize: isStory ? 12.5 : 11,
-                                              fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 11,
+                                  right: 11,
+                                  bottom: 10,
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Text(
+                                              'YOUR TOP GAME',
+                                              style: TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 8,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 1.1,
+                                              ),
                                             ),
-                                          ),
-                                          if (subParts.isNotEmpty)
+                                            const SizedBox(height: 2),
                                             Text(
-                                              subParts.join(' · '),
-                                              maxLines: 1,
+                                              lead.title,
+                                              maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(
-                                                color: active.muted,
-                                                fontSize: isStory ? 9.5 : 8.5,
-                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                                fontSize: isStory ? 12.5 : 10.5,
+                                                fontWeight: FontWeight.w900,
+                                                height: 1.15,
                                               ),
                                             ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (lead != null) ...[
-                                  SizedBox(height: isStory ? 8 : 6),
-                                  AspectRatio(
-                                    aspectRatio: isStory ? 16 / 10 : 2.15,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(
-                                          color: active.accent
-                                              .withValues(alpha: 0.55),
+                                          ],
                                         ),
                                       ),
-                                      clipBehavior: Clip.antiAlias,
-                                      child: Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          WrappedPoster(
-                                            title: lead.title,
-                                            coverUrl: lead.coverUrl,
-                                            showTitle: false,
-                                          ),
-                                          const DecoratedBox(
-                                            decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                                stops: [0.0, 0.45, 1.0],
-                                                colors: [
-                                                  Color(0x38000000),
-                                                  Colors.transparent,
-                                                  Color(0xEB000000),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                          Positioned(
-                                            top: 7,
-                                            right: 7,
-                                            child: Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 3,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xCC050A14),
-                                                borderRadius:
-                                                    BorderRadius.circular(999),
-                                                border: Border.all(
-                                                  color: active.accent,
-                                                ),
-                                              ),
-                                              child: const Text(
-                                                'Your Top Game',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 8.5,
-                                                  fontWeight: FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          Positioned(
-                                            left: 8,
-                                            right: 8,
-                                            bottom: 7,
-                                            child: Row(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.end,
-                                              children: [
-                                                SizedBox(
-                                                  width: isStory ? 34 : 26,
-                                                  height: isStory ? 44 : 34,
-                                                  child: WrappedPoster(
-                                                    title: lead.title,
-                                                    coverUrl: lead.coverUrl,
-                                                    compact: true,
-                                                    showTitle: false,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            6),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Expanded(
-                                                  child: Text(
-                                                    lead.title,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize:
-                                                          isStory ? 11 : 9.5,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                    ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 6),
-                                                Column(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.end,
-                                                  children: [
-                                                    Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Icon(
-                                                          Icons
-                                                              .schedule_rounded,
-                                                          size: isStory
-                                                              ? 11
-                                                              : 9.5,
-                                                          color: active.accent,
-                                                        ),
-                                                        const SizedBox(width: 2),
-                                                        Text(
-                                                          '${lead.hours}',
-                                                          style: TextStyle(
-                                                            color: Colors.white,
-                                                            fontSize: isStory
-                                                                ? 12
-                                                                : 10.5,
-                                                            fontWeight:
-                                                                FontWeight.w900,
-                                                            fontFeatures: const [
-                                                              FontFeature
-                                                                  .tabularFigures(),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                    const Text(
-                                                      'Hours',
-                                                      style: TextStyle(
-                                                        color: Colors.white70,
-                                                        fontSize: 8,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                                // Stat rows
-                                Column(
-                                  children: [
-                                    _statRow(
-                                      active,
-                                      Icons.sports_esports_rounded,
-                                      'Games Played',
-                                      fmt.format(data.totals.gamesPlayed),
-                                      isStory,
-                                    ),
-                                    if (showTrophies) ...[
-                                      Divider(color: active.border, height: 1),
-                                      _statRow(
-                                        active,
-                                        Icons.emoji_events_rounded,
-                                        'Total Trophies',
-                                        fmt.format(data.trophies!.total),
-                                        isStory,
-                                      ),
-                                    ],
-                                    Divider(color: active.border, height: 1),
-                                    _statRow(
-                                      active,
-                                      Icons.schedule_rounded,
-                                      'Hours Played',
-                                      fmt.format(data.totals.hours),
-                                      isStory,
-                                    ),
-                                    if (isStory) ...[
-                                      Divider(color: active.border, height: 1),
-                                      _statRow(
-                                        active,
-                                        Icons.local_fire_department_rounded,
-                                        'Active Days',
-                                        fmt.format(data.rhythm.daysPlayed),
-                                        isStory,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                if (isStory && showTrophies) ...[
-                                  Divider(color: active.border, height: 1),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      _inlineTier(
-                                        active,
-                                        fmt,
-                                        'platinum',
-                                        data.trophies!.platinum,
-                                      ),
-                                      _inlineTier(
-                                        active,
-                                        fmt,
-                                        'gold',
-                                        data.trophies!.gold,
-                                      ),
-                                      _inlineTier(
-                                        active,
-                                        fmt,
-                                        'silver',
-                                        data.trophies!.silver,
-                                      ),
-                                      _inlineTier(
-                                        active,
-                                        fmt,
-                                        'bronze',
-                                        data.trophies!.bronze,
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        '${lead.hours}h',
+                                        style: TextStyle(
+                                          color: active.accent,
+                                          fontSize: isStory ? 18 : 14,
+                                          fontWeight: FontWeight.w900,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
-                                ],
-                                // Card footer
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      '${data.year} WRAP-UP',
-                                      style: TextStyle(
-                                        color: active.text,
-                                        fontSize: isStory ? 9.5 : 8.5,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.6,
-                                      ),
-                                    ),
-                                    Text(
-                                      'SaveState',
-                                      style: TextStyle(
-                                        color: active.muted,
-                                        fontSize: isStory ? 9.5 : 8.5,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ],
                                 ),
                               ],
                             ),
                           ),
                         ),
+                    ],
+                  ),
+                  // Stat rows directly on unified surface
+                  Column(
+                    children: [
+                      _statRow(
+                        active,
+                        Icons.sports_esports_rounded,
+                        'Games Played',
+                        fmt.format(data.totals.gamesPlayed),
+                        isStory,
+                      ),
+                      if (showTrophies) ...[
+                        Divider(color: dividerColor, height: 1),
+                        _statRow(
+                          active,
+                          Icons.emoji_events_rounded,
+                          'Total Trophies',
+                          fmt.format(data.trophies!.total),
+                          isStory,
+                        ),
+                      ],
+                      Divider(color: dividerColor, height: 1),
+                      _statRow(
+                        active,
+                        Icons.schedule_rounded,
+                        'Hours Played',
+                        fmt.format(data.totals.hours),
+                        isStory,
+                      ),
+                      if (isStory) ...[
+                        Divider(color: dividerColor, height: 1),
+                        _statRow(
+                          active,
+                          Icons.local_fire_department_rounded,
+                          'Active Days',
+                          fmt.format(data.rhythm.daysPlayed),
+                          isStory,
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (isStory && showTrophies) ...[
+                    Divider(color: dividerColor, height: 1),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _inlineTier(
+                          active,
+                          fmt,
+                          'platinum',
+                          data.trophies!.platinum,
+                        ),
+                        _inlineTier(active, fmt, 'gold', data.trophies!.gold),
+                        _inlineTier(
+                          active,
+                          fmt,
+                          'silver',
+                          data.trophies!.silver,
+                        ),
+                        _inlineTier(
+                          active,
+                          fmt,
+                          'bronze',
+                          data.trophies!.bronze,
+                        ),
                       ],
                     ),
+                  ],
+                  Center(
+                    child: Text(
+                      'made with SaveState',
+                      style: TextStyle(
+                        color: active.muted,
+                        fontSize: isStory ? 9.5 : 8.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -467,11 +344,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
     );
   }
 
-  Widget _avatarCircle(
-    WrappedShareVariant active,
-    double size,
-    Color borderColor,
-  ) {
+  Widget _avatarCircle(WrappedShareVariant active, double size) {
     final raw = data.profile.avatarAsset.trim();
     final letter = data.profile.name.isNotEmpty
         ? data.profile.name.trim()[0].toUpperCase()
@@ -483,7 +356,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
           letter,
           style: TextStyle(
             color: active.chipText,
-            fontSize: size * 0.45,
+            fontSize: size * 0.44,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -512,7 +385,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: borderColor, width: 1.5),
+        border: Border.all(color: active.accent, width: 1.6),
       ),
       clipBehavior: Clip.antiAlias,
       child: img,
@@ -531,13 +404,13 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: isStory ? 14 : 12, color: active.accent),
-          const SizedBox(width: 7),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               label,
               style: TextStyle(
-                color: active.text,
-                fontSize: isStory ? 10.5 : 9.5,
+                color: active.muted,
+                fontSize: isStory ? 11 : 9.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -546,7 +419,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
             value,
             style: TextStyle(
               color: active.text,
-              fontSize: isStory ? 13 : 11.5,
+              fontSize: isStory ? 14 : 12,
               fontWeight: FontWeight.w900,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -567,16 +440,16 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
       children: [
         TrophyTierIcon(
           type: tier,
-          size: 18,
+          size: 20,
           graded: false,
           shrinkWrapWidth: true,
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: 5),
         Text(
           fmt.format(count),
           style: TextStyle(
             color: active.text,
-            fontSize: 10.5,
+            fontSize: 11,
             fontWeight: FontWeight.w900,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
