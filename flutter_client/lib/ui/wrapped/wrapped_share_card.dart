@@ -10,9 +10,12 @@ import '../../models/wrapped_demo.dart';
 import '../../models/wrapped_derived.dart';
 import 'wrapped_palette.dart';
 import 'wrapped_share_preview.dart';
+import 'wrapped_share_summary.dart';
 import 'wrapped_tokens.dart';
 
 enum _ShareFormat { story, square }
+
+enum _ShareLayout { poster, summary }
 
 class WrappedShareCard extends StatefulWidget {
   final WrappedData data;
@@ -36,6 +39,7 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
   final _boundaryKey = GlobalKey();
   int _variantIdx = 0;
   _ShareFormat _format = _ShareFormat.story;
+  _ShareLayout _layout = _ShareLayout.poster;
   bool _busy = false;
 
   Future<void> _exportPng() async {
@@ -52,7 +56,8 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
       if (byteData == null) return;
       final bytes = byteData.buffer.asUint8List();
       final hPx = _format == _ShareFormat.story ? 1920 : 1080;
-      final name = 'savestate-wrapped-${widget.data.year}-1080x$hPx.png';
+      final name =
+          'savestate-wrapped-${widget.data.year}-${_layout.name}-1080x$hPx.png';
 
       await Share.shareXFiles(
         [XFile.fromData(bytes, mimeType: 'image/png', name: name)],
@@ -106,11 +111,17 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
             ),
       child: RepaintBoundary(
         key: _boundaryKey,
-        child: WrappedSharePreviewCanvas(
-          data: widget.data,
-          variant: active,
-          isStory: isStory,
-        ),
+        child: _layout == _ShareLayout.summary
+            ? WrappedShareSummaryCanvas(
+                data: widget.data,
+                variant: active,
+                isStory: isStory,
+              )
+            : WrappedSharePreviewCanvas(
+                data: widget.data,
+                variant: active,
+                isStory: isStory,
+              ),
       ),
     );
 
@@ -128,6 +139,18 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
           spacing: 8,
           runSpacing: 8,
           children: [
+            ChoiceChip(
+              label: const Text('Poster'),
+              selected: _layout == _ShareLayout.poster,
+              onSelected: (_) =>
+                  setState(() => _layout = _ShareLayout.poster),
+            ),
+            ChoiceChip(
+              label: const Text('Summary'),
+              selected: _layout == _ShareLayout.summary,
+              onSelected: (_) =>
+                  setState(() => _layout = _ShareLayout.summary),
+            ),
             ChoiceChip(
               label: const Text('Story'),
               selected: isStory,

@@ -10,6 +10,9 @@ import {
   loadBitmap,
   roundRectPath,
 } from "./wrapped-share-canvas";
+import { renderSummaryCardPng } from "./wrapped-share-summary";
+
+export type ShareCardLayout = "poster" | "summary";
 
 export {
   SHARE_DIMENSIONS,
@@ -238,11 +241,15 @@ export async function copyWrappedPng(
   data: WrappedData,
   variant: ShareCardVariant,
   format: ShareCardFormat,
+  layout: ShareCardLayout = "poster",
 ): Promise<void> {
   if (!canCopyShareImage()) {
     throw new Error("Clipboard image copy not supported in this browser");
   }
-  const blob = await renderShareCardPng(data, variant, format);
+  const blob =
+    layout === "summary"
+      ? await renderSummaryCardPng(data, variant, format)
+      : await renderShareCardPng(data, variant, format);
   await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
 }
 
@@ -250,10 +257,14 @@ export async function shareOrDownloadWrappedPng(
   data: WrappedData,
   variant: ShareCardVariant,
   format: ShareCardFormat = "story",
+  layout: ShareCardLayout = "poster",
 ): Promise<"shared" | "downloaded"> {
-  const blob = await renderShareCardPng(data, variant, format);
+  const blob =
+    layout === "summary"
+      ? await renderSummaryCardPng(data, variant, format)
+      : await renderShareCardPng(data, variant, format);
   const { width, height } = SHARE_DIMENSIONS[format];
-  const filename = `savestate-wrapped-${data.year}-${width}x${height}.png`;
+  const filename = `savestate-wrapped-${data.year}-${layout}-${width}x${height}.png`;
   const file = new File([blob], filename, { type: "image/png" });
 
   if (
