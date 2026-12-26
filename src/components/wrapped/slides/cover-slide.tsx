@@ -26,21 +26,12 @@ export function CoverSlide({
       <div className="flex flex-col items-center min-[900px]:col-span-6 min-[900px]:items-start">
         <WrappedReveal seen={seen} index={0} fadeOnly>
           <div data-wrapped-hero="true" className="flex flex-col items-center min-[900px]:items-start">
-            <div
-              className="mb-2 grid h-11 place-items-center rounded-2xl border px-3.5 py-2 min-[900px]:mb-3 min-[900px]:h-16 min-[900px]:px-4 min-[900px]:py-2.5"
-              style={{
-                backgroundColor: "var(--w-hero-bg)",
-                borderColor: "var(--w-hero-border)",
-                color: "var(--w-hero-text)",
-              }}
-            >
-              <img
-                src="/wrapped/ps-logo.png"
-                alt="PlayStation"
-                draggable={false}
-                className="h-7 w-auto object-contain min-[900px]:h-10"
-              />
-            </div>
+            <img
+              src="/wrapped/ps-logo.png"
+              alt="PlayStation"
+              draggable={false}
+              className="mb-2 h-10 w-auto object-contain min-[900px]:mb-3 min-[900px]:h-12"
+            />
             <h1
               className="text-3xl font-black uppercase tracking-[0.04em] sm:text-5xl min-[900px]:text-[68px] min-[900px]:leading-[1.02]"
               style={{ color: "var(--w-hero-text)" }}

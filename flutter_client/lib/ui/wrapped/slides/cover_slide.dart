@@ -97,32 +97,13 @@ class _CoverSlideState extends State<CoverSlide>
           resetToken: widget.resetToken,
           index: 0,
           fadeOnly: true,
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: desktop ? 16 : 14,
-              vertical: desktop ? 12 : 10,
-            ),
-            decoration: BoxDecoration(
-              color: widget.palette.heroBg.withValues(alpha: 0.78),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.16),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.22),
-                  blurRadius: 18,
-                ),
-              ],
-            ),
-            child: Image.asset(
-              'assets/wrapped/ps-logo.png',
-              width: desktop ? 46 : 36,
-              height: desktop ? 36 : 28,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-              semanticLabel: 'PlayStation',
-            ),
+          child: Image.asset(
+            'assets/wrapped/ps-logo.png',
+            width: desktop ? 64 : 52,
+            height: desktop ? 50 : 40,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            semanticLabel: 'PlayStation',
           ),
         ),
         SizedBox(height: desktop ? 14 : 12),
