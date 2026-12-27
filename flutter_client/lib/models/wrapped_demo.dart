@@ -200,18 +200,28 @@ class WrappedHallEntry {
   final int year;
   final String title;
   final String? coverUrl;
+  final int? hours;
+  final String? themeId;
 
   const WrappedHallEntry({
     required this.year,
     required this.title,
     required this.coverUrl,
+    this.hours,
+    this.themeId,
   });
 
   factory WrappedHallEntry.fromJson(Map<String, dynamic> json) {
+    final rawHours = json['hours'];
+    final rawTheme = json['themeId'];
     return WrappedHallEntry(
       year: _asInt(json['year']),
       title: _asStr(json['title']),
       coverUrl: _asNullableUrl(json['coverUrl']),
+      hours: rawHours is num ? rawHours.round() : null,
+      themeId: rawTheme is String && rawTheme.trim().isNotEmpty
+          ? rawTheme.trim()
+          : null,
     );
   }
 }
@@ -292,6 +302,9 @@ class WrappedTotals {
 class WrappedData {
   final int schema;
   final int year;
+  final String? themeId;
+  final String? status;
+  final String? availableAt;
   final WrappedProfile profile;
   final WrappedTotals totals;
   final List<WrappedTopGame> topGames;
@@ -306,6 +319,9 @@ class WrappedData {
   const WrappedData({
     required this.schema,
     required this.year,
+    this.themeId,
+    this.status,
+    this.availableAt,
     required this.profile,
     required this.totals,
     required this.topGames,
@@ -332,9 +348,21 @@ class WrappedData {
     final hallRaw = _asMapList(json['hallOfFame']);
     final trophiesRaw = json['trophies'];
 
+    final rawThemeId = json['themeId'];
+    final rawStatus = json['status'];
+    final rawAvailable = json['availableAt'];
     return WrappedData(
       schema: _asInt(json['schema'], 1),
       year: _asInt(json['year'], 2026),
+      themeId: rawThemeId is String && rawThemeId.trim().isNotEmpty
+          ? rawThemeId.trim()
+          : null,
+      status: rawStatus == 'provisional' || rawStatus == 'locked'
+          ? rawStatus as String
+          : null,
+      availableAt: rawAvailable is String && rawAvailable.trim().isNotEmpty
+          ? rawAvailable.trim()
+          : null,
       profile: WrappedProfile.fromJson(_asMap(json['profile'])),
       totals: WrappedTotals.fromJson(_asMap(json['totals'])),
       topGames: List.generate(

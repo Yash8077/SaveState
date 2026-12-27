@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ACCENTS, type Appearance } from "./appearance.ts";
-import { contrastRatio, resolveWrappedPalette } from "./wrapped-palette.ts";
+import {
+  YEAR_THEME_REGISTRY,
+  contrastRatio,
+  resolveWrappedPalette,
+} from "./wrapped-palette.ts";
 
 describe("wrapped-palette WCAG AA contrast", () => {
   for (const mode of ["dynamic", "classic"] as const) {
@@ -33,4 +37,39 @@ describe("wrapped-palette WCAG AA contrast", () => {
       }
     }
   }
+
+  for (const themeId of Object.keys(YEAR_THEME_REGISTRY)) {
+    for (const isDark of [true, false]) {
+      it(`year signature ${themeId} / ${isDark ? "dark" : "light"} meets AA`, () => {
+        const appearance: Appearance = {
+          mode: isDark ? "dark" : "light",
+          oled: false,
+          accent: "teal",
+          dynamic: false,
+          wrappedPalette: "year",
+          appIcon: "flagships",
+        };
+        const p = resolveWrappedPalette("year", appearance, isDark, null, themeId);
+        assert.ok(contrastRatio(p.text, p.stageBg) >= 4.5);
+        assert.ok(contrastRatio(p.heroText, p.heroBg) >= 4.5);
+        assert.ok(contrastRatio(p.accentA, p.stageBg) >= 4.5);
+      });
+    }
+  }
+
+  it("falls back to classic PS when themeId is missing or unknown", () => {
+    const appearance: Appearance = {
+      mode: "dark",
+      oled: false,
+      accent: "teal",
+      dynamic: false,
+      wrappedPalette: "year",
+      appIcon: "flagships",
+    };
+    const classic = resolveWrappedPalette("classic", appearance, true);
+    const missing = resolveWrappedPalette("year", appearance, true, null, undefined);
+    const unknown = resolveWrappedPalette("year", appearance, true, null, "wrap-1999");
+    assert.deepEqual(missing, classic);
+    assert.deepEqual(unknown, classic);
+  });
 });

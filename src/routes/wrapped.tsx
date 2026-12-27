@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useAppearance } from "@/components/appearance-provider";
 import { WrappedSlideFrame } from "@/components/wrapped/wrapped-backdrop";
 import { WrappedDetailModal } from "@/components/wrapped/wrapped-detail-modal";
@@ -14,11 +14,13 @@ import {
   WrappedEmptyState,
   WrappedErrorState,
   WrappedLoadingSkeleton,
+  WrappedNotReadyState,
 } from "@/components/wrapped/wrapped-states";
 import { isDarkAppearance } from "@/lib/appearance";
 import {
-  fetchLiveWrapped,
+  fetchWrappedEnvelope,
   loadWrappedFixture,
+  type WrappedEnvelope,
   type WrappedFixtureVariant,
 } from "@/lib/wrapped-demo";
 import {
@@ -31,9 +33,18 @@ import {
   orderedAccents,
   paletteToCssVars,
   resolveWrappedPalette,
+  yearThemeLabel,
 } from "@/lib/wrapped-palette";
 
-export const Route = createFileRoute("/wrapped")({ component: WrappedPage });
+export const Route = createFileRoute("/wrapped")({
+  validateSearch: (search: Record<string, unknown>): { year?: number } => {
+    const raw = Number(search.year);
+    return Number.isInteger(raw) && raw >= 2000 && raw <= 2100
+      ? { year: raw }
+      : {};
+  },
+  component: WrappedPage,
+});
 
 const HERO_VAR_POOL = [
   "var(--w-hero-accent-a)",
@@ -42,9 +53,19 @@ const HERO_VAR_POOL = [
 ] as const;
 
 export function WrappedPage() {
+  const { year: searchYear } = Route.useSearch();
+  const navigate = useNavigate({ from: "/wrapped" });
   const { appearance, setAppearance, dynamicAccent } = useAppearance();
   const reduced = useWrappedReducedMotion();
   const isDark = isDarkAppearance(appearance);
+
+  const [variant, setVariant] = useState<WrappedFixtureVariant>(() => "live");
+  const [envelope, setEnvelope] = useState<WrappedEnvelope | null>(null);
+  const [data, setData] = useState<WrappedData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const activeThemeId = data?.themeId ?? envelope?.themeId ?? null;
   const palette = useMemo(
     () =>
       resolveWrappedPalette(
@@ -52,17 +73,17 @@ export function WrappedPage() {
         appearance,
         isDark,
         dynamicAccent,
+        activeThemeId,
       ),
-    [appearance, dynamicAccent, isDark],
+    [activeThemeId, appearance, dynamicAccent, isDark],
   );
   const rootVars = useMemo(() => paletteToCssVars(palette), [palette]);
-
-  const [variant, setVariant] = useState<WrappedFixtureVariant>(() =>
-    import.meta.env.DEV ? "real-2026" : "live",
-  );
-  const [data, setData] = useState<WrappedData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const paletteLabel =
+    appearance.wrappedPalette === "year"
+      ? yearThemeLabel(activeThemeId)
+      : appearance.wrappedPalette === "dynamic"
+        ? "Dynamic"
+        : "Classic PS";
   const [activeSlide, setActiveSlide] = useState(0);
   const [seenSlides, setSeenSlides] = useState<Set<number>>(() => new Set([0]));
   const [replayEpoch, setReplayEpoch] = useState(0);
@@ -108,38 +129,61 @@ export function WrappedPage() {
     });
   }, []);
 
-  const loadData = useCallback(async (nextVariant: WrappedFixtureVariant) => {
-    setLoading(true);
-    setError(null);
-    setSelectedGame(null);
-    try {
-      let next: WrappedData;
-      if (nextVariant === "live" || !import.meta.env.DEV) {
-        try {
-          next = await fetchLiveWrapped(2026);
-        } catch (err) {
-          if (!import.meta.env.DEV) throw err;
-          next = await loadWrappedFixture("real-2026");
+  const loadData = useCallback(
+    async (nextVariant: WrappedFixtureVariant, year?: number) => {
+      setLoading(true);
+      setError(null);
+      setSelectedGame(null);
+      try {
+        if (nextVariant === "live" || !import.meta.env.DEV) {
+          const env = await fetchWrappedEnvelope(year);
+          setEnvelope(env);
+          setData(env.data);
+        } else {
+          const next = await loadWrappedFixture(nextVariant);
+          const withTheme: WrappedData = {
+            ...next,
+            themeId: next.themeId ?? `wrap-${next.year}`,
+          };
+          setEnvelope(null);
+          setData(withTheme);
         }
-      } else {
-        next = await loadWrappedFixture(nextVariant);
+        setActiveSlide(0);
+        setSeenSlides(new Set([0]));
+        prevSlideRef.current = 0;
+        pendingTargetRef.current = null;
+        setHasMoved(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load Wrap-Up.");
+      } finally {
+        setLoading(false);
       }
-      setData(next);
-      setActiveSlide(0);
-      setSeenSlides(new Set([0]));
-      prevSlideRef.current = 0;
-      pendingTargetRef.current = null;
-      setHasMoved(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load Wrap-Up.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
-    void loadData(variant);
-  }, [loadData, variant]);
+    void loadData(variant, searchYear);
+  }, [loadData, searchYear, variant]);
+
+  const handleSelectYear = useCallback(
+    (year: number) => {
+      // Opening any year from Through the Years or the picker loads it in its signature theme.
+      if (appearance.wrappedPalette !== "year") {
+        setAppearance({ ...appearance, wrappedPalette: "year" });
+      }
+      setVariant("live");
+      void navigate({ search: { year } });
+    },
+    [appearance, navigate, setAppearance],
+  );
+
+  const cyclePalette = useCallback(() => {
+    const order = ["year", "dynamic", "classic"] as const;
+    const idx = order.indexOf(appearance.wrappedPalette);
+    const next = order[(idx + 1) % order.length]!;
+    setAppearance({ ...appearance, wrappedPalette: next });
+  }, [appearance, setAppearance]);
 
   useEffect(() => {
     setIsTouchDevice(
@@ -325,25 +369,39 @@ export function WrappedPage() {
     );
   }
 
-  if (error || !data) {
+  if (error) {
     return (
       <div className="wrapped-root" style={rootVars}>
         <WrappedErrorState
-          message={error ?? "No Wrap-Up data available."}
+          message={error}
           onRetry={() => {
             if (variant === "error") setVariant("real-2026");
-            else void loadData(variant);
+            else void loadData(variant, searchYear);
           }}
         />
       </div>
     );
   }
 
-  if (isEmptyWrapped(data)) {
+  if (variant === "live" && envelope?.status === "not_ready") {
+    return (
+      <div className="wrapped-root" style={rootVars}>
+        <WrappedNotReadyState
+          year={envelope.year}
+          availableAt={envelope.availableAt}
+          availableYears={envelope.availableYears.map((y) => y.year)}
+          onSelectYear={handleSelectYear}
+          onPreviewSample={() => setVariant("real-2026")}
+        />
+      </div>
+    );
+  }
+
+  if (!data || isEmptyWrapped(data)) {
     return (
       <div className="wrapped-root" style={rootVars}>
         <WrappedEmptyState
-          year={data.year}
+          year={envelope?.year ?? data?.year ?? new Date().getFullYear()}
           onPreviewSample={() => setVariant("real-2026")}
         />
       </div>
@@ -376,14 +434,13 @@ export function WrappedPage() {
         fixtureVariant={variant}
         onChangeVariant={setVariant}
         paletteMode={appearance.wrappedPalette}
-        onTogglePalette={() =>
-          setAppearance({
-            ...appearance,
-            wrappedPalette:
-              appearance.wrappedPalette === "dynamic" ? "classic" : "dynamic",
-          })
-        }
+        paletteLabel={paletteLabel}
+        onCyclePalette={cyclePalette}
         onHero={onHero}
+        year={data.year}
+        highlighted={Boolean(envelope?.highlighted)}
+        availableYears={envelope?.availableYears.map((y) => y.year)}
+        onSelectYear={handleSelectYear}
       />
 
       <main
@@ -425,6 +482,7 @@ export function WrappedPage() {
                   monthlyJumpRef.current = fn;
                 }}
                 onReplay={handleReplay}
+                onSelectYear={handleSelectYear}
               />
             </WrappedSlideFrame>
           );

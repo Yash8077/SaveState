@@ -9,7 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/artwork_resolver.dart';
 import '../../models/types.dart';
-import '../../models/wrapped_demo.dart';
+import '../../models/wrapped_loader.dart';
 import '../../services/api_client.dart';
 import '../auth_ready_load.dart';
 import '../widgets/account_sheet.dart';
@@ -29,7 +29,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
   List<GameEntry> _entries = [];
   Map<String, dynamic> _allTimeActivity = const {};
   Map<String, dynamic> _monthActivity = const {};
-  WrappedData? _wrappedData;
+  WrappedEnvelope? _wrappedEnvelope;
   int _wrappedGen = 0;
 
   bool _isLoading = true;
@@ -106,15 +106,16 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
   Future<void> _fetchWrappedTeaser(ApiClient client) async {
     final gen = ++_wrappedGen;
     try {
-      final wrappedRaw = await client.getWrapped(year: 2026);
-      final parsed =
-          wrappedRaw.isNotEmpty ? WrappedData.fromJson(wrappedRaw) : null;
+      final wrappedRaw = await client.getWrapped(tz: localWrappedTimeZone());
+      final parsed = wrappedRaw.isNotEmpty
+          ? WrappedEnvelope.fromJson(wrappedRaw)
+          : null;
       if (!mounted || gen != _wrappedGen) return;
-      setState(() => _wrappedData = parsed);
+      setState(() => _wrappedEnvelope = parsed);
     } catch (_) {
       if (!mounted || gen != _wrappedGen) return;
-      if (_wrappedData != null) {
-        setState(() => _wrappedData = null);
+      if (_wrappedEnvelope != null) {
+        setState(() => _wrappedEnvelope = null);
       }
     }
   }
@@ -346,10 +347,8 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + floatingPillClearance(context)),
             children: [
-              if (_wrappedData != null && !_wrappedData!.isEmpty) ...[
-                WrappedStatsTeaser(wrapped: _wrappedData),
-                const SizedBox(height: 16),
-              ],
+              WrappedStatsTeaser(envelope: _wrappedEnvelope),
+              const SizedBox(height: 16),
               _buildHero(theme, scheme, wide),
               const SizedBox(height: 16),
               _buildMostPlayed(theme, scheme),

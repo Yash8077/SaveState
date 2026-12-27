@@ -26,10 +26,15 @@ class WrappedNavOverlay extends StatelessWidget {
   final WrappedFixtureVariant variant;
   final ValueChanged<WrappedFixtureVariant> onChangeVariant;
   final WrappedColorMode colorMode;
-  final VoidCallback onToggleColorMode;
+  final String paletteLabel;
+  final VoidCallback onCycleColorMode;
   final WrappedPalette palette;
   final bool onHero;
   final bool isWide;
+  final int year;
+  final bool highlighted;
+  final List<int> availableYears;
+  final ValueChanged<int>? onSelectYear;
 
   const WrappedNavOverlay({
     super.key,
@@ -40,10 +45,15 @@ class WrappedNavOverlay extends StatelessWidget {
     required this.variant,
     required this.onChangeVariant,
     required this.colorMode,
-    required this.onToggleColorMode,
+    required this.paletteLabel,
+    required this.onCycleColorMode,
     required this.palette,
     required this.onHero,
     required this.isWide,
+    required this.year,
+    this.highlighted = false,
+    this.availableYears = const [],
+    this.onSelectYear,
   });
 
   void _openSlideSheet(BuildContext context) {
@@ -163,6 +173,15 @@ class WrappedNavOverlay extends StatelessWidget {
     );
   }
 
+  void _scrubToLocalX(double localX, double width, int total) {
+    if (total <= 1 || width <= 0) return;
+    final frac = (localX / width).clamp(0.0, 0.9999);
+    final idx = (frac * total).floor();
+    if (idx != activeSlide) {
+      onSelectSlide(idx);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final total = slides.length;
@@ -181,6 +200,7 @@ class WrappedNavOverlay extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(isWide ? 14 : 10, 6, isWide ? 14 : 10, 0),
             child: isWide
                 ? _buildWideHeader(
+                    context: context,
                     total: total,
                     activeAccent: activeAccent,
                     surfaceBg: surfaceBg,
@@ -197,6 +217,50 @@ class WrappedNavOverlay extends StatelessWidget {
                   ),
           ),
         ),
+        // Subtle right-edge scroll indicator rail on phone portrait
+        if (!isWide && total > 1)
+          Align(
+            alignment: Alignment.centerRight,
+            child: IgnorePointer(
+              child: Container(
+                margin: const EdgeInsets.only(right: 5),
+                width: 3.5,
+                height: 112,
+                decoration: BoxDecoration(
+                  color: textCol.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: LayoutBuilder(
+                  builder: (_, box) {
+                    final thumbH = (box.maxHeight / total).clamp(14.0, 32.0);
+                    final travel = (box.maxHeight - thumbH).clamp(0.0, box.maxHeight);
+                    final top = total > 1
+                        ? (activeSlide / (total - 1)) * travel
+                        : 0.0;
+                    return Stack(
+                      children: [
+                        AnimatedPositioned(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          top: top,
+                          left: 0,
+                          right: 0,
+                          height: thumbH,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: activeAccent,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        // Tablet (portrait & landscape) + laptop vertical dot rail with prev/next step controls
         if (isWide && total > 1)
           Align(
             alignment: Alignment.centerRight,
@@ -212,6 +276,20 @@ class WrappedNavOverlay extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Previous slide',
+                      icon: Icon(
+                        Icons.arrow_upward_rounded,
+                        size: 15,
+                        color: activeSlide > 0
+                            ? textCol
+                            : textCol.withValues(alpha: 0.28),
+                      ),
+                      onPressed: activeSlide > 0
+                          ? () => onSelectSlide(activeSlide - 1)
+                          : null,
+                    ),
                     for (var i = 0; i < total; i++)
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -221,13 +299,13 @@ class WrappedNavOverlay extends StatelessWidget {
                           label:
                               '${slides[i].label}, slide ${i + 1} of $total',
                           child: SizedBox(
-                            width: WrappedMotionTokens.minTapTarget,
-                            height: WrappedMotionTokens.minTapTarget * 0.72,
+                            width: 36,
+                            height: 20,
                             child: Center(
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 220),
-                                width: 8,
-                                height: i == activeSlide ? 22 : 8,
+                                width: 6.5,
+                                height: i == activeSlide ? 16 : 6.5,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(999),
                                   color: i == activeSlide
@@ -243,6 +321,20 @@ class WrappedNavOverlay extends StatelessWidget {
                           ),
                         ),
                       ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      tooltip: 'Next slide',
+                      icon: Icon(
+                        Icons.arrow_downward_rounded,
+                        size: 15,
+                        color: activeSlide < total - 1
+                            ? textCol
+                            : textCol.withValues(alpha: 0.28),
+                      ),
+                      onPressed: activeSlide < total - 1
+                          ? () => onSelectSlide(activeSlide + 1)
+                          : null,
+                    ),
                   ],
                 ),
               ),
@@ -252,7 +344,7 @@ class WrappedNavOverlay extends StatelessWidget {
     );
   }
 
-  /// Single sleek ~44dp phone header: ← | 13 micro-segments | palette | 4/13 sheet trigger.
+  /// Single sleek ~44dp phone header: ← | drag-scrubbable segments | palette | list counter pill.
   Widget _buildCompactPhoneHeader({
     required BuildContext context,
     required int total,
@@ -295,35 +387,47 @@ class WrappedNavOverlay extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: total > 1
-                ? Semantics(
-                    label: 'Slide progress, slide ${activeSlide + 1} of $total',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _openSlideSheet(context),
-                      child: SizedBox(
-                        height: 40,
-                        child: Row(
-                          children: [
-                            for (var i = 0; i < total; i++) ...[
-                              if (i > 0) const SizedBox(width: 2),
-                              Expanded(
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 220),
-                                  height: i == activeSlide ? 5 : 3.5,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(999),
-                                    color: i == activeSlide
-                                        ? slides[i].accent
-                                        : i < activeSlide
-                                            ? slides[i]
-                                                .accent
-                                                .withValues(alpha: 0.65)
-                                            : textCol.withValues(alpha: 0.24),
+                ? LayoutBuilder(
+                    builder: (_, box) => Semantics(
+                      label:
+                          'Slide progress rail, slide ${activeSlide + 1} of $total. Drag or tap to jump.',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: (d) => _scrubToLocalX(
+                          d.localPosition.dx,
+                          box.maxWidth,
+                          total,
+                        ),
+                        onHorizontalDragUpdate: (d) => _scrubToLocalX(
+                          d.localPosition.dx,
+                          box.maxWidth,
+                          total,
+                        ),
+                        child: SizedBox(
+                          height: 40,
+                          child: Row(
+                            children: [
+                              for (var i = 0; i < total; i++) ...[
+                                if (i > 0) const SizedBox(width: 2),
+                                Expanded(
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 200),
+                                    height: i == activeSlide ? 6 : 3.5,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(999),
+                                      color: i == activeSlide
+                                          ? slides[i].accent
+                                          : i < activeSlide
+                                              ? slides[i]
+                                                  .accent
+                                                  .withValues(alpha: 0.65)
+                                              : textCol.withValues(alpha: 0.24),
+                                    ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -332,19 +436,18 @@ class WrappedNavOverlay extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           _circleButton(
-            tooltip: colorMode == WrappedColorMode.dynamic
-                ? 'Switch to Classic PS colors'
-                : 'Switch to Dynamic colors',
+            tooltip: 'Theme: $paletteLabel',
             icon: Icons.palette_outlined,
             bg: surfaceBg,
             border: borderCol,
             fg: activeAccent,
-            onTap: onToggleColorMode,
+            onTap: onCycleColorMode,
           ),
           const SizedBox(width: 6),
           Semantics(
             button: true,
-            label: 'Slide ${activeSlide + 1} of $total. Tap to jump to any slide.',
+            label:
+                'Slide ${activeSlide + 1} of $total. Tap to open slide list.',
             child: Material(
               color: surfaceBg,
               shape: StadiumBorder(side: BorderSide(color: borderCol)),
@@ -358,6 +461,12 @@ class WrappedNavOverlay extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Icon(
+                        Icons.format_list_bulleted_rounded,
+                        size: 13.5,
+                        color: textCol.withValues(alpha: 0.8),
+                      ),
+                      const SizedBox(width: 4),
                       Text(
                         '${activeSlide + 1}/$total',
                         style: TextStyle(
@@ -366,12 +475,6 @@ class WrappedNavOverlay extends StatelessWidget {
                           fontWeight: FontWeight.w900,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                      ),
-                      const SizedBox(width: 2),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        size: 14,
-                        color: textCol.withValues(alpha: 0.78),
                       ),
                     ],
                   ),
@@ -385,12 +488,14 @@ class WrappedNavOverlay extends StatelessWidget {
   }
 
   Widget _buildWideHeader({
+    required BuildContext context,
     required int total,
     required Color activeAccent,
     required Color surfaceBg,
     required Color borderCol,
     required Color textCol,
   }) {
+    final showYearPicker = onSelectYear != null && availableYears.length > 1;
     return Row(
       children: [
         _pillButton(
@@ -413,6 +518,96 @@ class WrappedNavOverlay extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(width: 8),
+        if (showYearPicker)
+          PopupMenuButton<int>(
+            tooltip: 'Switch Wrapped year',
+            initialValue: year,
+            onSelected: onSelectYear,
+            itemBuilder: (_) => [
+              for (final y in availableYears)
+                PopupMenuItem(value: y, child: Text('$y')),
+            ],
+            child: _pillBox(
+              bg: surfaceBg,
+              border: highlighted ? activeAccent : borderCol,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$year',
+                    style: TextStyle(
+                      color: textCol,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (highlighted) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: activeAccent,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        'NEW',
+                        style: TextStyle(
+                          color: onHero ? palette.heroBg : palette.onAccentA,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          )
+        else
+          _pillBox(
+            bg: surfaceBg,
+            border: highlighted ? activeAccent : borderCol,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '$year',
+                  style: TextStyle(
+                    color: textCol,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w900,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (highlighted) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: activeAccent,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      'NEW',
+                      style: TextStyle(
+                        color: onHero ? palette.heroBg : palette.onAccentA,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         if (kDebugMode) ...[
           const SizedBox(width: 8),
           PopupMenuButton<WrappedFixtureVariant>(
@@ -443,7 +638,7 @@ class WrappedNavOverlay extends StatelessWidget {
         ],
         const Spacer(),
         _pillButton(
-          onTap: onToggleColorMode,
+          onTap: onCycleColorMode,
           bg: surfaceBg,
           border: borderCol,
           child: Row(
@@ -452,7 +647,7 @@ class WrappedNavOverlay extends StatelessWidget {
               Icon(Icons.palette_outlined, size: 16, color: activeAccent),
               const SizedBox(width: 6),
               Text(
-                colorMode == WrappedColorMode.dynamic ? 'Dynamic' : 'Classic PS',
+                paletteLabel,
                 style: TextStyle(
                   color: textCol,
                   fontSize: 12,
@@ -463,20 +658,29 @@ class WrappedNavOverlay extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Semantics(
-          label: 'slide ${activeSlide + 1} of $total',
-          child: _pillBox(
-            bg: surfaceBg,
-            border: borderCol,
-            child: Text(
-              '${activeSlide + 1} / $total',
-              style: TextStyle(
-                color: textCol,
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                fontFeatures: const [FontFeature.tabularFigures()],
+        _pillButton(
+          onTap: () => _openSlideSheet(context),
+          bg: surfaceBg,
+          border: borderCol,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.format_list_bulleted_rounded,
+                size: 15,
+                color: textCol.withValues(alpha: 0.8),
               ),
-            ),
+              const SizedBox(width: 6),
+              Text(
+                '${activeSlide + 1} / $total',
+                style: TextStyle(
+                  color: textCol,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -486,7 +690,7 @@ class WrappedNavOverlay extends StatelessWidget {
   List<PopupMenuEntry<WrappedFixtureVariant>> _fixtureItems() => const [
         PopupMenuItem(
           value: WrappedFixtureVariant.live,
-          child: Text('Live 2026 Data'),
+          child: Text('Live (date-gated)'),
         ),
         PopupMenuItem(
           value: WrappedFixtureVariant.real2026,

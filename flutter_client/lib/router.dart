@@ -52,7 +52,17 @@ final router = GoRouter(
     GoRoute(path: '/login', parentNavigatorKey: _rootKey, builder: (context, state) => const LoginScreen()),
     GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (context, state) => const SettingsScreen()),
     GoRoute(path: '/profile', parentNavigatorKey: _rootKey, builder: (context, state) => const ProfileScreen()),
-    GoRoute(path: '/wrapped', parentNavigatorKey: _rootKey, builder: (context, state) => const WrappedScreen()),
+    GoRoute(
+      path: '/wrapped',
+      parentNavigatorKey: _rootKey,
+      builder: (context, state) {
+        final rawYear = int.tryParse(state.uri.queryParameters['year'] ?? '');
+        final year = (rawYear != null && rawYear >= 2000 && rawYear <= 2100)
+            ? rawYear
+            : null;
+        return WrappedScreen(initialYear: year);
+      },
+    ),
     GoRoute(
       path: '/trophies/:catalogId',
       parentNavigatorKey: _rootKey,

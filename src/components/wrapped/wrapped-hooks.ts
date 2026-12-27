@@ -19,7 +19,7 @@ export const WRAPPED_SLIDE_META: Record<
   "looking-back": { label: "Looking Back", theme: "glitch" },
   "most-played": { label: "Most Played", theme: "dots" },
   "top-details": { label: "Top Details", theme: "dots" },
-  "hall-of-fame": { label: "Hall of Fame", theme: "dots" },
+  "hall-of-fame": { label: "Through the Years", theme: "dots" },
   "top-genres": { label: "Top Genres", theme: "dots" },
   "year-happened": { label: "Hours Played", theme: "glitch" },
   "how-it-played-out": { label: "Year Grid", theme: "shards" },

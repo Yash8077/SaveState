@@ -293,8 +293,23 @@ class _AppearancePage extends StatelessWidget {
             children: [
               _modeCard(
                 context,
+                label: 'Year',
+                subtitle: 'Signature',
+                selected: theme.wrappedColorMode == WrappedColorMode.year,
+                preview: const LinearGradient(
+                  colors: [
+                    Color(0xFF12296B),
+                    Color(0xFF54D8FF),
+                    Color(0xFFB599FF),
+                  ],
+                ),
+                onTap: () => theme.setWrappedColorMode(WrappedColorMode.year),
+              ),
+              const SizedBox(width: 8),
+              _modeCard(
+                context,
                 label: 'Dynamic',
-                subtitle: 'Follows scheme',
+                subtitle: 'Material You',
                 selected:
                     theme.wrappedColorMode == WrappedColorMode.dynamic,
                 preview: LinearGradient(

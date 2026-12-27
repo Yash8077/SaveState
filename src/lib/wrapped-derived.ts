@@ -62,6 +62,8 @@ export type WrappedHallEntry = {
   year: number;
   title: string;
   coverUrl: string | null;
+  hours?: number | null;
+  themeId?: string | null;
 };
 
 export type WrappedTrophyHighlight = {
@@ -100,6 +102,9 @@ export type WrappedYearTheme = {
 export type WrappedData = {
   schema: number;
   year: number;
+  themeId?: string | null;
+  status?: "provisional" | "locked" | null;
+  availableAt?: string | null;
   profile: {
     name: string;
     joinedYear: number | null;
@@ -205,22 +210,20 @@ export function visibleSlideIds(data: WrappedData): WrappedSlideId[] {
     "looking-back",
     "most-played",
     "top-details",
-  ];
-  if (data.hallOfFame.length >= 2) {
-    slides.push("hall-of-fame");
-  }
-  slides.push(
     "top-genres",
     "year-happened",
     "how-it-played-out",
     "monthly-breakdown",
     "your-rhythm",
-  );
+  ];
   if (hasTrophySection(data)) {
     slides.push("trophies-happened", "you-earned-them");
     if (hasTrophyHighlights(data)) {
       slides.push("remember-moments");
     }
+  }
+  if (data.hallOfFame.length >= 1) {
+    slides.push("hall-of-fame");
   }
   slides.push("thank-you");
   return slides;

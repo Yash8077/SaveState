@@ -133,6 +133,7 @@ type DailyRow = {
 type PriorChampRow = {
   yr: number | string;
   titleName: string;
+  seconds: number | string;
   catalogId: string | null;
   coverUrl: string | null;
 };
@@ -279,14 +280,18 @@ export async function buildWrappedForUser(
   }
   const gamesPlayed = seenPlayedTitles.size;
 
+  // Count only games with an explicit started_at in the target year.
+  // Never fall back to created_at (library-add date) so we never estimate.
   const newGameRows = await sql.query<{ count: number | string }>(
     `select count(*)::bigint as count
        from game_entries ge
       where ge.user_id = $1
-        and substr(coalesce(ge.started_at::text, ge.created_at::text), 1, 5) = $2`,
+        and ge.started_at is not null
+        and substr(ge.started_at::text, 1, 5) = $2`,
     [userId, yearPrefix],
   );
-  const newGamesTried = Math.min(gamesPlayed, Number(newGameRows[0]?.count ?? 0));
+  const newGamesCount = Number(newGameRows[0]?.count ?? 0);
+  const newGamesTried = newGamesCount > 0 ? Math.min(gamesPlayed, newGamesCount) : null;
 
   const dailyRows = await sql.query<DailyRow>(
     `select substr(e.created_date, 1, 10) as date,
@@ -476,7 +481,7 @@ export async function buildWrappedForUser(
           and substr(e.created_date, 1, 4)::int < $2
         group by 1, e.title_id
      )
-     select distinct on (yr) yr, "titleName", "catalogId", "coverUrl"
+     select distinct on (yr) yr, "titleName", seconds, "catalogId", "coverUrl"
        from per_year_game
       order by yr desc, seconds desc`,
     [userId, year],
@@ -489,6 +494,8 @@ export async function buildWrappedForUser(
       r.coverUrl ||
       (r.catalogId ? artByCatalog.get(r.catalogId) ?? null : null) ||
       null,
+    hours: Math.max(0, Math.round(Number(r.seconds) / 3600)),
+    themeId: `wrap-${Number(r.yr)}`,
   }));
 
   // Only surface trophy slides & per-year trophy totals when per-user earn
@@ -630,8 +637,10 @@ export async function buildWrappedForUser(
       : null;
 
   return {
-    schema: 1,
+    schema: 2,
     year,
+    themeId: `wrap-${year}`,
+    availableAt: `${year + 1}-01-01`,
     profile: {
       name: userRow?.name?.trim() || "Player",
       joinedYear,

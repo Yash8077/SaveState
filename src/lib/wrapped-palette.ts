@@ -2,7 +2,107 @@ import type { CSSProperties } from "react";
 import { ACCENTS, type Appearance } from "./appearance.ts";
 import { TROPHY_TIER_COLORS } from "../components/wrapped/wrapped-tokens.ts";
 
-export type WrappedColorSchemeChoice = "dynamic" | "classic";
+export type WrappedColorSchemeChoice = "year" | "dynamic" | "classic";
+
+export type WrappedYearThemeSpec = {
+  id: string;
+  label: string;
+  introBg: string;
+  heroBg: string;
+  heroBorder: string;
+  stageDark: string;
+  panelDark: string;
+  panelHighDark: string;
+  borderDark: string;
+  accentA: string;
+  accentB: string;
+  accentC: string;
+  accentALight: string;
+  accentBLight: string;
+  accentCLight: string;
+};
+
+/** Signature palettes saved per year in `wrapped_snapshots.theme_id`. */
+export const YEAR_THEME_REGISTRY: Record<string, WrappedYearThemeSpec> = {
+  "wrap-2025": {
+    id: "wrap-2025",
+    label: "2025 Ember",
+    introBg: "#5B1020",
+    heroBg: "#16080C",
+    heroBorder: "#4A1E2A",
+    stageDark: "#120A0D",
+    panelDark: "#1B1014",
+    panelHighDark: "#24161B",
+    borderDark: "#3F2630",
+    accentA: "#FF786B",
+    accentB: "#F5C451",
+    accentC: "#FF9EB5",
+    accentALight: "#B3261E",
+    accentBLight: "#8A5B00",
+    accentCLight: "#A6265E",
+  },
+  "wrap-2026": {
+    id: "wrap-2026",
+    label: "2026 Aurora",
+    introBg: "#12296B",
+    heroBg: "#090E1E",
+    heroBorder: "#25345E",
+    stageDark: "#0B1020",
+    panelDark: "#12192E",
+    panelHighDark: "#1A233E",
+    borderDark: "#2E3B63",
+    accentA: "#54D8FF",
+    accentB: "#B599FF",
+    accentC: "#4CE09B",
+    accentALight: "#00668A",
+    accentBLight: "#5B3CC4",
+    accentCLight: "#0E7A4B",
+  },
+  "wrap-2027": {
+    id: "wrap-2027",
+    label: "2027 Verdant",
+    introBg: "#0B3E31",
+    heroBg: "#071411",
+    heroBorder: "#1E4B3E",
+    stageDark: "#081412",
+    panelDark: "#0E1E1B",
+    panelHighDark: "#142925",
+    borderDark: "#25453E",
+    accentA: "#42E3A4",
+    accentB: "#F8C348",
+    accentC: "#69C9FF",
+    accentALight: "#0B6E4A",
+    accentBLight: "#805900",
+    accentCLight: "#006194",
+  },
+  "wrap-2028": {
+    id: "wrap-2028",
+    label: "2028 Copper",
+    introBg: "#492412",
+    heroBg: "#140D09",
+    heroBorder: "#4A2E1E",
+    stageDark: "#120E0B",
+    panelDark: "#1B1511",
+    panelHighDark: "#241C16",
+    borderDark: "#403126",
+    accentA: "#F7A15B",
+    accentB: "#6FCBFF",
+    accentC: "#FF8493",
+    accentALight: "#994400",
+    accentBLight: "#00628F",
+    accentCLight: "#A62844",
+  },
+};
+
+export function yearThemeAccent(themeId?: string | null): string {
+  const spec = themeId ? YEAR_THEME_REGISTRY[themeId] : undefined;
+  return spec?.accentA ?? "#48d2ff";
+}
+
+export function yearThemeLabel(themeId?: string | null): string {
+  const spec = themeId ? YEAR_THEME_REGISTRY[themeId] : undefined;
+  return spec?.label ?? "Classic PS";
+}
 
 export type WrappedPalette = {
   mode: WrappedColorSchemeChoice;
@@ -286,14 +386,73 @@ function buildClassicPalette(isDark: boolean, oled: boolean): WrappedPalette {
   };
 }
 
+function buildYearPalette(
+  spec: WrappedYearThemeSpec,
+  isDark: boolean,
+  oled: boolean,
+): WrappedPalette {
+  const stageBg = isDark ? (oled ? "#040507" : spec.stageDark) : "#f4f6fa";
+  const panel = isDark ? (oled ? "#0b0d12" : spec.panelDark) : "#e9eef5";
+  const panelHigh = isDark ? (oled ? "#12161e" : spec.panelHighDark) : "#ffffff";
+  const border = isDark ? spec.borderDark : "#cbd5e3";
+
+  const text = ensureAA(isDark ? "#f3f6fb" : "#101622", panelHigh, 7);
+  const textMuted = ensureAA(isDark ? "#bbc5d4" : "#3f4b61", panel, 4.5);
+
+  const heroText = ensureAA("#f6f9ff", spec.heroBg, 7);
+  const heroMuted = ensureAA("#c3cee4", spec.heroBg, 4.5);
+
+  const rawA = isDark ? spec.accentA : spec.accentALight;
+  const rawB = isDark ? spec.accentB : spec.accentBLight;
+  const rawC = isDark ? spec.accentC : spec.accentCLight;
+
+  const accentA = ensureAA(ensureAA(rawA, stageBg, 4.5), panelHigh, 4.5);
+  const accentB = ensureAA(ensureAA(rawB, stageBg, 4.5), panelHigh, 4.5);
+  const accentC = ensureAA(ensureAA(rawC, stageBg, 4.5), panelHigh, 4.5);
+
+  return {
+    mode: "year",
+    isDark,
+    stageBg,
+    panel,
+    panelHigh,
+    border,
+    text,
+    textMuted,
+    introBg: spec.introBg,
+    heroBg: spec.heroBg,
+    heroBorder: spec.heroBorder,
+    heroText,
+    heroMuted,
+    accentA,
+    accentB,
+    accentC,
+    onAccentA: pickReadableOn(accentA),
+    onAccentB: pickReadableOn(accentB),
+    onAccentC: pickReadableOn(accentC),
+    heroAccentA: ensureAA(spec.accentA, spec.heroBg, 4.5),
+    heroAccentB: ensureAA(spec.accentB, spec.heroBg, 4.5),
+    heroAccentC: ensureAA(spec.accentC, spec.heroBg, 4.5),
+  };
+}
+
 export function resolveWrappedPalette(
   choice: WrappedColorSchemeChoice,
   appearance: Appearance,
   isDark: boolean,
   dynamicHex?: string | null,
+  themeId?: string | null,
 ): WrappedPalette {
   if (choice === "classic") {
     return buildClassicPalette(isDark, appearance.oled);
+  }
+  if (choice === "year") {
+    const spec = themeId ? YEAR_THEME_REGISTRY[themeId] : undefined;
+    // Fall back to Classic PS if a theme ID is missing or unknown.
+    if (!spec) {
+      return buildClassicPalette(isDark, appearance.oled);
+    }
+    return buildYearPalette(spec, isDark, appearance.oled);
   }
   return buildDynamicPalette(
     resolveSeedHex(appearance, dynamicHex),

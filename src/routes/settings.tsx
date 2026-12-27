@@ -275,7 +275,29 @@ function AppearancePane() {
         <p className="mt-1 text-xs text-faint">
           Choose between your SaveState theme scheme or the classic cobalt &amp; neon PlayStation look.
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() =>
+              setAppearance({ ...appearance, wrappedPalette: "year" })
+            }
+            className={cn(
+              "min-h-12 rounded-xl border px-3 py-3 text-left transition",
+              appearance.wrappedPalette === "year"
+                ? "border-accent bg-accent/10"
+                : "border-border bg-subtle",
+            )}
+          >
+            <span
+              className="block h-10 rounded-lg ring-1 ring-border"
+              style={{
+                background:
+                  "linear-gradient(120deg, #12296B 0%, #54D8FF 52%, #B599FF 100%)",
+              }}
+            />
+            <span className="mt-2 block text-sm font-medium">Year signature</span>
+            <span className="text-xs text-faint">Each year&apos;s own palette</span>
+          </button>
           <button
             type="button"
             onClick={() =>

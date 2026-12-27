@@ -5,7 +5,7 @@ import '../services/app_icon_service.dart';
 
 enum AppThemeMode { system, light, dark }
 
-enum WrappedColorMode { dynamic, classic }
+enum WrappedColorMode { year, dynamic, classic }
 
 enum AppIconId {
   flagships(
@@ -78,7 +78,7 @@ class ThemeController extends ChangeNotifier {
   bool useDynamicColor = true;
   bool oled = false;
   int accentIndex = 0;
-  WrappedColorMode wrappedColorMode = WrappedColorMode.dynamic;
+  WrappedColorMode wrappedColorMode = WrappedColorMode.year;
   AppIconId appIconId = AppIconId.flagships;
 
   Color get accent =>
@@ -104,9 +104,11 @@ class ThemeController extends ChangeNotifier {
     useDynamicColor = prefs.getBool(_dynamicKey) ?? true;
     accentIndex = (prefs.getInt(_accentKey) ?? 0).clamp(0, accents.length - 1);
     final rawWrapped = prefs.getString(_wrappedColorKey);
-    wrappedColorMode = rawWrapped == 'classic'
-        ? WrappedColorMode.classic
-        : WrappedColorMode.dynamic;
+    wrappedColorMode = switch (rawWrapped) {
+      'classic' => WrappedColorMode.classic,
+      'dynamic' => WrappedColorMode.dynamic,
+      _ => WrappedColorMode.year,
+    };
     appIconId = AppIconId.fromKey(prefs.getString(_appIconKey));
     notifyListeners();
     final nativeIcon = await AppIconService.getIcon();
@@ -152,10 +154,7 @@ class ThemeController extends ChangeNotifier {
   Future<void> setWrappedColorMode(WrappedColorMode value) async {
     wrappedColorMode = value;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      _wrappedColorKey,
-      value == WrappedColorMode.classic ? 'classic' : 'dynamic',
-    );
+    await prefs.setString(_wrappedColorKey, value.name);
     notifyListeners();
   }
 

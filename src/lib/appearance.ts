@@ -44,7 +44,7 @@ export const APP_ICONS = [
 export type AccentId = (typeof ACCENTS)[number]["id"];
 export type AppIconId = (typeof APP_ICONS)[number]["id"];
 export type ThemeMode = "system" | "light" | "dark";
-export type WrappedPaletteMode = "dynamic" | "classic";
+export type WrappedPaletteMode = "year" | "dynamic" | "classic";
 
 export type Appearance = {
   mode: ThemeMode;
@@ -62,7 +62,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   oled: false,
   accent: "teal",
   dynamic: false,
-  wrappedPalette: "dynamic",
+  wrappedPalette: "year",
   appIcon: "flagships",
 };
 
@@ -79,7 +79,7 @@ function isMode(value: unknown): value is ThemeMode {
 }
 
 function isWrappedPalette(value: unknown): value is WrappedPaletteMode {
-  return value === "dynamic" || value === "classic";
+  return value === "year" || value === "dynamic" || value === "classic";
 }
 
 function isAppIcon(value: unknown): value is AppIconId {
@@ -96,7 +96,7 @@ export function parseAppearance(raw: unknown): Appearance {
     dynamic: Boolean(parsed.dynamic),
     wrappedPalette: isWrappedPalette(parsed.wrappedPalette)
       ? parsed.wrappedPalette
-      : "dynamic",
+      : "year",
     appIcon: isAppIcon(parsed.appIcon) ? parsed.appIcon : "flagships",
   };
 }

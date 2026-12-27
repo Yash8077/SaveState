@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +17,8 @@ import '../wrapped/wrapped_states.dart';
 import '../wrapped/wrapped_tokens.dart';
 
 class WrappedScreen extends StatefulWidget {
-  const WrappedScreen({super.key});
+  final int? initialYear;
+  const WrappedScreen({super.key, this.initialYear});
 
   @override
   State<WrappedScreen> createState() => _WrappedScreenState();
@@ -26,8 +26,9 @@ class WrappedScreen extends StatefulWidget {
 
 class _WrappedScreenState extends State<WrappedScreen> {
   final PageController _pageController = PageController();
-  WrappedFixtureVariant _variant =
-      kDebugMode ? WrappedFixtureVariant.real2026 : WrappedFixtureVariant.live;
+  WrappedFixtureVariant _variant = WrappedFixtureVariant.live;
+  int? _targetYear;
+  WrappedEnvelope? _envelope;
   WrappedData? _data;
   bool _loading = true;
   String? _error;
@@ -41,8 +42,18 @@ class _WrappedScreenState extends State<WrappedScreen> {
   @override
   void initState() {
     super.initState();
+    _targetYear = widget.initialYear;
     _pageController.addListener(_onPageScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load(_variant));
+  }
+
+  @override
+  void didUpdateWidget(covariant WrappedScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialYear != oldWidget.initialYear) {
+      _targetYear = widget.initialYear;
+      _load(WrappedFixtureVariant.live, year: widget.initialYear);
+    }
   }
 
   void _onPageScroll() {
@@ -57,24 +68,34 @@ class _WrappedScreenState extends State<WrappedScreen> {
     }
   }
 
-  Future<void> _load(WrappedFixtureVariant variant) async {
+  Future<void> _load(WrappedFixtureVariant variant, {int? year}) async {
+    final effectiveYear = year ?? _targetYear;
     setState(() {
       _loading = true;
       _error = null;
       _variant = variant;
+      if (year != null) _targetYear = year;
     });
     try {
       final api = context.read<ApiClient>();
-      final loaded = await loadWrappedLiveOrFixture(api: api, variant: variant);
+      final env = await loadWrappedEnvelope(
+        api: api,
+        variant: variant,
+        year: effectiveYear,
+      );
       if (!mounted) return;
       setState(() {
-        _data = loaded;
+        _envelope = env;
+        _data = env.data;
         _activeSlide = 0;
         _seenSlides = {0};
         _replayEpoch = 0;
         _hasMoved = false;
         _loading = false;
       });
+      if (_pageController.hasClients) {
+        _pageController.jumpToPage(0);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -82,6 +103,24 @@ class _WrappedScreenState extends State<WrappedScreen> {
         _loading = false;
       });
     }
+  }
+
+  void _selectYear(int year) {
+    final themeCtrl = context.read<ThemeController>();
+    // Tapping a year opens it in its own saved signature theme.
+    if (themeCtrl.wrappedColorMode != WrappedColorMode.year) {
+      themeCtrl.setWrappedColorMode(WrappedColorMode.year);
+    }
+    _load(WrappedFixtureVariant.live, year: year);
+  }
+
+  void _cycleColorMode(ThemeController themeCtrl) {
+    final next = switch (themeCtrl.wrappedColorMode) {
+      WrappedColorMode.year => WrappedColorMode.dynamic,
+      WrappedColorMode.dynamic => WrappedColorMode.classic,
+      WrappedColorMode.classic => WrappedColorMode.year,
+    };
+    themeCtrl.setWrappedColorMode(next);
   }
 
   @override
@@ -124,12 +163,22 @@ class _WrappedScreenState extends State<WrappedScreen> {
   @override
   Widget build(BuildContext context) {
     final themeCtrl = context.watch<ThemeController>();
-    final palette = WrappedPalette.of(context, themeCtrl.wrappedColorMode);
+    final activeThemeId = _data?.themeId ?? _envelope?.themeId;
+    final palette = WrappedPalette.of(
+      context,
+      themeCtrl.wrappedColorMode,
+      themeId: activeThemeId,
+    );
+    final paletteLabel = switch (themeCtrl.wrappedColorMode) {
+      WrappedColorMode.year => yearThemeLabel(activeThemeId),
+      WrappedColorMode.dynamic => 'Dynamic',
+      WrappedColorMode.classic => 'Classic PS',
+    };
 
     if (_loading) return WrappedLoadingState(palette: palette);
-    if (_error != null || _data == null) {
+    if (_error != null) {
       return WrappedErrorState(
-        message: _error ?? 'No Wrap-Up data available.',
+        message: _error!,
         palette: palette,
         onRetry: () => _load(
           _variant == WrappedFixtureVariant.error
@@ -139,10 +188,25 @@ class _WrappedScreenState extends State<WrappedScreen> {
         onBack: _leave,
       );
     }
-    final data = _data!;
-    if (data.isEmpty) {
+
+    if (_variant == WrappedFixtureVariant.live &&
+        _envelope?.status == 'not_ready') {
+      return WrappedNotReadyState(
+        year: _envelope!.year,
+        availableAt: _envelope!.availableAt,
+        palette: palette,
+        availableYears:
+            _envelope!.availableYears.map((y) => y.year).toList(),
+        onSelectYear: _selectYear,
+        onPreviewFull: () => _load(WrappedFixtureVariant.real2026),
+        onBack: _leave,
+      );
+    }
+
+    final data = _data;
+    if (data == null || data.isEmpty) {
       return WrappedEmptyState(
-        year: data.year,
+        year: _envelope?.year ?? data?.year ?? DateTime.now().year,
         palette: palette,
         onPreviewFull: () => _load(WrappedFixtureVariant.real2026),
         onBack: _leave,
@@ -166,7 +230,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
     ];
     final currentId = ids[_activeSlide.clamp(0, ids.length - 1).toInt()];
     final onHero = isHeroStageTheme(wrappedSlideMeta(currentId).$2);
-    final resetToken = '${_variant.name}-$_replayEpoch';
+    final resetToken = '${_variant.name}-${data.year}-$_replayEpoch';
 
     return CallbackShortcuts(
       bindings: {
@@ -191,8 +255,10 @@ class _WrappedScreenState extends State<WrappedScreen> {
           backgroundColor: palette.stageBg,
           body: LayoutBuilder(
             builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 660 &&
-                  constraints.maxWidth > constraints.maxHeight;
+              // Covers tablet portrait (>=720dp), tablet landscape, and laptop.
+              final isWide = constraints.maxWidth >= 720 ||
+                  (constraints.maxWidth >= 660 &&
+                      constraints.maxWidth > constraints.maxHeight);
               return Stack(
                 children: [
                   PageView.builder(
@@ -237,6 +303,7 @@ class _WrappedScreenState extends State<WrappedScreen> {
                             _jumpToSlide(0, ids.length);
                           },
                           onBack: _leave,
+                          onSelectYear: _selectYear,
                         ),
                       );
                     },
@@ -247,16 +314,20 @@ class _WrappedScreenState extends State<WrappedScreen> {
                     onSelectSlide: (idx) => _jumpToSlide(idx, ids.length),
                     onBack: _leave,
                     variant: _variant,
-                    onChangeVariant: _load,
+                    onChangeVariant: (v) => _load(v),
                     colorMode: themeCtrl.wrappedColorMode,
-                    onToggleColorMode: () => themeCtrl.setWrappedColorMode(
-                      themeCtrl.wrappedColorMode == WrappedColorMode.dynamic
-                          ? WrappedColorMode.classic
-                          : WrappedColorMode.dynamic,
-                    ),
+                    paletteLabel: paletteLabel,
+                    onCycleColorMode: () => _cycleColorMode(themeCtrl),
                     palette: palette,
                     onHero: onHero,
                     isWide: isWide,
+                    year: data.year,
+                    highlighted: _envelope?.highlighted ?? false,
+                    availableYears: _envelope?.availableYears
+                            .map((y) => y.year)
+                            .toList() ??
+                        const [],
+                    onSelectYear: _selectYear,
                   ),
                 ],
               );

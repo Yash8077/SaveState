@@ -22,8 +22,8 @@ export function findFixtureErrors(data) {
   if (!data || typeof data !== "object") {
     return ["Fixture root must be a JSON object."];
   }
-  if (data.schema !== 1) {
-    errors.push(`Expected schema === 1, got ${JSON.stringify(data.schema)}.`);
+  if (data.schema !== 1 && data.schema !== 2) {
+    errors.push(`Expected schema === 1 or 2, got ${JSON.stringify(data.schema)}.`);
   }
   const totals = data.totals ?? {};
   const topGames = Array.isArray(data.topGames) ? data.topGames : [];

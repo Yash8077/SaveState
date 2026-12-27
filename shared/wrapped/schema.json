@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://savestate.app/schemas/wrapped-v1.json",
-  "title": "SaveState Wrap-Up Contract (v1)",
-  "description": "Single canonical JSON contract consumed identically by both Web (/wrapped) and Flutter (WrappedScreen). Unknown values must be null rather than invented. Trophy slides remain gated unless trophies.available && trophies.hasEarnDates are both true.",
+  "title": "SaveState Wrap-Up Contract (v1/v2)",
+  "description": "Single canonical JSON contract consumed identically by both Web (/wrapped) and Flutter (WrappedScreen). Schema v1 remains readable; v2 adds snapshot themeId, status, availableAt, and Through the Years hours/themeId. Unknown values must be null rather than invented.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,8 +19,11 @@
     "yearTheme"
   ],
   "properties": {
-    "schema": { "const": 1 },
+    "schema": { "enum": [1, 2] },
     "year": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+    "themeId": { "type": ["string", "null"] },
+    "status": { "enum": ["provisional", "locked", null] },
+    "availableAt": { "type": ["string", "null"] },
     "profile": {
       "type": "object",
       "required": ["name", "joinedYear", "avatarAsset"],
@@ -161,7 +164,9 @@
         "properties": {
           "year": { "type": "integer", "minimum": 1990, "maximum": 2100 },
           "title": { "type": "string", "minLength": 1 },
-          "coverUrl": { "type": ["string", "null"] }
+          "coverUrl": { "type": ["string", "null"] },
+          "hours": { "type": ["number", "null"], "minimum": 0 },
+          "themeId": { "type": ["string", "null"] }
         }
       }
     },

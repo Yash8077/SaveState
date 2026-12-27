@@ -89,9 +89,18 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
   const glitchPattern = (rawGlitch === 1 || rawGlitch === 2 ? rawGlitch : 0) as 0 | 1 | 2;
   const orderRaw = Array.isArray(themeObj.accentOrder) ? themeObj.accentOrder : [0, 1, 2];
 
+  const rawStatus = obj.status === "provisional" || obj.status === "locked" ? obj.status : null;
+
   return {
     schema: asInt(obj.schema, 1),
     year: asInt(obj.year, 2026),
+    ...(typeof obj.themeId === "string" && obj.themeId.trim()
+      ? { themeId: obj.themeId.trim() }
+      : {}),
+    ...(rawStatus ? { status: rawStatus } : {}),
+    ...(typeof obj.availableAt === "string" && obj.availableAt.trim()
+      ? { availableAt: obj.availableAt.trim() }
+      : {}),
     profile: {
       name: asStr(profileObj.name, "Player"),
       joinedYear: asNullableInt(profileObj.joinedYear),
@@ -115,6 +124,9 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
         sessions: asNullableInt(g.sessions),
         coverUrl: typeof g.coverUrl === "string" && g.coverUrl ? g.coverUrl : null,
         trophies: asNullableInt(g.trophies),
+        ...(typeof g.catalogId === "string" && g.catalogId
+          ? { catalogId: g.catalogId }
+          : {}),
       };
     }),
     mosaicGames: mosaicGamesRaw.map((item) => {
@@ -122,6 +134,9 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
       return {
         title: asStr(g.title),
         coverUrl: typeof g.coverUrl === "string" && g.coverUrl ? g.coverUrl : null,
+        ...(typeof g.catalogId === "string" && g.catalogId
+          ? { catalogId: g.catalogId }
+          : {}),
       };
     }),
     genres: genresRaw.map((item) => {
@@ -181,6 +196,10 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
         year: asInt(h.year),
         title: asStr(h.title),
         coverUrl: typeof h.coverUrl === "string" && h.coverUrl ? h.coverUrl : null,
+        ...(asNullableInt(h.hours) !== null ? { hours: asNullableInt(h.hours) } : {}),
+        ...(typeof h.themeId === "string" && h.themeId.trim()
+          ? { themeId: h.themeId.trim() }
+          : {}),
       };
     }),
     trophies,
@@ -210,19 +229,125 @@ export const WRAPPED_FIXTURES = {
   trophiesPreview: parseWrappedFixture(fixtureTrophiesPreview),
 } as const;
 
-export async function fetchLiveWrapped(
-  year = 2026,
+export type WrappedClientYearSummary = {
+  year: number;
+  themeId: string;
+  status: "provisional" | "locked";
+  topGameTitle: string;
+  coverUrl: string | null;
+  hours: number;
+  highlighted: boolean;
+};
+
+export type WrappedEnvelope = {
+  status: "ready" | "not_ready" | "empty";
+  year: number;
+  themeId: string;
+  snapshotStatus: "provisional" | "locked" | null;
+  availableAt: string;
+  timeZone: string;
+  highlighted: boolean;
+  highlightYear: number | null;
+  latestReadyYear: number | null;
+  nextYear: number;
+  nextAvailableAt: string;
+  availableYears: WrappedClientYearSummary[];
+  data: WrappedData | null;
+};
+
+export function clientTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
+  } catch {
+    return "Asia/Kolkata";
+  }
+}
+
+export async function fetchWrappedEnvelope(
+  year?: number | null,
   signal?: AbortSignal,
-): Promise<WrappedData> {
-  const res = await fetch(`/api/wrapped?year=${year}`, {
+): Promise<WrappedEnvelope> {
+  const qs = new URLSearchParams();
+  if (year && Number.isInteger(year)) qs.set("year", String(year));
+  qs.set("tz", clientTimeZone());
+  const res = await fetch(`/api/wrapped?${qs.toString()}`, {
     signal,
     headers: { Accept: "application/json" },
   });
   if (!res.ok) {
     throw new Error(`Wrap-Up request failed (HTTP ${res.status})`);
   }
-  const json = (await res.json()) as unknown;
-  return parseWrappedFixture(json);
+  const json = (await res.json()) as Record<string, unknown>;
+  // Backwards compatibility if an older server returns a bare WrappedData payload.
+  if (!("status" in json) || ("totals" in json && !("data" in json))) {
+    const parsed = parseWrappedFixture(json);
+    return {
+      status: "ready",
+      year: parsed.year,
+      themeId: parsed.themeId ?? `wrap-${parsed.year}`,
+      snapshotStatus: parsed.status ?? null,
+      availableAt: parsed.availableAt ?? `${parsed.year + 1}-01-01`,
+      timeZone: clientTimeZone(),
+      highlighted: false,
+      highlightYear: null,
+      latestReadyYear: parsed.year,
+      nextYear: parsed.year + 1,
+      nextAvailableAt: `${parsed.year + 2}-01-01`,
+      availableYears: [],
+      data: parsed,
+    };
+  }
+  const yearsRaw = Array.isArray(json.availableYears) ? json.availableYears : [];
+  const availableYears: WrappedClientYearSummary[] = yearsRaw.map((item) => {
+    const r = (item as Record<string, unknown>) ?? {};
+    return {
+      year: asInt(r.year),
+      themeId: asStr(r.themeId, `wrap-${asInt(r.year)}`),
+      status: r.status === "provisional" ? "provisional" : "locked",
+      topGameTitle: asStr(r.topGameTitle),
+      coverUrl: typeof r.coverUrl === "string" && r.coverUrl ? r.coverUrl : null,
+      hours: asInt(r.hours),
+      highlighted: Boolean(r.highlighted),
+    };
+  });
+  const status =
+    json.status === "ready" || json.status === "not_ready" || json.status === "empty"
+      ? json.status
+      : "empty";
+  const yr = asInt(json.year, new Date().getFullYear());
+  return {
+    status,
+    year: yr,
+    themeId: asStr(json.themeId, `wrap-${yr}`),
+    snapshotStatus:
+      json.snapshotStatus === "provisional" || json.snapshotStatus === "locked"
+        ? json.snapshotStatus
+        : null,
+    availableAt: asStr(json.availableAt, `${yr + 1}-01-01`),
+    timeZone: asStr(json.timeZone, clientTimeZone()),
+    highlighted: Boolean(json.highlighted),
+    highlightYear: asNullableInt(json.highlightYear),
+    latestReadyYear: asNullableInt(json.latestReadyYear),
+    nextYear: asInt(json.nextYear, yr),
+    nextAvailableAt: asStr(json.nextAvailableAt, `${yr + 1}-01-01`),
+    availableYears,
+    data: json.data ? parseWrappedFixture(json.data) : null,
+  };
+}
+
+export async function fetchLiveWrapped(
+  year?: number,
+  signal?: AbortSignal,
+): Promise<WrappedData> {
+  const env = await fetchWrappedEnvelope(year, signal);
+  if (!env.data) {
+    throw new Error(
+      env.status === "not_ready"
+        ? `Your ${env.year} Wrapped arrives ${env.availableAt}`
+        : `No play data found for ${env.year}.`,
+    );
+  }
+  return env.data;
 }
 
 export async function loadWrappedFixture(

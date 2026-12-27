@@ -4,6 +4,119 @@ import 'package:flutter/material.dart';
 
 import '../../state/theme_controller.dart';
 
+class WrappedYearThemeSpec {
+  final String id;
+  final String label;
+  final Color introBg;
+  final Color heroBg;
+  final Color heroBorder;
+  final Color stageDark;
+  final Color panelDark;
+  final Color panelHighDark;
+  final Color borderDark;
+  final Color accentA;
+  final Color accentB;
+  final Color accentC;
+  final Color accentALight;
+  final Color accentBLight;
+  final Color accentCLight;
+
+  const WrappedYearThemeSpec({
+    required this.id,
+    required this.label,
+    required this.introBg,
+    required this.heroBg,
+    required this.heroBorder,
+    required this.stageDark,
+    required this.panelDark,
+    required this.panelHighDark,
+    required this.borderDark,
+    required this.accentA,
+    required this.accentB,
+    required this.accentC,
+    required this.accentALight,
+    required this.accentBLight,
+    required this.accentCLight,
+  });
+}
+
+const Map<String, WrappedYearThemeSpec> wrappedYearThemes = {
+  'wrap-2025': WrappedYearThemeSpec(
+    id: 'wrap-2025',
+    label: '2025 Ember',
+    introBg: Color(0xFF5B1020),
+    heroBg: Color(0xFF16080C),
+    heroBorder: Color(0xFF4A1E2A),
+    stageDark: Color(0xFF120A0D),
+    panelDark: Color(0xFF1B1014),
+    panelHighDark: Color(0xFF24161B),
+    borderDark: Color(0xFF3F2630),
+    accentA: Color(0xFFFF786B),
+    accentB: Color(0xFFF5C451),
+    accentC: Color(0xFFFF9EB5),
+    accentALight: Color(0xFFB3261E),
+    accentBLight: Color(0xFF8A5B00),
+    accentCLight: Color(0xFFA6265E),
+  ),
+  'wrap-2026': WrappedYearThemeSpec(
+    id: 'wrap-2026',
+    label: '2026 Aurora',
+    introBg: Color(0xFF12296B),
+    heroBg: Color(0xFF090E1E),
+    heroBorder: Color(0xFF25345E),
+    stageDark: Color(0xFF0B1020),
+    panelDark: Color(0xFF12192E),
+    panelHighDark: Color(0xFF1A233E),
+    borderDark: Color(0xFF2E3B63),
+    accentA: Color(0xFF54D8FF),
+    accentB: Color(0xFFB599FF),
+    accentC: Color(0xFF4CE09B),
+    accentALight: Color(0xFF00668A),
+    accentBLight: Color(0xFF5B3CC4),
+    accentCLight: Color(0xFF0E7A4B),
+  ),
+  'wrap-2027': WrappedYearThemeSpec(
+    id: 'wrap-2027',
+    label: '2027 Verdant',
+    introBg: Color(0xFF0B3E31),
+    heroBg: Color(0xFF071411),
+    heroBorder: Color(0xFF1E4B3E),
+    stageDark: Color(0xFF081412),
+    panelDark: Color(0xFF0E1E1B),
+    panelHighDark: Color(0xFF142925),
+    borderDark: Color(0xFF25453E),
+    accentA: Color(0xFF42E3A4),
+    accentB: Color(0xFFF8C348),
+    accentC: Color(0xFF69C9FF),
+    accentALight: Color(0xFF0B6E4A),
+    accentBLight: Color(0xFF805900),
+    accentCLight: Color(0xFF006194),
+  ),
+  'wrap-2028': WrappedYearThemeSpec(
+    id: 'wrap-2028',
+    label: '2028 Copper',
+    introBg: Color(0xFF492412),
+    heroBg: Color(0xFF140D09),
+    heroBorder: Color(0xFF4A2E1E),
+    stageDark: Color(0xFF120E0B),
+    panelDark: Color(0xFF1B1511),
+    panelHighDark: Color(0xFF241C16),
+    borderDark: Color(0xFF403126),
+    accentA: Color(0xFFF7A15B),
+    accentB: Color(0xFF6FCBFF),
+    accentC: Color(0xFFFF8493),
+    accentALight: Color(0xFF994400),
+    accentBLight: Color(0xFF00628F),
+    accentCLight: Color(0xFFA62844),
+  ),
+};
+
+Color yearThemeAccent(String? themeId) =>
+    wrappedYearThemes[themeId]?.accentA ?? const Color(0xFF48D2FF);
+
+String yearThemeLabel(String? themeId) =>
+    wrappedYearThemes[themeId]?.label ?? 'Classic PS';
+
 class WrappedPalette {
   final WrappedColorMode mode;
   final bool isDark;
@@ -64,11 +177,77 @@ class WrappedPalette {
     ];
   }
 
-  factory WrappedPalette.of(BuildContext context, WrappedColorMode mode) {
+  factory WrappedPalette.of(
+    BuildContext context,
+    WrappedColorMode mode, {
+    String? themeId,
+  }) {
     final cs = Theme.of(context).colorScheme;
-    return mode == WrappedColorMode.classic
-        ? WrappedPalette.classic(isDark: cs.brightness == Brightness.dark)
-        : WrappedPalette.fromColorScheme(cs);
+    final dark = cs.brightness == Brightness.dark;
+    if (mode == WrappedColorMode.classic) {
+      return WrappedPalette.classic(isDark: dark);
+    }
+    if (mode == WrappedColorMode.year) {
+      final spec = themeId != null ? wrappedYearThemes[themeId] : null;
+      // Fall back to Classic PS if a theme ID is missing or unknown.
+      if (spec == null) return WrappedPalette.classic(isDark: dark);
+      return WrappedPalette.forYear(spec, isDark: dark);
+    }
+    return WrappedPalette.fromColorScheme(cs);
+  }
+
+  factory WrappedPalette.forYear(
+    WrappedYearThemeSpec spec, {
+    required bool isDark,
+  }) {
+    final stageBg = isDark ? spec.stageDark : const Color(0xFFF4F6FA);
+    final panel = isDark ? spec.panelDark : const Color(0xFFE9EEF5);
+    final panelHigh = isDark ? spec.panelHighDark : const Color(0xFFFFFFFF);
+    final border = isDark ? spec.borderDark : const Color(0xFFCBD5E3);
+    final text = _ensureAA(
+      isDark ? const Color(0xFFF3F6FB) : const Color(0xFF101622),
+      panelHigh,
+      7.0,
+    );
+    final textMuted = _ensureAA(
+      isDark ? const Color(0xFFBBC5D4) : const Color(0xFF3F4B61),
+      panel,
+      4.5,
+    );
+    final heroText = _ensureAA(const Color(0xFFF6F9FF), spec.heroBg, 7.0);
+    final heroMuted = _ensureAA(const Color(0xFFC3CEE4), spec.heroBg, 4.5);
+
+    final rawA = isDark ? spec.accentA : spec.accentALight;
+    final rawB = isDark ? spec.accentB : spec.accentBLight;
+    final rawC = isDark ? spec.accentC : spec.accentCLight;
+    final accentA = _ensureAA(_ensureAA(rawA, stageBg, 4.5), panelHigh, 4.5);
+    final accentB = _ensureAA(_ensureAA(rawB, stageBg, 4.5), panelHigh, 4.5);
+    final accentC = _ensureAA(_ensureAA(rawC, stageBg, 4.5), panelHigh, 4.5);
+
+    return WrappedPalette(
+      mode: WrappedColorMode.year,
+      isDark: isDark,
+      stageBg: stageBg,
+      panel: panel,
+      panelHigh: panelHigh,
+      border: border,
+      text: text,
+      textMuted: textMuted,
+      introBg: spec.introBg,
+      heroBg: spec.heroBg,
+      heroBorder: spec.heroBorder,
+      heroText: heroText,
+      heroMuted: heroMuted,
+      accentA: accentA,
+      accentB: accentB,
+      accentC: accentC,
+      onAccentA: _pickOn(accentA),
+      onAccentB: _pickOn(accentB),
+      onAccentC: _pickOn(accentC),
+      heroAccentA: _ensureAA(spec.accentA, spec.heroBg, 4.5),
+      heroAccentB: _ensureAA(spec.accentB, spec.heroBg, 4.5),
+      heroAccentC: _ensureAA(spec.accentC, spec.heroBg, 4.5),
+    );
   }
 
   factory WrappedPalette.fromColorScheme(ColorScheme cs) {

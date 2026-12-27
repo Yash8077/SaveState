@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../models/wrapped_demo.dart';
 import '../wrapped_motion.dart';
@@ -11,6 +12,7 @@ class HallOfFameSlide extends StatelessWidget {
   final bool active;
   final Color? accentColor;
   final String resetToken;
+  final ValueChanged<int>? onSelectYear;
 
   const HallOfFameSlide({
     super.key,
@@ -19,26 +21,30 @@ class HallOfFameSlide extends StatelessWidget {
     required this.active,
     this.accentColor,
     this.resetToken = '',
+    this.onSelectYear,
   });
 
   @override
   Widget build(BuildContext context) {
-    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final w = MediaQuery.sizeOf(context).width;
+    final desktop = w >= 900;
+    final tablet = w >= 660;
     final accent = accentColor ?? palette.accentB;
-    final cardW = desktop ? 188.0 : 138.0;
-    final posterH = desktop ? 248.0 : 182.0;
+    final cardW = desktop ? 196.0 : (tablet ? 168.0 : 144.0);
+    final posterH = desktop ? 248.0 : (tablet ? 210.0 : 178.0);
+    final hoursFmt = NumberFormat.decimalPattern();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         WrappedTypeHeading(
-          text: 'YOUR TOP GAME HALL OF FAME',
+          text: 'THROUGH THE YEARS',
           active: active,
           resetToken: resetToken,
           palette: palette,
           accentColor: accent,
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
         Wrap(
           alignment: WrapAlignment.center,
           spacing: desktop ? 20 : 12,
@@ -49,89 +55,138 @@ class HallOfFameSlide extends StatelessWidget {
                 active: active,
                 resetToken: resetToken,
                 index: i,
-                child: SizedBox(
-                  width: cardW,
-                  child: Column(
-                    children: [
-                      Container(
-                        width: cardW,
-                        height: posterH,
-                        decoration: BoxDecoration(
-                          color: palette.panelHigh,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: i == 0 ? accent : palette.border,
-                            width: i == 0 ? 2 : 1,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: WrappedPoster(
-                                title: data.hallOfFame[i].title,
-                                coverUrl: data.hallOfFame[i].coverUrl,
-                                showTitle: false,
-                              ),
-                            ),
-                            Container(
-                              width: double.infinity,
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 6),
-                              color: i == 0 ? accent : palette.panel,
-                              child: Text(
-                                '${data.hallOfFame[i].year}',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: i == 0
-                                      ? palette.onAccentA
-                                      : palette.text,
-                                  fontSize: desktop ? 14 : 12,
-                                  fontWeight: FontWeight.w900,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        data.hallOfFame[i].title,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: palette.text,
-                          fontSize: desktop ? 14.5 : 12.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
+                child: _yearCard(
+                  entry: data.hallOfFame[i],
+                  cardW: cardW,
+                  posterH: posterH,
+                  accent: data.hallOfFame[i].themeId != null
+                      ? yearThemeAccent(data.hallOfFame[i].themeId)
+                      : accent,
+                  isFirst: i == 0,
+                  desktop: desktop,
+                  hoursFmt: hoursFmt,
                 ),
               ),
           ],
         ),
-        if (data.profile.joinedYear != null) ...[
-          const SizedBox(height: 22),
-          WrappedReveal(
-            active: active,
-            resetToken: resetToken,
-            index: data.hallOfFame.length + 1,
-            child: Text(
-              'Track record since ${data.profile.joinedYear}.',
-              style: TextStyle(
-                color: palette.textMuted,
-                fontSize: desktop ? 16 : 13.5,
-                fontWeight: FontWeight.w700,
-              ),
+        const SizedBox(height: 20),
+        WrappedReveal(
+          active: active,
+          resetToken: resetToken,
+          index: data.hallOfFame.length + 1,
+          child: Text(
+            'Tap any year to reopen it in its signature theme.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: palette.textMuted,
+              fontSize: desktop ? 15 : 13,
+              fontWeight: FontWeight.w700,
             ),
           ),
-        ],
+        ),
       ],
+    );
+  }
+
+  Widget _yearCard({
+    required WrappedHallEntry entry,
+    required double cardW,
+    required double posterH,
+    required Color accent,
+    required bool isFirst,
+    required bool desktop,
+    required NumberFormat hoursFmt,
+  }) {
+    return Material(
+      color: palette.panelHigh,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onSelectYear == null ? null : () => onSelectYear!(entry.year),
+        child: Container(
+          width: cardW,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isFirst ? accent : palette.border,
+              width: isFirst ? 2 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: posterH,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    WrappedPoster(
+                      title: entry.title,
+                      coverUrl: entry.coverUrl,
+                      showTitle: false,
+                    ),
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accent,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${entry.year}',
+                          style: const TextStyle(
+                            color: Color(0xFF081018),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.text,
+                        fontSize: desktop ? 13.5 : 12,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                      ),
+                    ),
+                    if (entry.hours != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        '${hoursFmt.format(entry.hours)}h',
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: desktop ? 13 : 12,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

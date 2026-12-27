@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
+  ArrowUp,
+  ArrowDown,
   Check,
-  ChevronDown,
+  List,
   Palette,
   SlidersHorizontal,
   X,
@@ -24,8 +26,13 @@ export function WrappedNav({
   fixtureVariant,
   onChangeVariant,
   paletteMode,
-  onTogglePalette,
+  paletteLabel,
+  onCyclePalette,
   onHero,
+  year,
+  highlighted,
+  availableYears,
+  onSelectYear,
 }: {
   slides: readonly WrappedNavSlide[];
   activeSlide: number;
@@ -33,10 +40,17 @@ export function WrappedNav({
   fixtureVariant: WrappedFixtureVariant;
   onChangeVariant: (next: WrappedFixtureVariant) => void;
   paletteMode: WrappedPaletteMode;
-  onTogglePalette: () => void;
+  paletteLabel: string;
+  onCyclePalette: () => void;
   onHero: boolean;
+  year: number;
+  highlighted?: boolean;
+  availableYears?: readonly number[];
+  onSelectYear?: (year: number) => void;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const scrubRef = useRef<HTMLDivElement>(null);
+  const draggingRef = useRef(false);
   const showDevSwitcher = import.meta.env.DEV;
   const total = slides.length;
   const activeAccent = slides[activeSlide]?.accent ?? "var(--w-accent-a)";
@@ -46,11 +60,43 @@ export function WrappedNav({
   const borderCol = onHero ? "var(--w-hero-border)" : "var(--w-border)";
   const textCol = onHero ? "var(--w-hero-text)" : "var(--w-text)";
 
+  const jumpFromPointer = (clientX: number) => {
+    const el = scrubRef.current;
+    if (!el || total <= 1) return;
+    const rect = el.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(0.9999, (clientX - rect.left) / Math.max(1, rect.width)));
+    const idx = Math.floor(frac * total);
+    if (idx !== activeSlide) {
+      onSelectSlide(idx);
+    }
+  };
+
+  const handleScrubDown = (e: PointerEvent<HTMLDivElement>) => {
+    draggingRef.current = true;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    jumpFromPointer(e.clientX);
+  };
+  const handleScrubMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    jumpFromPointer(e.clientX);
+  };
+  const handleScrubUp = () => {
+    draggingRef.current = false;
+  };
+
+  const showYearPicker = Boolean(onSelectYear && availableYears && availableYears.length > 1);
+  const paletteTitle =
+    paletteMode === "year"
+      ? `Theme: ${paletteLabel}. Tap to switch to Dynamic.`
+      : paletteMode === "dynamic"
+        ? "Theme: Dynamic. Tap to switch to Classic PS."
+        : "Theme: Classic PS. Tap to switch to Year signature.";
+
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-6">
-        {/* Compact single-row phone header: ← | 13 micro-segments | palette | 4/13 sheet trigger */}
-        <div className="mx-auto flex h-11 max-w-[1360px] items-center justify-between gap-2 min-[900px]:hidden">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-5">
+        {/* Phone portrait header: ← | drag-scrubbable full-width segment bar | palette | list counter pill */}
+        <div className="mx-auto flex h-11 max-w-[1360px] items-center justify-between gap-2 min-[720px]:hidden">
           <Link
             to="/stats"
             aria-label="Back to Stats"
@@ -65,11 +111,19 @@ export function WrappedNav({
           </Link>
 
           {total > 1 && (
-            <button
-              type="button"
-              onClick={() => setSheetOpen(true)}
-              aria-label={`Slide progress, slide ${activeSlide + 1} of ${total}. Tap to jump.`}
-              className="pointer-events-auto flex h-9 min-w-0 flex-1 items-center gap-[2px]"
+            <div
+              ref={scrubRef}
+              role="slider"
+              tabIndex={0}
+              aria-label="Slide progress rail. Drag or tap to jump."
+              aria-valuemin={1}
+              aria-valuemax={total}
+              aria-valuenow={activeSlide + 1}
+              onPointerDown={handleScrubDown}
+              onPointerMove={handleScrubMove}
+              onPointerUp={handleScrubUp}
+              onPointerCancel={handleScrubUp}
+              className="pointer-events-auto flex h-9 min-w-0 flex-1 cursor-pointer touch-none items-center gap-[2px]"
             >
               {slides.map((slide, idx) => {
                 const isPast = idx < activeSlide;
@@ -77,9 +131,9 @@ export function WrappedNav({
                 return (
                   <span
                     key={slide.id}
-                    className="min-w-0 flex-1 rounded-full transition-all duration-300"
+                    className="min-w-0 flex-1 rounded-full transition-all duration-200"
                     style={{
-                      height: isCurrent ? "5px" : "3.5px",
+                      height: isCurrent ? "6px" : "3.5px",
                       backgroundColor: isCurrent
                         ? slide.accent
                         : isPast
@@ -89,14 +143,14 @@ export function WrappedNav({
                   />
                 );
               })}
-            </button>
+            </div>
           )}
 
           <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
             <button
               type="button"
-              onClick={onTogglePalette}
-              aria-label={`Switch Wrap-Up colors (currently ${paletteMode === "dynamic" ? "Dynamic" : "Classic PlayStation"})`}
+              onClick={onCyclePalette}
+              aria-label={paletteTitle}
               className="inline-flex size-9 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-200"
               style={{
                 backgroundColor: surfaceBg,
@@ -111,23 +165,23 @@ export function WrappedNav({
               type="button"
               onClick={() => setSheetOpen(true)}
               aria-label={`Slide ${activeSlide + 1} of ${total}. Open slide list.`}
-              className="inline-flex h-9 items-center gap-0.5 rounded-full border px-2.5 text-[11px] font-black tabular-nums backdrop-blur-md transition-colors duration-200"
+              className="inline-flex h-9 items-center gap-1 rounded-full border px-2.5 text-[11px] font-black tabular-nums backdrop-blur-md transition-colors duration-200"
               style={{
                 backgroundColor: surfaceBg,
                 borderColor: borderCol,
                 color: textCol,
               }}
             >
+              <List className="size-3.5 opacity-80" />
               <span>
                 {activeSlide + 1}/{total}
               </span>
-              <ChevronDown className="size-3.5 opacity-75" />
             </button>
           </div>
         </div>
 
-        {/* Tablet / desktop header */}
-        <div className="mx-auto hidden max-w-[1360px] items-center justify-between gap-2 min-[900px]:flex">
+        {/* Tablet (portrait & landscape) + laptop header */}
+        <div className="mx-auto hidden max-w-[1360px] items-center justify-between gap-2 min-[720px]:flex">
           <div className="pointer-events-auto flex items-center gap-1.5">
             <Link
               to="/stats"
@@ -141,6 +195,58 @@ export function WrappedNav({
               <ArrowLeft className="size-4" />
               <span>Stats</span>
             </Link>
+
+            {showYearPicker ? (
+              <label
+                className="inline-flex h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-colors duration-200"
+                style={{
+                  backgroundColor: surfaceBg,
+                  borderColor: highlighted ? activeAccent : borderCol,
+                  color: textCol,
+                }}
+              >
+                <span className="sr-only">Select Wrapped year</span>
+                <select
+                  aria-label="Select Wrapped year"
+                  value={year}
+                  onChange={(e) => onSelectYear?.(Number(e.target.value))}
+                  className="cursor-pointer bg-transparent text-xs font-black tabular-nums outline-none"
+                  style={{ color: textCol }}
+                >
+                  {availableYears?.map((y) => (
+                    <option
+                      key={y}
+                      value={y}
+                      style={{ color: "CanvasText", backgroundColor: "Canvas" }}
+                    >
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <span
+                className="inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-black tabular-nums backdrop-blur-md"
+                style={{
+                  backgroundColor: surfaceBg,
+                  borderColor: highlighted ? activeAccent : borderCol,
+                  color: textCol,
+                }}
+              >
+                <span>{year}</span>
+                {highlighted && (
+                  <span
+                    className="rounded-full px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider"
+                    style={{
+                      backgroundColor: activeAccent,
+                      color: onHero ? "var(--w-hero-bg)" : "var(--w-on-accent-a)",
+                    }}
+                  >
+                    New
+                  </span>
+                )}
+              </span>
+            )}
 
             {showDevSwitcher && (
               <label
@@ -167,7 +273,7 @@ export function WrappedNav({
                   style={{ color: textCol }}
                 >
                   <option value="live" style={{ color: "CanvasText", backgroundColor: "Canvas" }}>
-                    Live 2026
+                    Live (date-gated)
                   </option>
                   <option value="real-2026" style={{ color: "CanvasText", backgroundColor: "Canvas" }}>
                     2026 (Gated)
@@ -189,8 +295,8 @@ export function WrappedNav({
           <div className="pointer-events-auto flex items-center gap-1.5">
             <button
               type="button"
-              onClick={onTogglePalette}
-              aria-label={`Switch Wrap-Up colors (currently ${paletteMode === "dynamic" ? "Dynamic" : "Classic PlayStation"})`}
+              onClick={onCyclePalette}
+              aria-label={paletteTitle}
               className="inline-flex h-11 min-w-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-colors duration-200"
               style={{
                 backgroundColor: surfaceBg,
@@ -199,35 +305,39 @@ export function WrappedNav({
               }}
             >
               <Palette className="size-3.5" style={{ color: activeAccent }} />
-              <span>{paletteMode === "dynamic" ? "Dynamic" : "Classic PS"}</span>
+              <span>{paletteLabel}</span>
             </button>
 
-            <span
-              role="status"
-              aria-label={`slide ${activeSlide + 1} of ${total}`}
-              className="inline-flex h-11 min-w-11 items-center justify-center rounded-full border px-3 text-xs font-black tabular-nums backdrop-blur-md transition-colors duration-200"
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              aria-label={`Slide ${activeSlide + 1} of ${total}. Open slide list.`}
+              className="inline-flex h-11 min-w-11 items-center gap-1.5 rounded-full border px-3 text-xs font-black tabular-nums backdrop-blur-md transition-colors duration-200"
               style={{
                 backgroundColor: surfaceBg,
                 borderColor: borderCol,
                 color: textCol,
               }}
             >
-              {activeSlide + 1} / {total}
-            </span>
+              <List className="size-3.5 opacity-80" />
+              <span>
+                {activeSlide + 1} / {total}
+              </span>
+            </button>
           </div>
         </div>
       </header>
 
-      {/* Phone slide-list sheet */}
+      {/* Slide jump sheet (phone, tablet, and laptop) */}
       {sheetOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs min-[900px]:hidden"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-xs min-[720px]:items-center min-[720px]:p-6"
           onClick={() => setSheetOpen(false)}
         >
           <div
             role="dialog"
             aria-label="Jump to slide"
-            className="max-h-[75dvh] w-full overflow-y-auto rounded-t-3xl border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            className="max-h-[75dvh] w-full overflow-y-auto rounded-t-3xl border p-4 pb-[max(1rem,env(safe-area-inset-bottom))] min-[720px]:max-w-md min-[720px]:rounded-3xl"
             style={{
               backgroundColor: "var(--w-panel-high)",
               borderColor: "var(--w-border)",
@@ -235,7 +345,7 @@ export function WrappedNav({
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20" />
+            <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20 min-[720px]:hidden" />
             <div className="mb-2 flex items-center justify-between">
               <p className="text-base font-black">Jump to slide</p>
               <button
@@ -292,16 +402,47 @@ export function WrappedNav({
         </div>
       )}
 
-      {/* Tablet / laptop right-edge vertical dot rail */}
+      {/* Subtle right-edge progress rail on phone portrait */}
+      {total > 1 && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed right-1.5 top-1/2 z-30 h-28 w-1 -translate-y-1/2 overflow-hidden rounded-full min-[720px]:hidden"
+          style={{
+            backgroundColor: `color-mix(in srgb, ${textCol} 16%, transparent)`,
+          }}
+        >
+          <div
+            className="w-full rounded-full transition-all duration-300"
+            style={{
+              height: `${Math.max(12, 100 / total)}%`,
+              transform: `translateY(${(activeSlide / Math.max(1, total - 1)) * (100 - Math.max(12, 100 / total)) * (100 / Math.max(12, 100 / total))}%)`,
+              backgroundColor: activeAccent,
+            }}
+          />
+        </div>
+      )}
+
+      {/* Tablet (portrait & landscape) + laptop right-edge vertical rail with prev/next step controls */}
       {total > 1 && (
         <nav
           aria-label={`Slide rail, slide ${activeSlide + 1} of ${total}`}
-          className="fixed right-3 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center rounded-full border py-1.5 backdrop-blur-md transition-colors duration-200 min-[900px]:flex"
+          className="fixed right-3 top-1/2 z-40 hidden -translate-y-1/2 flex-col items-center gap-0.5 rounded-full border py-1.5 backdrop-blur-md transition-colors duration-200 min-[720px]:flex"
           style={{
             backgroundColor: surfaceBg,
             borderColor: borderCol,
           }}
         >
+          <button
+            type="button"
+            disabled={activeSlide <= 0}
+            aria-label="Previous slide"
+            onClick={() => onSelectSlide(activeSlide - 1)}
+            className="flex size-8 items-center justify-center rounded-full disabled:opacity-30"
+            style={{ color: textCol }}
+          >
+            <ArrowUp className="size-3.5" />
+          </button>
+
           {slides.map((slide, idx) => {
             const isCurrent = idx === activeSlide;
             const isPast = idx < activeSlide;
@@ -313,12 +454,12 @@ export function WrappedNav({
                 aria-label={`${slide.label}, slide ${idx + 1} of ${total}`}
                 aria-current={isCurrent ? "step" : undefined}
                 onClick={() => onSelectSlide(idx)}
-                className="flex h-11 w-11 items-center justify-center"
+                className="flex h-6 w-9 items-center justify-center"
               >
                 <span
-                  className="block w-2 rounded-full transition-all duration-300"
+                  className="block w-1.5 rounded-full transition-all duration-300"
                   style={{
-                    height: isCurrent ? "1.65rem" : "0.5rem",
+                    height: isCurrent ? "1.2rem" : "0.4rem",
                     backgroundColor: isCurrent
                       ? slide.accent
                       : isPast
@@ -329,6 +470,17 @@ export function WrappedNav({
               </button>
             );
           })}
+
+          <button
+            type="button"
+            disabled={activeSlide >= total - 1}
+            aria-label="Next slide"
+            onClick={() => onSelectSlide(activeSlide + 1)}
+            className="flex size-8 items-center justify-center rounded-full disabled:opacity-30"
+            style={{ color: textCol }}
+          >
+            <ArrowDown className="size-3.5" />
+          </button>
         </nav>
       )}
     </>

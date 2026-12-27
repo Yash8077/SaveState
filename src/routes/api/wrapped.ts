@@ -11,13 +11,23 @@ export const Route = createFileRoute("/api/wrapped")({
           const userId = await requireApiUser(request);
           const url = new URL(request.url);
           const rawYear = url.searchParams.get("year");
-          const year = rawYear ? Number(rawYear) : 2026;
-          if (!Number.isInteger(year) || year < 2000 || year > 2100) {
-            return apiJson({ error: "Invalid year" }, 400);
+          const tz = url.searchParams.get("tz");
+          let year: number | null = null;
+          if (rawYear !== null && rawYear !== "") {
+            year = Number(rawYear);
+            if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+              return apiJson({ error: "Invalid year" }, 400);
+            }
           }
           const { getSql } = await import("@/lib/db");
-          const { buildWrappedForUser } = await import("@/lib/wrapped.server");
-          return apiJson(await buildWrappedForUser(await getSql(), userId, year));
+          const { resolveWrappedResponse } = await import(
+            "@/lib/wrapped-snapshots.server"
+          );
+          const payload = await resolveWrappedResponse(await getSql(), userId, {
+            year,
+            timeZone: tz,
+          });
+          return apiJson(payload);
         } catch (err) {
           return apiErrorResponse(err);
         }

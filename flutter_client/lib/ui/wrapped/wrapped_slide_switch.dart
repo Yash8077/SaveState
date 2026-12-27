@@ -27,7 +27,7 @@ import 'wrapped_tokens.dart';
       WrappedSlideId.lookingBack => ('Looking Back', WrappedStageTheme.glitch),
       WrappedSlideId.mostPlayed => ('Most Played', WrappedStageTheme.dots),
       WrappedSlideId.topDetails => ('Top Details', WrappedStageTheme.dots),
-      WrappedSlideId.hallOfFame => ('Hall of Fame', WrappedStageTheme.dots),
+      WrappedSlideId.hallOfFame => ('Through the Years', WrappedStageTheme.dots),
       WrappedSlideId.topGenres => ('Top Genres', WrappedStageTheme.dots),
       WrappedSlideId.yearHappened => ('Hours Played', WrappedStageTheme.glitch),
       WrappedSlideId.howItPlayedOut => ('Year Grid', WrappedStageTheme.shards),
@@ -194,6 +194,7 @@ Widget buildWrappedSlideBody({
   required void Function(void Function(int idx) fn) onMonthlyReady,
   required VoidCallback onReplay,
   required VoidCallback onBack,
+  ValueChanged<int>? onSelectYear,
 }) {
   return switch (id) {
     WrappedSlideId.cover => CoverSlide(
@@ -232,6 +233,7 @@ Widget buildWrappedSlideBody({
         active: active,
         accentColor: accentColor,
         resetToken: resetToken,
+        onSelectYear: onSelectYear,
       ),
     WrappedSlideId.topGenres => TopGenresSlide(
         data: data,

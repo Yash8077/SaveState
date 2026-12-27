@@ -46,6 +46,7 @@ export function WrappedSlideBody({
   onSelectMonth,
   onMonthlyReady,
   onReplay,
+  onSelectYear,
 }: {
   id: WrappedSlideId;
   slideIndex: number;
@@ -59,6 +60,7 @@ export function WrappedSlideBody({
   onSelectMonth: (monthIdx: number) => void;
   onMonthlyReady: (fn: (idx: number) => void) => void;
   onReplay: () => void;
+  onSelectYear?: (year: number) => void;
 }) {
   const roleIdx =
     (data.yearTheme.accentOrder[slideIndex % 3] ?? slideIndex) % 3;
@@ -111,6 +113,7 @@ export function WrappedSlideBody({
           seen={seen}
           accent={role.accent}
           onAccent={role.onAccent}
+          onSelectYear={onSelectYear}
         />
       );
     case "top-genres":

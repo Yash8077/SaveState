@@ -35,7 +35,7 @@ describe("parseAppearance", () => {
     assert.equal(parsed.mode, "dark");
     assert.equal(parsed.accent, "teal");
     assert.equal(parsed.dynamic, false);
-    assert.equal(parsed.wrappedPalette, "dynamic");
+    assert.equal(parsed.wrappedPalette, "year");
     assert.equal(parsed.appIcon, "flagships");
   });
 });

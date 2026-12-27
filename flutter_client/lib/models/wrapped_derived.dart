@@ -74,23 +74,21 @@ List<WrappedSlideId> visibleSlideIds(WrappedData data) {
     WrappedSlideId.lookingBack,
     WrappedSlideId.mostPlayed,
     WrappedSlideId.topDetails,
-  ];
-  if (data.hallOfFame.length >= 2) {
-    slides.add(WrappedSlideId.hallOfFame);
-  }
-  slides.addAll([
     WrappedSlideId.topGenres,
     WrappedSlideId.yearHappened,
     WrappedSlideId.howItPlayedOut,
     WrappedSlideId.monthlyBreakdown,
     WrappedSlideId.yourRhythm,
-  ]);
+  ];
   if (data.hasTrophies) {
     slides.addAll([
       WrappedSlideId.trophiesHappened,
       WrappedSlideId.youEarnedThem,
       if (data.trophies?.hasHighlights ?? false) WrappedSlideId.rememberMoments,
     ]);
+  }
+  if (data.hallOfFame.isNotEmpty) {
+    slides.add(WrappedSlideId.hallOfFame);
   }
   slides.add(WrappedSlideId.thankYou);
   return slides;

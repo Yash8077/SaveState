@@ -82,6 +82,14 @@ describe("wrapped-derived and fixture contract", () => {
 
     assert.equal(withHall.length, 11);
     assert.ok(withHall.includes("hall-of-fame"));
+    assert.equal(withHall.indexOf("hall-of-fame"), withHall.indexOf("thank-you") - 1);
+
+    const withOneYear = visibleSlideIds({
+      ...WRAPPED_FIXTURES.real2026,
+      hallOfFame: [{ year: 2025, title: "Balatro", coverUrl: null, hours: 80, themeId: "wrap-2025" }],
+    });
+    assert.ok(withOneYear.includes("hall-of-fame"));
+    assert.equal(withOneYear.indexOf("hall-of-fame"), withOneYear.indexOf("thank-you") - 1);
 
     const nullHighlights = visibleSlideIds({
       ...WRAPPED_FIXTURES.trophiesPreview,
