@@ -217,49 +217,6 @@ class WrappedNavOverlay extends StatelessWidget {
                   ),
           ),
         ),
-        // Subtle right-edge scroll indicator rail on phone portrait
-        if (!isWide && total > 1)
-          Align(
-            alignment: Alignment.centerRight,
-            child: IgnorePointer(
-              child: Container(
-                margin: const EdgeInsets.only(right: 5),
-                width: 3.5,
-                height: 112,
-                decoration: BoxDecoration(
-                  color: textCol.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: LayoutBuilder(
-                  builder: (_, box) {
-                    final thumbH = (box.maxHeight / total).clamp(14.0, 32.0);
-                    final travel = (box.maxHeight - thumbH).clamp(0.0, box.maxHeight);
-                    final top = total > 1
-                        ? (activeSlide / (total - 1)) * travel
-                        : 0.0;
-                    return Stack(
-                      children: [
-                        AnimatedPositioned(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          top: top,
-                          left: 0,
-                          right: 0,
-                          height: thumbH,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: activeAccent,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
         // Tablet (portrait & landscape) + laptop vertical dot rail with prev/next step controls
         if (isWide && total > 1)
           Align(

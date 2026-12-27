@@ -48,12 +48,16 @@ class MostPlayedSlide extends StatelessWidget {
           decoration: BoxDecoration(
             color: palette.panelHigh,
             borderRadius: BorderRadius.circular(desktop ? 24 : 20),
+          ),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(desktop ? 24 : 20),
             border: Border.all(color: palette.border, width: 1.2),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(desktop ? 24 : 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               AspectRatio(
                 // Shorter cinematic hero on phone keeps Slide 3 inside one viewport (no scroll lock).
                 aspectRatio: desktop ? 3 / 4 : 16 / 8.8,
@@ -140,6 +144,7 @@ class MostPlayedSlide extends StatelessWidget {
                 ),
               ),
             ],
+            ),
           ),
         ),
       ),

@@ -42,6 +42,9 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
         decoration: BoxDecoration(
           color: active.cardBg,
           borderRadius: BorderRadius.circular(24),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: active.cardBg.computeLuminance() < 0.4
                 ? Colors.white.withValues(alpha: 0.14)
@@ -49,10 +52,11 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
             width: 1.2,
           ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
             if (lead != null)
               RepaintBoundary(
                 child: ImageFiltered(
@@ -176,16 +180,17 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                         AspectRatio(
                           aspectRatio: isStory ? 1.32 : 2.8,
                           child: Container(
-                            decoration: BoxDecoration(
+                            foregroundDecoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: Colors.white.withValues(alpha: 0.14),
                               ),
                             ),
-                            clipBehavior: Clip.antiAlias,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
                                 WrappedPoster(
                                   title: lead.title,
                                   coverUrl: lead.coverUrl,
@@ -259,6 +264,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
                                   ),
                                 ),
                               ],
+                              ),
                             ),
                           ),
                         ),
@@ -342,6 +348,7 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -386,12 +393,11 @@ class WrappedShareSummaryCanvas extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
+      foregroundDecoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(color: active.accent, width: 1.6),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: img,
+      child: ClipOval(child: img),
     );
   }
 

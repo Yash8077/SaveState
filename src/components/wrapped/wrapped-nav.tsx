@@ -402,26 +402,6 @@ export function WrappedNav({
         </div>
       )}
 
-      {/* Subtle right-edge progress rail on phone portrait */}
-      {total > 1 && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed right-1.5 top-1/2 z-30 h-28 w-1 -translate-y-1/2 overflow-hidden rounded-full min-[720px]:hidden"
-          style={{
-            backgroundColor: `color-mix(in srgb, ${textCol} 16%, transparent)`,
-          }}
-        >
-          <div
-            className="w-full rounded-full transition-all duration-300"
-            style={{
-              height: `${Math.max(12, 100 / total)}%`,
-              transform: `translateY(${(activeSlide / Math.max(1, total - 1)) * (100 - Math.max(12, 100 / total)) * (100 / Math.max(12, 100 / total))}%)`,
-              backgroundColor: activeAccent,
-            }}
-          />
-        </div>
-      )}
-
       {/* Tablet (portrait & landscape) + laptop right-edge vertical rail with prev/next step controls */}
       {total > 1 && (
         <nav

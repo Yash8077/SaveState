@@ -74,17 +74,18 @@ class TopDetailsSlide extends StatelessWidget {
                   borderRadius: BorderRadius.circular(24),
                   onTap: () => onSelectGame(g),
                   child: Container(
-                    decoration: BoxDecoration(
+                    foregroundDecoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: idx == 0 ? 0.24 : 0.14),
                         width: 1.2,
                       ),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
                         WrappedPoster(
                           title: g.title,
                           coverUrl: g.coverUrl,
@@ -165,9 +166,10 @@ class TopDetailsSlide extends StatelessWidget {
                                 ],
                               ),
                             ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

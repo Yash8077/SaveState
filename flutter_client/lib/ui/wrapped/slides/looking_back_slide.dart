@@ -154,8 +154,8 @@ class LookingBackSlide extends StatelessWidget {
                         child: Material(
                           color: palette.heroBg,
                           borderRadius: BorderRadius.circular(10),
-                          clipBehavior: Clip.antiAlias,
                           child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
                             onTap: () {
                               final item = mosaic[idx];
                               final id = item.catalogId;
@@ -170,18 +170,18 @@ class LookingBackSlide extends StatelessWidget {
                               }
                             },
                             child: Container(
-                              decoration: BoxDecoration(
+                              foregroundDecoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.14),
+                                  color: Colors.white.withValues(alpha: 0.16),
                                 ),
                               ),
-                              clipBehavior: Clip.antiAlias,
                               child: WrappedPoster(
                                 title: mosaic[idx].title,
                                 coverUrl: mosaic[idx].coverUrl,
                                 compact: true,
                                 showTitle: false,
+                                borderRadius: BorderRadius.circular(10),
                               ),
                             ),
                           ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +40,9 @@ class _WrappedScreenState extends State<WrappedScreen> {
   bool _hasMoved = false;
   int _slideCount = 0;
   void Function(int index)? _monthlyJump;
+  String _themeToastLabel = '';
+  bool _themeToastVisible = false;
+  Timer? _themeToastTimer;
 
   @override
   void initState() {
@@ -114,17 +119,33 @@ class _WrappedScreenState extends State<WrappedScreen> {
     _load(WrappedFixtureVariant.live, year: year);
   }
 
-  void _cycleColorMode(ThemeController themeCtrl) {
+  void _cycleColorMode(ThemeController themeCtrl, String? activeThemeId) {
     final next = switch (themeCtrl.wrappedColorMode) {
       WrappedColorMode.year => WrappedColorMode.dynamic,
       WrappedColorMode.dynamic => WrappedColorMode.classic,
       WrappedColorMode.classic => WrappedColorMode.year,
     };
     themeCtrl.setWrappedColorMode(next);
+    final label = switch (next) {
+      WrappedColorMode.year => yearThemeLabel(activeThemeId),
+      WrappedColorMode.dynamic => 'Dynamic',
+      WrappedColorMode.classic => 'Classic PS',
+    };
+    _themeToastTimer?.cancel();
+    setState(() {
+      _themeToastLabel = label;
+      _themeToastVisible = true;
+    });
+    _themeToastTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) {
+        setState(() => _themeToastVisible = false);
+      }
+    });
   }
 
   @override
   void dispose() {
+    _themeToastTimer?.cancel();
     _pageController.removeListener(_onPageScroll);
     _pageController.dispose();
     super.dispose();
@@ -317,7 +338,8 @@ class _WrappedScreenState extends State<WrappedScreen> {
                     onChangeVariant: (v) => _load(v),
                     colorMode: themeCtrl.wrappedColorMode,
                     paletteLabel: paletteLabel,
-                    onCycleColorMode: () => _cycleColorMode(themeCtrl),
+                    onCycleColorMode: () =>
+                        _cycleColorMode(themeCtrl, activeThemeId),
                     palette: palette,
                     onHero: onHero,
                     isWide: isWide,
@@ -332,6 +354,79 @@ class _WrappedScreenState extends State<WrappedScreen> {
                             .toList() ??
                         const [],
                     onSelectYear: _selectYear,
+                  ),
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: EdgeInsets.only(top: isWide ? 62 : 56),
+                          child: Center(
+                            child: AnimatedSlide(
+                              offset: _themeToastVisible
+                                  ? Offset.zero
+                                  : const Offset(0, -0.35),
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              child: AnimatedOpacity(
+                                opacity: _themeToastVisible ? 1 : 0,
+                                duration: const Duration(milliseconds: 200),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: (onHero
+                                            ? palette.heroBg
+                                            : palette.panelHigh)
+                                        .withValues(alpha: 0.94),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: navSlides[_activeSlide
+                                              .clamp(0, navSlides.length - 1)
+                                              .toInt()]
+                                          .accent
+                                          .withValues(alpha: 0.55),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          color: navSlides[_activeSlide
+                                                  .clamp(0, navSlides.length - 1)
+                                                  .toInt()]
+                                              .accent,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Theme: $_themeToastLabel',
+                                        style: TextStyle(
+                                          color: onHero
+                                              ? palette.heroText
+                                              : palette.text,
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               );

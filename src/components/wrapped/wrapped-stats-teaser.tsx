@@ -18,18 +18,26 @@ export function WrappedStatsTeaser({
   }
 
   const wrapped = envelope.data;
-  const heading = (envelope.title ?? wrapped.title ?? `Your ${wrapped.year} Wrapped`).toUpperCase();
-  const topThree = wrapped.topGames.slice(0, 3);
-  const lead = topThree[0];
+  const heading = (
+    envelope.title ??
+    wrapped.title ??
+    `Your ${wrapped.year} Wrapped`
+  ).toUpperCase();
+  const lead = wrapped.topGames[0];
+  const eyebrow =
+    envelope.status === "so_far" ? "Still counting" : "Updating through 7 Jan";
 
   return (
     <section
       aria-label={envelope.title ?? `Your ${wrapped.year} Wrapped`}
-      className="relative overflow-hidden rounded-[2rem] border border-accent bg-elevated p-5 shadow-xl ring-2 ring-accent/30 sm:p-7"
+      className="relative overflow-hidden rounded-[1.5rem] border border-accent/45 bg-elevated shadow-md"
     >
       {lead && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="size-full scale-110 opacity-35 blur-md">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="size-full scale-110 opacity-30 blur-md">
             <WrappedPoster
               title={lead.title}
               coverUrl={lead.coverUrl}
@@ -37,57 +45,41 @@ export function WrappedStatsTeaser({
               className="size-full"
             />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-elevated via-elevated/92 to-elevated/70" />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(90deg, color-mix(in srgb, var(--color-elevated) 94%, transparent) 0%, color-mix(in srgb, var(--color-elevated) 86%, transparent) 60%, color-mix(in srgb, var(--color-accent) 14%, color-mix(in srgb, var(--color-elevated) 78%, transparent)) 100%)",
+            }}
+          />
         </div>
       )}
 
-      <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[10px] font-black uppercase tracking-wider text-accent-fg">
-            <Sparkles className="size-3" />
-            <span>{envelope.status === "so_far" ? "Still counting" : "Updating through 7 Jan"}</span>
-          </span>
-          <h2 className="text-2xl font-black uppercase tracking-[0.05em] text-fg sm:text-3xl">
-            {heading}
-            <span className="text-accent">_</span>
-          </h2>
-          <p className="text-base font-bold text-muted sm:text-lg">
-            <span className="text-2xl font-black text-accent tabular-nums sm:text-3xl">
-              {wrapped.totals.hours.toLocaleString()}
-            </span>{" "}
-            hours across {wrapped.totals.gamesPlayed} games
+      <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-4 sm:px-6">
+        <div className="min-w-0 space-y-1">
+          <p className="inline-flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-accent">
+            <Sparkles className="size-3 shrink-0" />
+            <span className="truncate">{eyebrow}</span>
           </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Link
-              to="/wrapped"
-              search={{ year: wrapped.year }}
-              className="inline-flex h-11 min-w-11 items-center gap-2 rounded-full bg-accent px-5 text-sm font-black text-accent-fg shadow-sm transition hover:brightness-110"
-            >
-              <Play className="size-4 fill-current" />
-              <span>Watch it</span>
-            </Link>
-          </div>
+          <h2 className="truncate text-xl font-black uppercase tracking-[0.02em] text-fg sm:text-2xl">
+            {heading}
+          </h2>
+          <p className="truncate text-sm font-semibold text-muted">
+            <span className="font-black text-accent tabular-nums">
+              {wrapped.totals.hours.toLocaleString()}h
+            </span>{" "}
+            · {wrapped.totals.gamesPlayed} games
+          </p>
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          {topThree.map((game, idx) => (
-            <div
-              key={game.rank}
-              className="aspect-[3/4] w-20 overflow-hidden rounded-xl border border-border bg-subtle shadow-lg sm:w-24"
-              style={{
-                borderColor: idx === 0 ? "var(--color-accent)" : undefined,
-              }}
-            >
-              <WrappedPoster
-                title={game.title}
-                coverUrl={game.coverUrl}
-                showTitle={false}
-                compact
-                className="size-full"
-              />
-            </div>
-          ))}
-        </div>
+        <Link
+          to="/wrapped"
+          search={{ year: wrapped.year }}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-accent px-4 text-sm font-extrabold text-accent-fg shadow-sm transition hover:brightness-110"
+        >
+          <Play className="size-4 fill-current" />
+          <span>Watch it</span>
+        </Link>
       </div>
     </section>
   );

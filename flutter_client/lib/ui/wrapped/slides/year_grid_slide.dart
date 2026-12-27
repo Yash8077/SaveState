@@ -77,8 +77,8 @@ class YearGridSlide extends StatelessWidget {
                                   child: Material(
                                     color: palette.panelHigh,
                                     borderRadius: BorderRadius.circular(16),
-                                    clipBehavior: Clip.antiAlias,
                                     child: InkWell(
+                                      borderRadius: BorderRadius.circular(16),
                                       onTap: () => onSelectMonth(idx),
                                       child: Container(
                                         constraints: BoxConstraints(
@@ -89,18 +89,20 @@ class YearGridSlide extends StatelessWidget {
                                               ? 110
                                               : WrappedMotionTokens.minTapTarget,
                                         ),
-                                        decoration: BoxDecoration(
+                                        foregroundDecoration: BoxDecoration(
                                           borderRadius: BorderRadius.circular(16),
                                           border: Border.all(
                                             color: isPeak
-                                                ? accent.withValues(alpha: 0.75)
-                                                : Colors.white.withValues(alpha: 0.14),
+                                                ? accent.withValues(alpha: 0.85)
+                                                : Colors.white.withValues(alpha: 0.16),
                                             width: isPeak ? 1.5 : 1,
                                           ),
                                         ),
-                                        child: Stack(
-                                          fit: StackFit.expand,
-                                          children: [
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(16),
+                                          child: Stack(
+                                            fit: StackFit.expand,
+                                            children: [
                                             WrappedPoster(
                                               title: m.topGame.title,
                                               coverUrl: m.topGame.coverUrl,
@@ -198,8 +200,9 @@ class YearGridSlide extends StatelessWidget {
                                                   ),
                                                 ],
                                               ),
-                                            ),
-                                          ],
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),

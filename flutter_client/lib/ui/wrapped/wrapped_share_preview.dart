@@ -100,12 +100,16 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
         decoration: BoxDecoration(
           color: active.bg,
           borderRadius: BorderRadius.circular(24),
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(color: active.border, width: 1.8),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
             if (lead != null)
               RepaintBoundary(
                 child: ImageFiltered(
@@ -216,19 +220,19 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
                           child: AspectRatio(
                             aspectRatio: isStory ? 0.75 : 0.88,
                             child: Container(
-                              decoration: BoxDecoration(
+                              foregroundDecoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: i == 0 ? active.accent : active.border,
                                   width: i == 0 ? 1.5 : 1,
                                 ),
                               ),
-                              clipBehavior: Clip.antiAlias,
                               child: WrappedPoster(
                                 title: posters[i].title,
                                 coverUrl: posters[i].coverUrl,
                                 compact: true,
                                 showTitle: false,
+                                borderRadius: BorderRadius.circular(8),
                               ),
                             ),
                           ),
@@ -263,6 +267,7 @@ class WrappedSharePreviewCanvas extends StatelessWidget {
               ),
             ),
           ],
+          ),
         ),
       ),
     );

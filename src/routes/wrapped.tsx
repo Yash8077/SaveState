@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import { useAppearance } from "@/components/appearance-provider";
 import { WrappedSlideFrame } from "@/components/wrapped/wrapped-backdrop";
 import { WrappedDetailModal } from "@/components/wrapped/wrapped-detail-modal";
@@ -183,7 +184,14 @@ export function WrappedPage() {
     const idx = order.indexOf(appearance.wrappedPalette);
     const next = order[(idx + 1) % order.length]!;
     setAppearance({ ...appearance, wrappedPalette: next });
-  }, [appearance, setAppearance]);
+    const label =
+      next === "year"
+        ? yearThemeLabel(activeThemeId)
+        : next === "dynamic"
+          ? "Dynamic"
+          : "Classic PS";
+    toast(`Theme: ${label}`, { id: "wrapped-theme-toast", duration: 1500 });
+  }, [activeThemeId, appearance, setAppearance]);
 
   useEffect(() => {
     setIsTouchDevice(

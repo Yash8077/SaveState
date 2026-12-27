@@ -291,16 +291,16 @@ class _CoverSlideState extends State<CoverSlide>
     final card = Container(
       width: width,
       height: height,
-      decoration: BoxDecoration(
+      foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: border, width: borderW),
       ),
-      clipBehavior: Clip.antiAlias,
       child: WrappedPoster(
         title: game.title,
         coverUrl: game.coverUrl,
         compact: true,
         showTitle: false,
+        borderRadius: BorderRadius.circular(14),
       ),
     );
 

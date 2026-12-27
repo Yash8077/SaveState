@@ -65,15 +65,19 @@ class TopGenresSlide extends StatelessWidget {
               decoration: BoxDecoration(
                 color: palette.heroBg,
                 borderRadius: BorderRadius.circular(24),
+              ),
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.16),
                   width: 1.2,
                 ),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
                   WrappedPoster(
                     title: data.topGames.isNotEmpty
                         ? data.topGames.first.title
@@ -139,6 +143,7 @@ class TopGenresSlide extends StatelessWidget {
                   ),
                 ],
               ),
+              ),
             ),
           ),
         ],
@@ -170,11 +175,10 @@ class TopGenresSlide extends StatelessWidget {
                         Container(
                           width: desktop ? 44 : 36,
                           height: desktop ? 44 : 36,
-                          decoration: BoxDecoration(
+                          foregroundDecoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: palette.border),
                           ),
-                          clipBehavior: Clip.antiAlias,
                           child: WrappedPoster(
                             title: data.genres[i].name,
                             coverUrl: data.genres[i].topGameCover ??
@@ -183,6 +187,7 @@ class TopGenresSlide extends StatelessWidget {
                                     : null),
                             compact: true,
                             showTitle: false,
+                            borderRadius: BorderRadius.circular(8),
                           ),
                         ),
                         const SizedBox(width: 10),

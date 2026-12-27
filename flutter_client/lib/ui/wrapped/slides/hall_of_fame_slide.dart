@@ -105,17 +105,18 @@ class HallOfFameSlide extends StatelessWidget {
         onTap: onSelectYear == null ? null : () => onSelectYear!(entry.year),
         child: Container(
           width: cardW,
-          decoration: BoxDecoration(
+          foregroundDecoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             border: Border.all(
               color: isFirst ? accent : palette.border,
               width: isFirst ? 2 : 1,
             ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               SizedBox(
                 height: posterH,
                 child: Stack(
@@ -180,10 +181,11 @@ class HallOfFameSlide extends StatelessWidget {
                         ),
                       ),
                     ],
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

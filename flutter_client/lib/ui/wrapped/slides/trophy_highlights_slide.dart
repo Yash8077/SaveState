@@ -67,14 +67,18 @@ class TrophyHighlightsSlide extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: palette.panelHigh,
                   borderRadius: BorderRadius.circular(22),
+                ),
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
                   border: Border.all(
                     color: palette.border,
                     width: 1.2,
                   ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Column(
+                    children: [
                     Expanded(
                       child: Stack(
                         fit: StackFit.expand,
@@ -185,6 +189,7 @@ class TrophyHighlightsSlide extends StatelessWidget {
                       ),
                     ),
                   ],
+                  ),
                 ),
               );
             },

@@ -83,11 +83,15 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: palette.panelHigh,
                         borderRadius: BorderRadius.circular(22),
+                      ),
+                      foregroundDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(22),
                         border: Border.all(color: palette.border),
                       ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Column(
-                        children: [
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: Column(
+                          children: [
                           // Banner expands to fill any height difference when a month has 0 trophies.
                           Expanded(
                             child: Stack(
@@ -222,6 +226,7 @@ class MonthlyBreakdownSlide extends StatelessWidget {
                             ),
                           ),
                         ],
+                        ),
                       ),
                     ),
                   ),
