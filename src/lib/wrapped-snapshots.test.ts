@@ -352,4 +352,28 @@ describe("wrapped snapshots postgres integration (PGlite)", () => {
     assert.deepEqual(r2027.data?.hallOfFame.map((h) => h.year), [2026]);
     assert.deepEqual(r2027.availableYears.map((y) => y.year), [2027, 2026]);
   });
+
+  it("aligns migration 0023 started_at backfill to IST without touching finished_at", async () => {
+    await pg.exec(`alter table game_entries add column if not exists finished_at date`);
+    await sql.query(
+      `update game_entries set started_at = '2026-12-31', finished_at = '2027-02-14' where user_id = 'u1' and catalog_id = 'cat-2'`,
+    );
+    await pg.exec(readFileSync(join(root, "migrations", "0023_ist_session_dates.sql"), "utf8"));
+    const rows = await sql.query<{ started_at: string | null; finished_at: string | null }>(
+      `select started_at::text as started_at, finished_at::text as finished_at
+         from game_entries where user_id = 'u1' and catalog_id = 'cat-2'`,
+    );
+    // Earliest God of War session is 2026-12-20T10:00:00Z -> 2026-12-20 IST;
+    // check Astro Bot (2026-12-31T18:29:59Z -> 2026-12-31 IST) and finished_at preserved!
+    assert.equal(rows[0]?.started_at, "2026-12-20");
+    assert.equal(rows[0]?.finished_at, "2027-02-14");
+
+    // Verify helper directly across IST midnight
+    const check = await sql.query<{ d1: string; d2: string }>(
+      `select savestate_ist_date('2026-12-31T18:29:59.00Z')::text as d1,
+              savestate_ist_date('2026-12-31T18:30:00.00Z')::text as d2`,
+    );
+    assert.equal(check[0]?.d1, "2026-12-31");
+    assert.equal(check[0]?.d2, "2027-01-01");
+  });
 });
