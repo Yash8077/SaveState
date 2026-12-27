@@ -2,16 +2,22 @@ import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Archive,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   HeartPulse,
   LayoutGrid,
   Palette,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { fetchWrappedEnvelope } from "@/lib/wrapped-demo";
+import { yearThemeAccent } from "@/lib/wrapped-palette";
 import {
   ACCENTS,
+  APP_ICONS,
   type ThemeMode,
 } from "@/lib/appearance";
 import { HomeLayoutEditor } from "@/components/home-layout-editor";
@@ -43,7 +49,7 @@ const MODES: { id: ThemeMode; label: string; hint: string }[] = [
   { id: "system", label: "System", hint: "Follow device" },
 ];
 
-type Page = "home" | "appearance" | "order-home" | "order-discover" | "backup" | "health" | "account";
+type Page = "home" | "wrapped" | "appearance" | "order-home" | "order-discover" | "backup" | "health" | "account";
 
 const PAGES: {
   id: Exclude<Page, "home">;
@@ -51,6 +57,12 @@ const PAGES: {
   hint: string;
   icon: typeof Palette;
 }[] = [
+  {
+    id: "wrapped",
+    label: "Wrapped",
+    hint: "Your yearly summaries and archive",
+    icon: Sparkles,
+  },
   {
     id: "appearance",
     label: "Appearance",
@@ -143,6 +155,7 @@ function SettingsPage() {
           <h1 className="text-2xl font-medium tracking-tight">{current?.label}</h1>
           <p className="mt-1 text-sm text-muted">{current?.hint}</p>
           <div className="mt-5">
+            {page === "wrapped" ? <WrappedPane /> : null}
             {page === "appearance" ? <AppearancePane /> : null}
             {page === "order-home" ? <HomeLayoutEditor surface="home" /> : null}
             {page === "order-discover" ? (
@@ -154,6 +167,109 @@ function SettingsPage() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function WrappedPane() {
+  const { user, isPending } = useCurrentUserState();
+  const wrappedQuery = useQuery({
+    queryKey: ["wrapped-summary"],
+    queryFn: ({ signal }) => fetchWrappedEnvelope(undefined, signal),
+    enabled: Boolean(user),
+    staleTime: 60_000,
+    retry: 0,
+  });
+
+  if (isPending || (user && wrappedQuery.isPending)) {
+    return <p className="text-sm text-muted">Loading…</p>;
+  }
+  if (!user) {
+    return (
+      <section className="rounded-xl bg-elevated p-4 sm:p-5">
+        <p className="text-sm text-muted">Sign in to view your Wrapped archive.</p>
+        <Link
+          to="/login"
+          className="mt-3 inline-flex h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-accent-fg"
+        >
+          Sign in
+        </Link>
+      </section>
+    );
+  }
+
+  const years = wrappedQuery.data?.availableYears ?? [];
+  if (years.length === 0) {
+    return (
+      <section className="rounded-2xl bg-elevated p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-subtle text-accent">
+            <CalendarClock className="size-5" />
+          </span>
+          <div>
+            <p className="text-base font-semibold text-fg">
+              {wrappedQuery.data?.nextAvailableLabel ?? "Arrives 15 December"}
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              Each year opens on 15 December as &ldquo;Y so far&rdquo;, updates through 7 January, and locks on 8 January at 00:00 IST.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <div className="space-y-2.5">
+      {years.map((item) => {
+        const accent = yearThemeAccent(item.themeId);
+        return (
+          <Link
+            key={item.year}
+            to="/wrapped"
+            search={{ year: item.year }}
+            className="flex items-center gap-3.5 rounded-2xl border border-border bg-elevated p-3.5 transition hover:border-accent"
+          >
+            <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-subtle">
+              {item.coverUrl ? (
+                <img
+                  src={item.coverUrl}
+                  alt=""
+                  className="size-full object-cover object-top"
+                />
+              ) : (
+                <div
+                  className="grid size-full place-items-center text-xs font-black tabular-nums"
+                  style={{ color: accent }}
+                >
+                  {item.year}
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-bold text-fg">
+                  {item.title}
+                </span>
+                <span
+                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider"
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${accent} 18%, transparent)`,
+                    color: accent,
+                  }}
+                >
+                  {item.status === "locked" ? item.year : item.status === "so_far" ? "So far" : "Updating"}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-xs text-muted">
+                {item.topGameTitle ? `${item.topGameTitle} · ` : ""}
+                {item.hours.toLocaleString()}h
+              </p>
+            </div>
+            <ChevronRight className="size-4 shrink-0 text-faint" />
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -270,16 +386,116 @@ function AppearancePane() {
       </section>
 
       <section className="rounded-xl bg-elevated p-4 sm:p-5">
+        <p className="text-sm font-medium text-muted">Wrap-Up colors</p>
+        <p className="mt-1 text-xs text-faint">
+          Choose between your SaveState theme scheme or the classic cobalt &amp; neon PlayStation look.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() =>
+              setAppearance({ ...appearance, wrappedPalette: "year" })
+            }
+            className={cn(
+              "min-h-12 rounded-xl border px-3 py-3 text-left transition",
+              appearance.wrappedPalette === "year"
+                ? "border-accent bg-accent/10"
+                : "border-border bg-subtle",
+            )}
+          >
+            <span
+              className="block h-10 rounded-lg ring-1 ring-border"
+              style={{
+                background:
+                  "linear-gradient(120deg, #12296B 0%, #54D8FF 52%, #B599FF 100%)",
+              }}
+            />
+            <span className="mt-2 block text-sm font-medium">Year signature</span>
+            <span className="text-xs text-faint">Each year&apos;s own palette</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setAppearance({ ...appearance, wrappedPalette: "dynamic" })
+            }
+            className={cn(
+              "min-h-12 rounded-xl border px-3 py-3 text-left transition",
+              appearance.wrappedPalette === "dynamic"
+                ? "border-accent bg-accent/10"
+                : "border-border bg-subtle",
+            )}
+          >
+            <span className="dynamic-preview block h-10 rounded-lg ring-1 ring-border" />
+            <span className="mt-2 block text-sm font-medium">Dynamic</span>
+            <span className="text-xs text-faint">Follows app accent</span>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setAppearance({ ...appearance, wrappedPalette: "classic" })
+            }
+            className={cn(
+              "min-h-12 rounded-xl border px-3 py-3 text-left transition",
+              appearance.wrappedPalette === "classic"
+                ? "border-accent bg-accent/10"
+                : "border-border bg-subtle",
+            )}
+          >
+            <span className="wrapped-classic-preview block h-10 rounded-lg ring-1 ring-border" />
+            <span className="mt-2 block text-sm font-medium">
+              Classic PlayStation
+            </span>
+            <span className="text-xs text-faint">Cobalt, cyan &amp; lime</span>
+          </button>
+        </div>
+      </section>
+
+      <section className="rounded-xl bg-elevated p-4 sm:p-5">
+        <p className="text-sm font-medium text-muted">App icon</p>
+        <p className="mt-1 text-xs text-faint">
+          Choose one of five 4-world PlayStation memory-card icons. Updates the brand mark and tab icon immediately everywhere.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {APP_ICONS.map((icon) => {
+            const selected = appearance.appIcon === icon.id;
+            return (
+              <button
+                key={icon.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() =>
+                  setAppearance({ ...appearance, appIcon: icon.id })
+                }
+                className={cn(
+                  "flex flex-col items-center rounded-xl border p-3 text-center transition",
+                  selected
+                    ? "border-accent bg-accent/10"
+                    : "border-border bg-subtle hover:border-muted",
+                )}
+              >
+                <BrandMark
+                  iconId={icon.id}
+                  className="size-16 rounded-full shadow-sm"
+                  title={icon.label}
+                />
+                <span className="mt-2.5 text-sm font-medium">{icon.label}</span>
+                <span className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-faint">
+                  {icon.games}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="rounded-xl bg-elevated p-4 sm:p-5">
         <p className="text-sm font-medium text-muted">Material You</p>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Dynamic tints the cartridge mark, favicon, and chrome from the home banner.
-          On Android 12+ the app also reads your wallpaper, and on Android 13+ the
-          home-screen icon can follow Material You if Themed icons is enabled in
-          wallpaper settings.
+          Dynamic tints chrome from the home banner. On Android 12+ the app also reads your wallpaper, and on Android 13+ the home-screen icon can follow Material You using the chamfered memory-card monochrome layer when Themed icons is enabled.
         </p>
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-subtle px-3 py-3">
-          <BrandMark className="size-10" />
-          <p className="text-xs text-faint">Preview — the screen glow uses your current accent.</p>
+          <BrandMark className="size-10 shrink-0" />
+          <p className="text-xs text-faint">Active SaveState icon preview — shown in navigation, login, share cards, and the browser tab.</p>
         </div>
       </section>
     </div>

@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../models/wrapped_loader.dart';
 import '../../services/api_client.dart';
 import '../../state/auth_controller.dart';
 import '../../state/home_layout_controller.dart';
@@ -15,6 +17,7 @@ import '../widgets/pill_nav.dart';
 import '../widgets/profile_editor.dart';
 import '../widgets/save_state_mark.dart';
 import '../widgets/update_sheet.dart';
+import '../wrapped/wrapped_palette.dart';
 import 'sync_health_page.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -27,6 +30,13 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
+          _tile(
+            context,
+            icon: Icons.auto_awesome_outlined,
+            title: 'Wrapped',
+            hint: 'Your yearly summaries and archive',
+            page: const _WrappedArchivePage(),
+          ),
           _tile(
             context,
             icon: Icons.palette_outlined,
@@ -111,6 +121,255 @@ class SettingsScreen extends StatelessWidget {
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => page),
       ),
+    );
+  }
+}
+
+class _WrappedArchivePage extends StatefulWidget {
+  const _WrappedArchivePage();
+
+  @override
+  State<_WrappedArchivePage> createState() => _WrappedArchivePageState();
+}
+
+class _WrappedArchivePageState extends State<_WrappedArchivePage> {
+  WrappedEnvelope? _env;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final api = context.read<ApiClient>();
+      final raw = await api.getWrapped();
+      if (!mounted) return;
+      setState(() {
+        _env = WrappedEnvelope.fromJson(raw);
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final years = _env?.availableYears ?? const <WrappedYearSummary>[];
+    final hoursFmt = NumberFormat.decimalPattern();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Wrapped')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _load,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : years.isEmpty
+                  ? ListView(
+                      padding: const EdgeInsets.all(20),
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: cs.outlineVariant),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                backgroundColor: cs.primaryContainer,
+                                foregroundColor: cs.primary,
+                                child: const Icon(Icons.event_available_rounded),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _env?.nextAvailableLabel ??
+                                          'Arrives 15 December',
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Each year opens on 15 December as "Y so far", updates through 7 January, and locks on 8 January at 00:00 IST.',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                      itemCount: years.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) {
+                        final item = years[i];
+                        final accent = yearThemeAccent(item.themeId);
+                        final badge = item.status == 'so_far'
+                            ? 'SO FAR'
+                            : item.status == 'provisional'
+                                ? 'UPDATING'
+                                : '${item.year}';
+                        return Material(
+                          color: cs.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(18),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () =>
+                                context.push('/wrapped?year=${item.year}'),
+                            child: Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: cs.outlineVariant),
+                              ),
+                              child: Row(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: SizedBox(
+                                      width: 48,
+                                      height: 64,
+                                      child: item.coverUrl != null
+                                          ? Image.network(
+                                              item.coverUrl!,
+                                              fit: BoxFit.cover,
+                                              alignment: Alignment.topCenter,
+                                              errorBuilder: (_, __, ___) =>
+                                                  ColoredBox(
+                                                color: cs.surfaceContainerHighest,
+                                                child: Center(
+                                                  child: Text(
+                                                    '${item.year}',
+                                                    style: TextStyle(
+                                                      color: accent,
+                                                      fontWeight: FontWeight.w900,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                          : ColoredBox(
+                                              color: cs.surfaceContainerHighest,
+                                              child: Center(
+                                                child: Text(
+                                                  '${item.year}',
+                                                  style: TextStyle(
+                                                    color: accent,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                item.title,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: accent.withValues(
+                                                  alpha: 0.18,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                badge,
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: accent,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${item.topGameTitle.isNotEmpty ? '${item.topGameTitle} · ' : ''}${hoursFmt.format(item.hours)}h',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            color: cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_right_rounded),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
     );
   }
 }
@@ -279,16 +538,158 @@ class _AppearancePage extends StatelessWidget {
               );
             }),
           ),
+          const SizedBox(height: 22),
+          Text(
+            'Wrap-Up colors',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _modeCard(
+                context,
+                label: 'Year',
+                subtitle: 'Signature',
+                selected: theme.wrappedColorMode == WrappedColorMode.year,
+                preview: const LinearGradient(
+                  colors: [
+                    Color(0xFF12296B),
+                    Color(0xFF54D8FF),
+                    Color(0xFFB599FF),
+                  ],
+                ),
+                onTap: () => theme.setWrappedColorMode(WrappedColorMode.year),
+              ),
+              const SizedBox(width: 8),
+              _modeCard(
+                context,
+                label: 'Dynamic',
+                subtitle: 'Material You',
+                selected:
+                    theme.wrappedColorMode == WrappedColorMode.dynamic,
+                preview: LinearGradient(
+                  colors: [cs.primary, cs.tertiary],
+                ),
+                onTap: () =>
+                    theme.setWrappedColorMode(WrappedColorMode.dynamic),
+              ),
+              const SizedBox(width: 8),
+              _modeCard(
+                context,
+                label: 'Classic PS',
+                subtitle: 'Cobalt & neon',
+                selected:
+                    theme.wrappedColorMode == WrappedColorMode.classic,
+                preview: LinearGradient(
+                  colors: [
+                    WrappedPalette.classic(isDark: true).introBg,
+                    WrappedPalette.classic(isDark: true).heroAccentA,
+                  ],
+                ),
+                onTap: () =>
+                    theme.setWrappedColorMode(WrappedColorMode.classic),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          Text(
+            'App icon',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Changes the SaveState icon inside the app and switches your Android launcher icon (some launchers take a moment to refresh).',
+            style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 10),
+          GridView.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 0.94,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            children: AppIconId.values.map((icon) {
+              final selected = theme.appIconId == icon;
+              return Material(
+                color: selected
+                    ? cs.primary.withValues(alpha: 0.12)
+                    : cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () async {
+                    final applied = await theme.setAppIcon(icon);
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          applied
+                              ? 'App icon set to ${icon.label}'
+                              : 'In-app icon set to ${icon.label}',
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        width: selected ? 2 : 1,
+                        color: selected ? cs.primary : cs.outlineVariant,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SaveStateMark(size: 62, iconId: icon),
+                        const SizedBox(height: 8),
+                        Text(
+                          icon.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: selected ? cs.primary : cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          icon.games,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.2,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
           const SizedBox(height: 18),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
               backgroundColor: cs.surfaceContainerHighest,
-              child: const SaveStateMark(size: 26),
+              child: const SaveStateMark(size: 32),
             ),
             title: const Text('Material You'),
             subtitle: const Text(
-              'The cartridge glow follows your wallpaper when Dynamic is on. On Android 13+ enable Themed icons in wallpaper settings to tint the home-screen icon too.',
+              'Colors follow your wallpaper when Dynamic is on. On Android 13+ enable Themed icons in wallpaper settings to tint the home-screen memory-card icon too.',
             ),
           ),
         ],

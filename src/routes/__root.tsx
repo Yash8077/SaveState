@@ -41,10 +41,10 @@ export const Route = createRootRoute({
       { name: "color-scheme", content: "dark" },
     ],
     links: [
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", type: "image/png", href: "/icons/flagships.png" },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
+      { rel: "apple-touch-icon", href: "/icons/flagships.png" },
       {
         rel: "preconnect",
         href: "https://shared.akamai.steamstatic.com",
@@ -69,7 +69,7 @@ function RootDocument() {
       }),
   );
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const isLogin = pathname === "/login";
+  const isFullBleed = pathname === "/login" || pathname === "/wrapped";
 
   return (
     <html lang="en" className="dark antialiased" suppressHydrationWarning>
@@ -84,7 +84,7 @@ function RootDocument() {
         <AuthProvider>
           <QueryClientProvider client={queryClient}>
             <PrefetchCatalog />
-            {isLogin ? (
+            {isFullBleed ? (
               <Outlet />
             ) : (
               <AppShell>
@@ -116,6 +116,7 @@ function PrefetchCatalog() {
   useEffect(() => {
     if (
       pathname === "/login" ||
+      pathname === "/wrapped" ||
       pathname.startsWith("/trophies") ||
       pathname.startsWith("/stats")
     ) {

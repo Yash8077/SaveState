@@ -333,6 +333,15 @@ class ApiClient {
     throw ApiException(500, 'Invalid activity response');
   }
 
+  Future<Map<String, dynamic>> getWrapped({int? year}) async {
+    final q = year != null ? <String, String>{'year': '$year'} : null;
+    final decoded = await _send('GET', _u('/api/wrapped', q));
+    if (decoded is Map) {
+      return Map<String, dynamic>.from(decoded);
+    }
+    throw ApiException(500, 'Invalid wrapped response');
+  }
+
   Future<Map<String, dynamic>> getTrophyProgress({bool force = false}) async {
     if (!force &&
         _trophyListCache != null &&

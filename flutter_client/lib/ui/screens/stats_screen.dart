@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:expressive_refresh/expressive_refresh.dart';
 import 'package:flutter/material.dart';
@@ -7,12 +9,14 @@ import 'package:provider/provider.dart';
 
 import '../../models/artwork_resolver.dart';
 import '../../models/types.dart';
+import '../../models/wrapped_loader.dart';
 import '../../services/api_client.dart';
 import '../auth_ready_load.dart';
 import '../widgets/account_sheet.dart';
 import '../widgets/floating_scroll_header.dart';
 import '../widgets/m3_progress.dart';
 import '../widgets/pill_nav.dart';
+import '../wrapped/wrapped_stats_teaser.dart';
 
 class StatsScreen extends StatefulWidget {
   const StatsScreen({super.key});
@@ -25,6 +29,8 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
   List<GameEntry> _entries = [];
   Map<String, dynamic> _allTimeActivity = const {};
   Map<String, dynamic> _monthActivity = const {};
+  WrappedEnvelope? _wrappedEnvelope;
+  int _wrappedGen = 0;
 
   bool _isLoading = true;
   bool _isMonthLoading = false;
@@ -64,6 +70,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
 
     try {
       final client = context.read<ApiClient>();
+      unawaited(_fetchWrappedTeaser(client));
       final results = await Future.wait([
         client.getLibrary(force: force),
         client.getActivity(force: force),
@@ -93,6 +100,23 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
         _errorMessage = e.toString();
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _fetchWrappedTeaser(ApiClient client) async {
+    final gen = ++_wrappedGen;
+    try {
+      final wrappedRaw = await client.getWrapped();
+      final parsed = wrappedRaw.isNotEmpty
+          ? WrappedEnvelope.fromJson(wrappedRaw)
+          : null;
+      if (!mounted || gen != _wrappedGen) return;
+      setState(() => _wrappedEnvelope = parsed);
+    } catch (_) {
+      if (!mounted || gen != _wrappedGen) return;
+      if (_wrappedEnvelope != null) {
+        setState(() => _wrappedEnvelope = null);
+      }
     }
   }
 
@@ -323,6 +347,12 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + floatingPillClearance(context)),
             children: [
+              if (_wrappedEnvelope?.showOnStats == true &&
+                  _wrappedEnvelope?.data != null &&
+                  !_wrappedEnvelope!.data!.isEmpty) ...[
+                WrappedStatsTeaser(envelope: _wrappedEnvelope),
+                const SizedBox(height: 16),
+              ],
               _buildHero(theme, scheme, wide),
               const SizedBox(height: 16),
               _buildMostPlayed(theme, scheme),

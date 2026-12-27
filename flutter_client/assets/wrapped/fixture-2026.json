@@ -1,0 +1,219 @@
+{
+  "schema": 1,
+  "year": 2026,
+  "profile": {
+    "name": "Yash Mishra",
+    "joinedYear": null,
+    "avatarAsset": "/avatars/avatar_14.png"
+  },
+  "totals": {
+    "hours": 126,
+    "gamesPlayed": 15,
+    "newGamesTried": null,
+    "avgHoursPerActiveDay": 2.6
+  },
+  "topGames": [
+    {
+      "rank": 1,
+      "title": "Uncharted: The Nathan Drake Collection",
+      "hours": 44,
+      "pctOfTotal": 35,
+      "sessions": 28,
+      "coverUrl": "/wrapped/posters/uncharted-nathan-drake-collection.jpg",
+      "trophies": 51
+    },
+    {
+      "rank": 2,
+      "title": "God of War",
+      "hours": 34,
+      "pctOfTotal": 27,
+      "sessions": 10,
+      "coverUrl": "/wrapped/posters/god-of-war.jpg",
+      "trophies": null
+    },
+    {
+      "rank": 3,
+      "title": "ASTRO BOT",
+      "hours": 24,
+      "pctOfTotal": 19,
+      "sessions": 36,
+      "coverUrl": "/wrapped/posters/astro-bot.jpg",
+      "trophies": null
+    },
+    {
+      "rank": 4,
+      "title": "Marvel's Spider-Man 2",
+      "hours": 12,
+      "pctOfTotal": 10,
+      "sessions": 8,
+      "coverUrl": "/wrapped/posters/spider-man-2.jpg",
+      "trophies": null
+    },
+    {
+      "rank": 5,
+      "title": "007 First Light",
+      "hours": 3,
+      "pctOfTotal": 2,
+      "sessions": null,
+      "coverUrl": null,
+      "trophies": null
+    }
+  ],
+  "mosaicGames": [
+    {
+      "title": "Uncharted: The Nathan Drake Collection",
+      "coverUrl": "/wrapped/posters/uncharted-nathan-drake-collection.jpg"
+    },
+    {
+      "title": "God of War",
+      "coverUrl": "/wrapped/posters/god-of-war.jpg"
+    },
+    {
+      "title": "ASTRO BOT",
+      "coverUrl": "/wrapped/posters/astro-bot.jpg"
+    },
+    {
+      "title": "Marvel's Spider-Man 2",
+      "coverUrl": "/wrapped/posters/spider-man-2.jpg"
+    },
+    {
+      "title": "007 First Light",
+      "coverUrl": null
+    }
+  ],
+  "genres": [
+    {
+      "name": "Adventure",
+      "pct": 37,
+      "topGameCover": "/wrapped/posters/uncharted-nathan-drake-collection.jpg"
+    },
+    {
+      "name": "Role-playing (RPG)",
+      "pct": 24,
+      "topGameCover": "/wrapped/posters/god-of-war.jpg"
+    },
+    {
+      "name": "Hack and slash / Beat 'em up",
+      "pct": 24,
+      "topGameCover": "/wrapped/posters/god-of-war.jpg"
+    },
+    {
+      "name": "Action",
+      "pct": 10,
+      "topGameCover": "/wrapped/posters/spider-man-2.jpg"
+    }
+  ],
+  "rhythm": {
+    "daysPlayed": 49,
+    "longestStreak": 7,
+    "weekdayHours": [8, 30, 20, 14, 3, 27, 23],
+    "biggestDay": {
+      "date": "2026-08-29",
+      "hours": 15,
+      "game": "Uncharted: The Nathan Drake Collection"
+    },
+    "mostReturnedGame": {
+      "title": "ASTRO BOT",
+      "daysPlayed": 18
+    }
+  },
+  "months": [
+    {
+      "month": 8,
+      "hours": 72,
+      "gamesPlayed": 7,
+      "topGame": {
+        "title": "God of War",
+        "hours": 34,
+        "coverUrl": "/wrapped/posters/god-of-war.jpg"
+      },
+      "trophies": null
+    },
+    {
+      "month": 9,
+      "hours": 22,
+      "gamesPlayed": 4,
+      "topGame": {
+        "title": "Uncharted: The Nathan Drake Collection",
+        "hours": 18,
+        "coverUrl": "/wrapped/posters/uncharted-nathan-drake-collection.jpg"
+      },
+      "trophies": null
+    },
+    {
+      "month": 10,
+      "hours": 6,
+      "gamesPlayed": 3,
+      "topGame": {
+        "title": "Uncharted: The Nathan Drake Collection",
+        "hours": 5,
+        "coverUrl": "/wrapped/posters/uncharted-nathan-drake-collection.jpg"
+      },
+      "trophies": null
+    },
+    {
+      "month": 11,
+      "hours": 10,
+      "gamesPlayed": 4,
+      "topGame": {
+        "title": "Uncharted: The Nathan Drake Collection",
+        "hours": 6,
+        "coverUrl": "/wrapped/posters/uncharted-nathan-drake-collection.jpg"
+      },
+      "trophies": null
+    },
+    {
+      "month": 12,
+      "hours": 16,
+      "gamesPlayed": 8,
+      "topGame": {
+        "title": "Marvel's Spider-Man 2",
+        "hours": 12,
+        "coverUrl": "/wrapped/posters/spider-man-2.jpg"
+      },
+      "trophies": null
+    }
+  ],
+  "hallOfFame": [],
+  "trophies": {
+    "available": true,
+    "hasEarnDates": false,
+    "total": 158,
+    "level": null,
+    "growthPct": null,
+    "tiers": {
+      "platinum": 1,
+      "gold": 5,
+      "silver": 27,
+      "bronze": 125
+    },
+    "highlights": [
+      {
+        "game": "ASTRO BOT",
+        "coverUrl": "/wrapped/posters/astro-bot.jpg",
+        "tier": "platinum",
+        "title": "Astro-nomical!",
+        "desc": "Earned all Trophies. Well done and see you in Astro's next adventure!"
+      },
+      {
+        "game": "Uncharted: The Nathan Drake Collection",
+        "coverUrl": "/wrapped/posters/uncharted-nathan-drake-collection.jpg",
+        "tier": "gold",
+        "title": "Master Thief Collection",
+        "desc": "Find all Treasures and the Strange Relic"
+      },
+      {
+        "game": "God of War",
+        "coverUrl": "/wrapped/posters/god-of-war.jpg",
+        "tier": "gold",
+        "title": "Last Wish",
+        "desc": "Spread the ashes"
+      }
+    ],
+    "biggestHaulGame": "Uncharted: The Nathan Drake Collection"
+  },
+  "yearTheme": {
+    "glitchPattern": 0,
+    "accentOrder": [0, 1, 2]
+  }
+}

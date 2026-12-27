@@ -1,7 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/app_icon_service.dart';
+
 enum AppThemeMode { system, light, dark }
+
+enum WrappedColorMode { year, dynamic, classic }
+
+enum AppIconId {
+  flagships(
+    'flagships',
+    'Flagships',
+    'GoW · Spider-Man · Yōtei · Astro',
+  ),
+  legends(
+    'legends',
+    'Story Legends',
+    'Tsushima · Horizon · TLOU · Uncharted',
+  ),
+  scifi(
+    'scifi',
+    'Sci-Fi & Speed',
+    'Ratchet · Helldivers · GT · Returnal',
+  ),
+  moody(
+    'moody',
+    'Moody Icons',
+    'Bloodborne · Death Stranding · Ω · Yōtei',
+  ),
+  heritage(
+    'heritage',
+    'Heritage',
+    'Spider-Man · Horizon · Sly · Astro',
+  );
+
+  const AppIconId(this.key, this.label, this.games);
+  final String key;
+  final String label;
+  final String games;
+
+  String get assetPath => 'assets/brand/$key.png';
+
+  static AppIconId fromKey(String? raw) {
+    for (final item in AppIconId.values) {
+      if (item.key == raw) return item;
+    }
+    return AppIconId.flagships;
+  }
+}
 
 class ThemeController extends ChangeNotifier {
   static const _modeKey = 'theme_mode';
@@ -9,6 +55,8 @@ class ThemeController extends ChangeNotifier {
   static const _dynamicKey = 'dynamic_color';
   static const _accentKey = 'accent_index';
   static const _oledKey = 'oled';
+  static const _wrappedColorKey = 'wrapped_color_mode';
+  static const _appIconKey = 'app_icon_id';
 
   static const accents = <Color>[
     Color(0xFF4FD8C4),
@@ -30,6 +78,8 @@ class ThemeController extends ChangeNotifier {
   bool useDynamicColor = true;
   bool oled = false;
   int accentIndex = 0;
+  WrappedColorMode wrappedColorMode = WrappedColorMode.year;
+  AppIconId appIconId = AppIconId.flagships;
 
   Color get accent =>
       accents[accentIndex.clamp(0, accents.length - 1)];
@@ -53,7 +103,23 @@ class ThemeController extends ChangeNotifier {
     }
     useDynamicColor = prefs.getBool(_dynamicKey) ?? true;
     accentIndex = (prefs.getInt(_accentKey) ?? 0).clamp(0, accents.length - 1);
+    final rawWrapped = prefs.getString(_wrappedColorKey);
+    wrappedColorMode = switch (rawWrapped) {
+      'classic' => WrappedColorMode.classic,
+      'dynamic' => WrappedColorMode.dynamic,
+      _ => WrappedColorMode.year,
+    };
+    appIconId = AppIconId.fromKey(prefs.getString(_appIconKey));
     notifyListeners();
+    final nativeIcon = await AppIconService.getIcon();
+    if (nativeIcon != null) {
+      final parsed = AppIconId.fromKey(nativeIcon);
+      if (parsed != appIconId) {
+        appIconId = parsed;
+        await prefs.setString(_appIconKey, parsed.key);
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> setMode(AppThemeMode value) async {
@@ -83,6 +149,21 @@ class ThemeController extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_accentKey, accentIndex);
     notifyListeners();
+  }
+
+  Future<void> setWrappedColorMode(WrappedColorMode value) async {
+    wrappedColorMode = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_wrappedColorKey, value.name);
+    notifyListeners();
+  }
+
+  Future<bool> setAppIcon(AppIconId value) async {
+    appIconId = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_appIconKey, value.key);
+    notifyListeners();
+    return AppIconService.setIcon(value.key);
   }
 
   ThemeMode get materialThemeMode {

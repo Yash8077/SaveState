@@ -8,14 +8,51 @@ export const ACCENTS = [
   { id: "rose", label: "Rose", accent: "#ffb4ab", fg: "#690005" },
 ] as const;
 
+export const APP_ICONS = [
+  {
+    id: "flagships",
+    label: "Flagships",
+    games: "GoW · Spider-Man · Yōtei · Astro",
+    src: "/icons/flagships.png",
+  },
+  {
+    id: "legends",
+    label: "Story Legends",
+    games: "Tsushima · Horizon · TLOU · Uncharted",
+    src: "/icons/legends.png",
+  },
+  {
+    id: "scifi",
+    label: "Sci-Fi & Speed",
+    games: "Ratchet · Helldivers · GT · Returnal",
+    src: "/icons/scifi.png",
+  },
+  {
+    id: "moody",
+    label: "Moody Icons",
+    games: "Bloodborne · Death Stranding · Ω · Yōtei",
+    src: "/icons/moody.png",
+  },
+  {
+    id: "heritage",
+    label: "Heritage",
+    games: "Spider-Man · Horizon · Sly · Astro",
+    src: "/icons/heritage.png",
+  },
+] as const;
+
 export type AccentId = (typeof ACCENTS)[number]["id"];
+export type AppIconId = (typeof APP_ICONS)[number]["id"];
 export type ThemeMode = "system" | "light" | "dark";
+export type WrappedPaletteMode = "year" | "dynamic" | "classic";
 
 export type Appearance = {
   mode: ThemeMode;
   oled: boolean;
   accent: AccentId;
   dynamic: boolean;
+  wrappedPalette: WrappedPaletteMode;
+  appIcon: AppIconId;
 };
 
 const KEY = "savestate-appearance";
@@ -25,7 +62,13 @@ export const DEFAULT_APPEARANCE: Appearance = {
   oled: false,
   accent: "teal",
   dynamic: false,
+  wrappedPalette: "year",
+  appIcon: "flagships",
 };
+
+export function appIconPath(id: AppIconId): string {
+  return APP_ICONS.find((item) => item.id === id)?.src ?? APP_ICONS[0].src;
+}
 
 function isAccent(value: unknown): value is AccentId {
   return ACCENTS.some((item) => item.id === value);
@@ -33,6 +76,14 @@ function isAccent(value: unknown): value is AccentId {
 
 function isMode(value: unknown): value is ThemeMode {
   return value === "system" || value === "light" || value === "dark";
+}
+
+function isWrappedPalette(value: unknown): value is WrappedPaletteMode {
+  return value === "year" || value === "dynamic" || value === "classic";
+}
+
+function isAppIcon(value: unknown): value is AppIconId {
+  return APP_ICONS.some((item) => item.id === value);
 }
 
 export function parseAppearance(raw: unknown): Appearance {
@@ -43,6 +94,10 @@ export function parseAppearance(raw: unknown): Appearance {
     oled: Boolean(parsed.oled),
     accent: isAccent(parsed.accent) ? parsed.accent : "teal",
     dynamic: Boolean(parsed.dynamic),
+    wrappedPalette: isWrappedPalette(parsed.wrappedPalette)
+      ? parsed.wrappedPalette
+      : "year",
+    appIcon: isAppIcon(parsed.appIcon) ? parsed.appIcon : "flagships",
   };
 }
 

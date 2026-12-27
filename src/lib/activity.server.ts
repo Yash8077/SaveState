@@ -104,6 +104,7 @@ export async function ingestPs5Activity(
 ): Promise<{ accepted: number; duplicates: number }> {
   let accepted = 0;
   let duplicates = 0;
+  const insertedYears = new Set<number>();
 
   for (const event of events) {
     const rows = await sql.query<{ inserted: boolean }>(
@@ -123,8 +124,29 @@ export async function ingestPs5Activity(
       ],
     );
 
-    if (rows.length) accepted += 1;
-    else duplicates += 1;
+    if (rows.length) {
+      accepted += 1;
+      if (event.totalFgTime > 0) {
+        const dt = /^\d{4}-\d{2}-\d{2}$/.test(event.createdDate.trim())
+          ? null
+          : new Date(event.createdDate.trim());
+        const yr = /^\d{4}-\d{2}-\d{2}$/.test(event.createdDate.trim())
+          ? Number(event.createdDate.trim().slice(0, 4))
+          : dt && !Number.isNaN(dt.getTime())
+            ? Number(
+                new Intl.DateTimeFormat("en-CA", {
+                  timeZone: "Asia/Kolkata",
+                  year: "numeric",
+                }).format(dt),
+              )
+            : null;
+        if (yr && Number.isInteger(yr) && yr >= 2000 && yr <= 2100) {
+          insertedYears.add(yr);
+        }
+      }
+    } else {
+      duplicates += 1;
+    }
   }
 
   await sql.query(
@@ -134,6 +156,17 @@ export async function ingestPs5Activity(
 
   // Make actual PS5 playtime visible on the user's library entries.
   await syncPs5PlaytimeToLibrary(sql, device.userId);
+
+  // Recalculate ONLY locked years that received brand-new session rows.
+  // Duplicate uploads never trigger a recalculation; theme & saved artwork stay frozen.
+  if (insertedYears.size > 0) {
+    const { recalculateLockedWrappedYear } = await import(
+      "./wrapped-snapshots.server"
+    );
+    for (const yr of insertedYears) {
+      await recalculateLockedWrappedYear(sql, device.userId, yr);
+    }
+  }
 
   return { accepted, duplicates };
 }
@@ -189,6 +222,16 @@ function platformExpression(): string {
   end`;
 }
 
+function istDateExpression(col = "e.created_date"): string {
+  return `case
+    when ${col} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]'
+      then to_char((${col}::timestamptz at time zone 'Asia/Kolkata'), 'YYYY-MM-DD')
+    when ${col} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      then ${col}
+    else null
+  end`;
+}
+
 function libraryGameJoin(alias: string): string {
   return `left join lateral (
     select ge.id,
@@ -212,6 +255,7 @@ export async function getActivityDashboard(
 ): Promise<ActivityDashboard> {
   const safeLimit = Math.min(200, Math.max(1, limit));
   const platform = platformExpression();
+  const istDate = istDateExpression("e.created_date");
 
   const titleCount = await sql.query<{ count: number | string }>(
     `select count(*)::bigint as count from playstation_titles`,
@@ -234,7 +278,7 @@ export async function getActivityDashboard(
     `select coalesce(sum(e.total_fg_time), 0)::bigint as seconds,
             count(*)::bigint as sessions,
             count(distinct e.title_id)::bigint as games,
-            count(distinct substr(e.created_date, 1, 10))::bigint as days
+            count(distinct ${istDate})::bigint as days
        from ps5_activity_events e
       where e.user_id = $1
         and exists (
@@ -307,9 +351,9 @@ export async function getActivityDashboard(
     [userId, safeLimit],
   );
 
-  const monthFilter = month ? `and substr(e.created_date, 1, 7) = $2` : "";
+  const monthFilter = month ? `and substr(${istDate}, 1, 7) = $2` : "";
   const daily = await sql.query(
-    `select substr(e.created_date, 1, 10) as date,
+    `select ${istDate} as date,
             e.title_id as "titleId",
             max(t.name) as "titleName",
             sum(e.total_fg_time)::bigint as seconds,
@@ -333,7 +377,7 @@ export async function getActivityDashboard(
        ${libraryGameJoin("t")}
       where e.user_id = $1
         ${monthFilter}
-      group by substr(e.created_date, 1, 10), e.title_id
+      group by ${istDate}, e.title_id
       order by date desc, seconds desc
       limit 5000`,
     month ? [userId, month] : [userId],

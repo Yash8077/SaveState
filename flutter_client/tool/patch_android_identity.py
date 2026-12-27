@@ -33,6 +33,18 @@ CALLBACK_ACTIVITY = '''
 
 def patch_manifest(text: str) -> str:
     text = re.sub(r'android:label="[^"]*"', 'android:label="SaveState"', text)
+    if "android:allowBackup=" in text:
+        text = re.sub(
+            r'android:allowBackup="[^"]*"',
+            'android:allowBackup="false"',
+            text,
+        )
+    else:
+        text = text.replace(
+            "<application",
+            '<application android:allowBackup="false"',
+            1,
+        )
     if "enableOnBackInvokedCallback" in text:
         text = re.sub(
             r'android:enableOnBackInvokedCallback="[^"]*"',

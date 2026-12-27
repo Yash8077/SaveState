@@ -14,17 +14,28 @@ describe("parseAppearance", () => {
       oled: true,
       accent: "rose",
       dynamic: true,
+      wrappedPalette: "classic",
+      appIcon: "legends",
     });
     assert.equal(parsed.mode, "light");
     assert.equal(parsed.oled, true);
     assert.equal(parsed.accent, "rose");
     assert.equal(parsed.dynamic, true);
+    assert.equal(parsed.wrappedPalette, "classic");
+    assert.equal(parsed.appIcon, "legends");
   });
 
-  it("ignores unknown accents and modes", () => {
-    const parsed = parseAppearance({ mode: "neon", accent: "chartreuse" });
+  it("ignores unknown accents, modes, and icons", () => {
+    const parsed = parseAppearance({
+      mode: "neon",
+      accent: "chartreuse",
+      wrappedPalette: "retro",
+      appIcon: "mario",
+    });
     assert.equal(parsed.mode, "dark");
     assert.equal(parsed.accent, "teal");
     assert.equal(parsed.dynamic, false);
+    assert.equal(parsed.wrappedPalette, "year");
+    assert.equal(parsed.appIcon, "flagships");
   });
 });

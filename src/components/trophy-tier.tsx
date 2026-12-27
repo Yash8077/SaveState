@@ -53,10 +53,8 @@ export function TrophyTierIcon({
       <img
         src={trophyTierSrc(type)}
         alt=""
-        width={drawn}
-        height={drawn}
-        className="object-contain"
-        style={{ width: drawn, height: drawn }}
+        className="w-auto object-contain"
+        style={{ height: drawn, width: "auto" }}
       />
     </span>
   );

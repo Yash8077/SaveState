@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/playstation-titles",
       "schedule": "0 4 * * 0"
+    },
+    {
+      "path": "/api/cron/wrapped-lock",
+      "schedule": "30 18 7-10 1 *"
     }
   ]
 }
