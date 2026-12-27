@@ -438,7 +438,13 @@ export function WrappedPage() {
         onCyclePalette={cyclePalette}
         onHero={onHero}
         year={data.year}
-        highlighted={Boolean(envelope?.highlighted)}
+        statusLabel={
+          data.status === "so_far"
+            ? "So far"
+            : data.status === "provisional"
+              ? "Updating"
+              : null
+        }
         availableYears={envelope?.availableYears.map((y) => y.year)}
         onSelectYear={handleSelectYear}
       />

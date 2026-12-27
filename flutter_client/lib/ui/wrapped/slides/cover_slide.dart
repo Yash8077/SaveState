@@ -108,7 +108,7 @@ class _CoverSlideState extends State<CoverSlide>
         ),
         SizedBox(height: desktop ? 14 : 12),
         Text(
-          '${widget.data.year} WRAP-UP',
+          (widget.data.title ?? '${widget.data.year} WRAP-UP').toUpperCase(),
           textAlign: desktop ? TextAlign.left : TextAlign.center,
           style: TextStyle(
             color: widget.palette.heroText,

@@ -30,7 +30,7 @@ export function WrappedNav({
   onCyclePalette,
   onHero,
   year,
-  highlighted,
+  statusLabel,
   availableYears,
   onSelectYear,
 }: {
@@ -44,7 +44,7 @@ export function WrappedNav({
   onCyclePalette: () => void;
   onHero: boolean;
   year: number;
-  highlighted?: boolean;
+  statusLabel?: string | null;
   availableYears?: readonly number[];
   onSelectYear?: (year: number) => void;
 }) {
@@ -201,7 +201,7 @@ export function WrappedNav({
                 className="inline-flex h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-colors duration-200"
                 style={{
                   backgroundColor: surfaceBg,
-                  borderColor: highlighted ? activeAccent : borderCol,
+                  borderColor: statusLabel ? activeAccent : borderCol,
                   color: textCol,
                 }}
               >
@@ -229,12 +229,12 @@ export function WrappedNav({
                 className="inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-black tabular-nums backdrop-blur-md"
                 style={{
                   backgroundColor: surfaceBg,
-                  borderColor: highlighted ? activeAccent : borderCol,
+                  borderColor: statusLabel ? activeAccent : borderCol,
                   color: textCol,
                 }}
               >
                 <span>{year}</span>
-                {highlighted && (
+                {statusLabel && (
                   <span
                     className="rounded-full px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider"
                     style={{
@@ -242,7 +242,7 @@ export function WrappedNav({
                       color: onHero ? "var(--w-hero-bg)" : "var(--w-on-accent-a)",
                     }}
                   >
-                    New
+                    {statusLabel}
                   </span>
                 )}
               </span>

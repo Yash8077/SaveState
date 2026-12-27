@@ -104,6 +104,7 @@ export async function ingestPs5Activity(
 ): Promise<{ accepted: number; duplicates: number }> {
   let accepted = 0;
   let duplicates = 0;
+  const insertedYears = new Set<number>();
 
   for (const event of events) {
     const rows = await sql.query<{ inserted: boolean }>(
@@ -123,8 +124,29 @@ export async function ingestPs5Activity(
       ],
     );
 
-    if (rows.length) accepted += 1;
-    else duplicates += 1;
+    if (rows.length) {
+      accepted += 1;
+      if (event.totalFgTime > 0) {
+        const dt = /^\d{4}-\d{2}-\d{2}$/.test(event.createdDate.trim())
+          ? null
+          : new Date(event.createdDate.trim());
+        const yr = /^\d{4}-\d{2}-\d{2}$/.test(event.createdDate.trim())
+          ? Number(event.createdDate.trim().slice(0, 4))
+          : dt && !Number.isNaN(dt.getTime())
+            ? Number(
+                new Intl.DateTimeFormat("en-CA", {
+                  timeZone: "Asia/Kolkata",
+                  year: "numeric",
+                }).format(dt),
+              )
+            : null;
+        if (yr && Number.isInteger(yr) && yr >= 2000 && yr <= 2100) {
+          insertedYears.add(yr);
+        }
+      }
+    } else {
+      duplicates += 1;
+    }
   }
 
   await sql.query(
@@ -134,6 +156,17 @@ export async function ingestPs5Activity(
 
   // Make actual PS5 playtime visible on the user's library entries.
   await syncPs5PlaytimeToLibrary(sql, device.userId);
+
+  // Recalculate ONLY locked years that received brand-new session rows.
+  // Duplicate uploads never trigger a recalculation; theme & saved artwork stay frozen.
+  if (insertedYears.size > 0) {
+    const { recalculateLockedWrappedYear } = await import(
+      "./wrapped-snapshots.server"
+    );
+    for (const yr of insertedYears) {
+      await recalculateLockedWrappedYear(sql, device.userId, yr);
+    }
+  }
 
   return { accepted, duplicates };
 }

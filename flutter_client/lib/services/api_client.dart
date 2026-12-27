@@ -333,12 +333,9 @@ class ApiClient {
     throw ApiException(500, 'Invalid activity response');
   }
 
-  Future<Map<String, dynamic>> getWrapped({int? year, String? tz}) async {
-    final q = <String, String>{
-      if (year != null) 'year': '$year',
-      if (tz != null && tz.isNotEmpty) 'tz': tz,
-    };
-    final decoded = await _send('GET', _u('/api/wrapped', q.isEmpty ? null : q));
+  Future<Map<String, dynamic>> getWrapped({int? year}) async {
+    final q = year != null ? <String, String>{'year': '$year'} : null;
+    final decoded = await _send('GET', _u('/api/wrapped', q));
     if (decoded is Map) {
       return Map<String, dynamic>.from(decoded);
     }

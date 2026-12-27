@@ -322,7 +322,11 @@ class _WrappedScreenState extends State<WrappedScreen> {
                     onHero: onHero,
                     isWide: isWide,
                     year: data.year,
-                    highlighted: _envelope?.highlighted ?? false,
+                    statusLabel: data.status == 'so_far'
+                        ? 'So far'
+                        : data.status == 'provisional'
+                            ? 'Updating'
+                            : null,
                     availableYears: _envelope?.availableYears
                             .map((y) => y.year)
                             .toList() ??

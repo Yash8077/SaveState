@@ -303,6 +303,7 @@ class WrappedData {
   final int schema;
   final int year;
   final String? themeId;
+  final String? title;
   final String? status;
   final String? availableAt;
   final WrappedProfile profile;
@@ -320,6 +321,7 @@ class WrappedData {
     required this.schema,
     required this.year,
     this.themeId,
+    this.title,
     this.status,
     this.availableAt,
     required this.profile,
@@ -349,6 +351,7 @@ class WrappedData {
     final trophiesRaw = json['trophies'];
 
     final rawThemeId = json['themeId'];
+    final rawTitle = json['title'];
     final rawStatus = json['status'];
     final rawAvailable = json['availableAt'];
     return WrappedData(
@@ -357,7 +360,12 @@ class WrappedData {
       themeId: rawThemeId is String && rawThemeId.trim().isNotEmpty
           ? rawThemeId.trim()
           : null,
-      status: rawStatus == 'provisional' || rawStatus == 'locked'
+      title: rawTitle is String && rawTitle.trim().isNotEmpty
+          ? rawTitle.trim()
+          : null,
+      status: rawStatus == 'so_far' ||
+              rawStatus == 'provisional' ||
+              rawStatus == 'locked'
           ? rawStatus as String
           : null,
       availableAt: rawAvailable is String && rawAvailable.trim().isNotEmpty

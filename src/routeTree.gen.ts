@@ -36,6 +36,7 @@ import { Route as ApiCatalogFeaturedRouteImport } from './routes/api/catalog.fea
 import { Route as ApiCatalogGameRouteImport } from './routes/api/catalog.game'
 import { Route as ApiCatalogSearchRouteImport } from './routes/api/catalog.search'
 import { Route as ApiCronPlaystationTitlesRouteImport } from './routes/api/cron/playstation-titles'
+import { Route as ApiCronWrappedLockRouteImport } from './routes/api/cron/wrapped-lock'
 import { Route as ApiGoogleNativeRouteImport } from './routes/api/google.native'
 import { Route as ApiGoogleStartRouteImport } from './routes/api/google.start'
 import { Route as ApiLibraryIdRouteImport } from './routes/api/library.$id'
@@ -185,6 +186,11 @@ const ApiCronPlaystationTitlesRoute =
     path: '/api/cron/playstation-titles',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiCronWrappedLockRoute = ApiCronWrappedLockRouteImport.update({
+  id: '/api/cron/wrapped-lock',
+  path: '/api/cron/wrapped-lock',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGoogleNativeRoute = ApiGoogleNativeRouteImport.update({
   id: '/api/google/native',
   path: '/api/google/native',
@@ -274,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/api/catalog/game': typeof ApiCatalogGameRouteWithChildren
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/cron/playstation-titles': typeof ApiCronPlaystationTitlesRoute
+  '/api/cron/wrapped-lock': typeof ApiCronWrappedLockRoute
   '/api/google/native': typeof ApiGoogleNativeRoute
   '/api/google/start': typeof ApiGoogleStartRoute
   '/api/library/$id': typeof ApiLibraryIdRoute
@@ -315,6 +322,7 @@ export interface FileRoutesByTo {
   '/api/catalog/game': typeof ApiCatalogGameRouteWithChildren
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/cron/playstation-titles': typeof ApiCronPlaystationTitlesRoute
+  '/api/cron/wrapped-lock': typeof ApiCronWrappedLockRoute
   '/api/google/native': typeof ApiGoogleNativeRoute
   '/api/google/start': typeof ApiGoogleStartRoute
   '/api/library/$id': typeof ApiLibraryIdRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/api/catalog/game': typeof ApiCatalogGameRouteWithChildren
   '/api/catalog/search': typeof ApiCatalogSearchRoute
   '/api/cron/playstation-titles': typeof ApiCronPlaystationTitlesRoute
+  '/api/cron/wrapped-lock': typeof ApiCronWrappedLockRoute
   '/api/google/native': typeof ApiGoogleNativeRoute
   '/api/google/start': typeof ApiGoogleStartRoute
   '/api/library/$id': typeof ApiLibraryIdRoute
@@ -400,6 +409,7 @@ export interface FileRouteTypes {
     | '/api/catalog/game'
     | '/api/catalog/search'
     | '/api/cron/playstation-titles'
+    | '/api/cron/wrapped-lock'
     | '/api/google/native'
     | '/api/google/start'
     | '/api/library/$id'
@@ -441,6 +451,7 @@ export interface FileRouteTypes {
     | '/api/catalog/game'
     | '/api/catalog/search'
     | '/api/cron/playstation-titles'
+    | '/api/cron/wrapped-lock'
     | '/api/google/native'
     | '/api/google/start'
     | '/api/library/$id'
@@ -482,6 +493,7 @@ export interface FileRouteTypes {
     | '/api/catalog/game'
     | '/api/catalog/search'
     | '/api/cron/playstation-titles'
+    | '/api/cron/wrapped-lock'
     | '/api/google/native'
     | '/api/google/start'
     | '/api/library/$id'
@@ -521,6 +533,7 @@ export interface RootRouteChildren {
   ApiCatalogGameRoute: typeof ApiCatalogGameRouteWithChildren
   ApiCatalogSearchRoute: typeof ApiCatalogSearchRoute
   ApiCronPlaystationTitlesRoute: typeof ApiCronPlaystationTitlesRoute
+  ApiCronWrappedLockRoute: typeof ApiCronWrappedLockRoute
   ApiGoogleNativeRoute: typeof ApiGoogleNativeRoute
   ApiGoogleStartRoute: typeof ApiGoogleStartRoute
   ApiSyncStatusRoute: typeof ApiSyncStatusRoute
@@ -723,6 +736,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronPlaystationTitlesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/wrapped-lock': {
+      id: '/api/cron/wrapped-lock'
+      path: '/api/cron/wrapped-lock'
+      fullPath: '/api/cron/wrapped-lock'
+      preLoaderRoute: typeof ApiCronWrappedLockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/google/native': {
       id: '/api/google/native'
       path: '/api/google/native'
@@ -897,6 +917,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCatalogGameRoute: ApiCatalogGameRouteWithChildren,
   ApiCatalogSearchRoute: ApiCatalogSearchRoute,
   ApiCronPlaystationTitlesRoute: ApiCronPlaystationTitlesRoute,
+  ApiCronWrappedLockRoute: ApiCronWrappedLockRoute,
   ApiGoogleNativeRoute: ApiGoogleNativeRoute,
   ApiGoogleStartRoute: ApiGoogleStartRoute,
   ApiSyncStatusRoute: ApiSyncStatusRoute,

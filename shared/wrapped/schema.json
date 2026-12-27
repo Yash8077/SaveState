@@ -22,7 +22,8 @@
     "schema": { "enum": [1, 2] },
     "year": { "type": "integer", "minimum": 2000, "maximum": 2100 },
     "themeId": { "type": ["string", "null"] },
-    "status": { "enum": ["provisional", "locked", null] },
+    "title": { "type": ["string", "null"] },
+    "status": { "enum": ["so_far", "provisional", "locked", null] },
     "availableAt": { "type": ["string", "null"] },
     "profile": {
       "type": "object",

@@ -103,7 +103,8 @@ export type WrappedData = {
   schema: number;
   year: number;
   themeId?: string | null;
-  status?: "provisional" | "locked" | null;
+  title?: string | null;
+  status?: "so_far" | "provisional" | "locked" | null;
   availableAt?: string | null;
   profile: {
     name: string;

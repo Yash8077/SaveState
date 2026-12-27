@@ -2,14 +2,19 @@ import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Archive,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   HeartPulse,
   LayoutGrid,
   Palette,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import { fetchWrappedEnvelope } from "@/lib/wrapped-demo";
+import { yearThemeAccent } from "@/lib/wrapped-palette";
 import {
   ACCENTS,
   APP_ICONS,
@@ -44,7 +49,7 @@ const MODES: { id: ThemeMode; label: string; hint: string }[] = [
   { id: "system", label: "System", hint: "Follow device" },
 ];
 
-type Page = "home" | "appearance" | "order-home" | "order-discover" | "backup" | "health" | "account";
+type Page = "home" | "wrapped" | "appearance" | "order-home" | "order-discover" | "backup" | "health" | "account";
 
 const PAGES: {
   id: Exclude<Page, "home">;
@@ -52,6 +57,12 @@ const PAGES: {
   hint: string;
   icon: typeof Palette;
 }[] = [
+  {
+    id: "wrapped",
+    label: "Wrapped",
+    hint: "Your yearly summaries and archive",
+    icon: Sparkles,
+  },
   {
     id: "appearance",
     label: "Appearance",
@@ -144,6 +155,7 @@ function SettingsPage() {
           <h1 className="text-2xl font-medium tracking-tight">{current?.label}</h1>
           <p className="mt-1 text-sm text-muted">{current?.hint}</p>
           <div className="mt-5">
+            {page === "wrapped" ? <WrappedPane /> : null}
             {page === "appearance" ? <AppearancePane /> : null}
             {page === "order-home" ? <HomeLayoutEditor surface="home" /> : null}
             {page === "order-discover" ? (
@@ -155,6 +167,109 @@ function SettingsPage() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function WrappedPane() {
+  const { user, isPending } = useCurrentUserState();
+  const wrappedQuery = useQuery({
+    queryKey: ["wrapped-summary"],
+    queryFn: ({ signal }) => fetchWrappedEnvelope(undefined, signal),
+    enabled: Boolean(user),
+    staleTime: 60_000,
+    retry: 0,
+  });
+
+  if (isPending || (user && wrappedQuery.isPending)) {
+    return <p className="text-sm text-muted">Loading…</p>;
+  }
+  if (!user) {
+    return (
+      <section className="rounded-xl bg-elevated p-4 sm:p-5">
+        <p className="text-sm text-muted">Sign in to view your Wrapped archive.</p>
+        <Link
+          to="/login"
+          className="mt-3 inline-flex h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-accent-fg"
+        >
+          Sign in
+        </Link>
+      </section>
+    );
+  }
+
+  const years = wrappedQuery.data?.availableYears ?? [];
+  if (years.length === 0) {
+    return (
+      <section className="rounded-2xl bg-elevated p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-subtle text-accent">
+            <CalendarClock className="size-5" />
+          </span>
+          <div>
+            <p className="text-base font-semibold text-fg">
+              {wrappedQuery.data?.nextAvailableLabel ?? "Arrives 15 December"}
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              Each year opens on 15 December as &ldquo;Y so far&rdquo;, updates through 7 January, and locks on 8 January at 00:00 IST.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <div className="space-y-2.5">
+      {years.map((item) => {
+        const accent = yearThemeAccent(item.themeId);
+        return (
+          <Link
+            key={item.year}
+            to="/wrapped"
+            search={{ year: item.year }}
+            className="flex items-center gap-3.5 rounded-2xl border border-border bg-elevated p-3.5 transition hover:border-accent"
+          >
+            <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-subtle">
+              {item.coverUrl ? (
+                <img
+                  src={item.coverUrl}
+                  alt=""
+                  className="size-full object-cover object-top"
+                />
+              ) : (
+                <div
+                  className="grid size-full place-items-center text-xs font-black tabular-nums"
+                  style={{ color: accent }}
+                >
+                  {item.year}
+                </div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-sm font-bold text-fg">
+                  {item.title}
+                </span>
+                <span
+                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider"
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${accent} 18%, transparent)`,
+                    color: accent,
+                  }}
+                >
+                  {item.status === "locked" ? item.year : item.status === "so_far" ? "So far" : "Updating"}
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-xs text-muted">
+                {item.topGameTitle ? `${item.topGameTitle} · ` : ""}
+                {item.hours.toLocaleString()}h
+              </p>
+            </div>
+            <ChevronRight className="size-4 shrink-0 text-faint" />
+          </Link>
+        );
+      })}
     </div>
   );
 }

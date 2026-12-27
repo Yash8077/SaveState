@@ -153,6 +153,16 @@ function platformExpression(): string {
   end`;
 }
 
+function istDateSql(col: string): string {
+  return `case
+    when ${col} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]'
+      then to_char((${col}::timestamptz at time zone 'Asia/Kolkata'), 'YYYY-MM-DD')
+    when ${col} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+      then ${col}
+    else null
+  end`;
+}
+
 export async function buildWrappedForUser(
   sql: Sql,
   userId: string,
@@ -160,6 +170,7 @@ export async function buildWrappedForUser(
 ): Promise<WrappedData> {
   const yearPrefix = `${year}-`;
   const platform = platformExpression();
+  const istDate = istDateSql("e.created_date");
 
   const userRows = await sql.query<{
     name: string | null;
@@ -208,7 +219,7 @@ export async function buildWrappedForUser(
           limit 1
        ) lib on true
       where e.user_id = $1
-        and substr(e.created_date, 1, 5) = $2
+        and substr(${istDate}, 1, 5) = $2
       group by e.title_id
       order by sum(e.total_fg_time) desc`,
     [userId, yearPrefix],
@@ -294,7 +305,7 @@ export async function buildWrappedForUser(
   const newGamesTried = newGamesCount > 0 ? Math.min(gamesPlayed, newGamesCount) : null;
 
   const dailyRows = await sql.query<DailyRow>(
-    `select substr(e.created_date, 1, 10) as date,
+    `select ${istDate} as date,
             e.title_id as "titleId",
             max(t.name) as "titleName",
             sum(e.total_fg_time)::bigint as seconds,
@@ -323,8 +334,8 @@ export async function buildWrappedForUser(
           limit 1
        ) lib on true
       where e.user_id = $1
-        and substr(e.created_date, 1, 5) = $2
-      group by substr(e.created_date, 1, 10), e.title_id`,
+        and substr(${istDate}, 1, 5) = $2
+      group by ${istDate}, e.title_id`,
     [userId, yearPrefix],
   );
 
@@ -454,7 +465,7 @@ export async function buildWrappedForUser(
   // Prior-year Hall of Fame (< year).
   const priorRaw = await sql.query<PriorChampRow>(
     `with per_year_game as (
-       select substr(e.created_date, 1, 4)::int as yr,
+       select substr(${istDate}, 1, 4)::int as yr,
               max(t.name) as "titleName",
               sum(e.total_fg_time)::bigint as seconds,
               max(lib.catalog_id) as "catalogId",
@@ -477,8 +488,8 @@ export async function buildWrappedForUser(
             limit 1
          ) lib on true
         where e.user_id = $1
-          and substr(e.created_date, 1, 4) ~ '^[0-9]{4}$'
-          and substr(e.created_date, 1, 4)::int < $2
+          and substr(${istDate}, 1, 4) ~ '^[0-9]{4}$'
+          and substr(${istDate}, 1, 4)::int < $2
         group by 1, e.title_id
      )
      select distinct on (yr) yr, "titleName", seconds, "catalogId", "coverUrl"
@@ -514,7 +525,7 @@ export async function buildWrappedForUser(
             gt.trophy_type,
             gt.trophy_name,
             gt.trophy_detail,
-            gt.earned_at::text as earned_at,
+            to_char((gt.earned_at at time zone 'Asia/Kolkata'), 'YYYY-MM-DD') as earned_at,
             ge.title as game_title,
             ge.cover_url as cover_url
        from game_trophies gt
@@ -524,9 +535,9 @@ export async function buildWrappedForUser(
          on ge.user_id = $1 and ge.catalog_id = cti.catalog_id
       where gt.earned = true
         and gt.earned_at is not null
-        and substr(gt.earned_at::text, 1, 5) = $2
+        and extract(year from (gt.earned_at at time zone 'Asia/Kolkata'))::int = $2
       order by gt.platform, gt.title_id, gt.trophy_id, gt.earned_at desc`,
-    [userId, yearPrefix],
+    [userId, year],
   );
 
   const trophyCountByTitleId = new Map<string, number>();

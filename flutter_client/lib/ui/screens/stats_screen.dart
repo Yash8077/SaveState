@@ -106,7 +106,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
   Future<void> _fetchWrappedTeaser(ApiClient client) async {
     final gen = ++_wrappedGen;
     try {
-      final wrappedRaw = await client.getWrapped(tz: localWrappedTimeZone());
+      final wrappedRaw = await client.getWrapped();
       final parsed = wrappedRaw.isNotEmpty
           ? WrappedEnvelope.fromJson(wrappedRaw)
           : null;
@@ -347,8 +347,12 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + floatingPillClearance(context)),
             children: [
-              WrappedStatsTeaser(envelope: _wrappedEnvelope),
-              const SizedBox(height: 16),
+              if (_wrappedEnvelope?.showOnStats == true &&
+                  _wrappedEnvelope?.data != null &&
+                  !_wrappedEnvelope!.data!.isEmpty) ...[
+                WrappedStatsTeaser(envelope: _wrappedEnvelope),
+                const SizedBox(height: 16),
+              ],
               _buildHero(theme, scheme, wide),
               const SizedBox(height: 16),
               _buildMostPlayed(theme, scheme),

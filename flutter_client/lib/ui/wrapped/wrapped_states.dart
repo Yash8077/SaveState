@@ -33,7 +33,6 @@ class WrappedNotReadyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final arrival = formatWrappedArrivalDate(availableAt);
     return Scaffold(
       backgroundColor: palette.stageBg,
       body: Center(
@@ -58,7 +57,7 @@ class WrappedNotReadyState extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Your $year Wrapped isn\'t ready yet',
+                    'Wrapped isn\'t ready yet',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: palette.text,
@@ -68,7 +67,7 @@ class WrappedNotReadyState extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '$year covers 1 Jan to 31 Dec. Come back on $arrival to unwrap the full year.',
+                    '$year opens on 15 December as $year so far, keeps updating through 7 Jan, and locks at 00:00 IST on 8 Jan.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: palette.textMuted, fontSize: 13.5),
                   ),

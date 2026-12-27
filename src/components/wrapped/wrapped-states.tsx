@@ -37,12 +37,13 @@ export function WrappedNotReadyState({
           <CalendarClock className="size-6" />
         </div>
         <h1 className="text-xl font-black tracking-tight">
-          Your {year} Wrapped isn&apos;t ready yet
+          Wrapped isn&apos;t ready yet
         </h1>
         <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--w-text-muted)" }}>
-          {year} covers 1 Jan to 31 Dec. Come back on{" "}
-          <strong style={{ color: "var(--w-text)" }}>{formattedDate}</strong>{" "}
-          to unwrap the full year.
+          {year} opens on{" "}
+          <strong style={{ color: "var(--w-text)" }}>15 December</strong> as{" "}
+          {year} so far, keeps updating through 7 Jan, and locks at 00:00 IST on 8 Jan.
+          <span className="sr-only">{formattedDate}</span>
         </p>
 
         {availableYears.length > 0 && onSelectYear && (

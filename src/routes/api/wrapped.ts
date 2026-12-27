@@ -11,7 +11,6 @@ export const Route = createFileRoute("/api/wrapped")({
           const userId = await requireApiUser(request);
           const url = new URL(request.url);
           const rawYear = url.searchParams.get("year");
-          const tz = url.searchParams.get("tz");
           let year: number | null = null;
           if (rawYear !== null && rawYear !== "") {
             year = Number(rawYear);
@@ -25,7 +24,6 @@ export const Route = createFileRoute("/api/wrapped")({
           );
           const payload = await resolveWrappedResponse(await getSql(), userId, {
             year,
-            timeZone: tz,
           });
           return apiJson(payload);
         } catch (err) {

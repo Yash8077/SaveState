@@ -32,7 +32,7 @@ class WrappedNavOverlay extends StatelessWidget {
   final bool onHero;
   final bool isWide;
   final int year;
-  final bool highlighted;
+  final String? statusLabel;
   final List<int> availableYears;
   final ValueChanged<int>? onSelectYear;
 
@@ -51,7 +51,7 @@ class WrappedNavOverlay extends StatelessWidget {
     required this.onHero,
     required this.isWide,
     required this.year,
-    this.highlighted = false,
+    this.statusLabel,
     this.availableYears = const [],
     this.onSelectYear,
   });
@@ -530,7 +530,7 @@ class WrappedNavOverlay extends StatelessWidget {
             ],
             child: _pillBox(
               bg: surfaceBg,
-              border: highlighted ? activeAccent : borderCol,
+              border: statusLabel != null ? activeAccent : borderCol,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -543,7 +543,7 @@ class WrappedNavOverlay extends StatelessWidget {
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  if (highlighted) ...[
+                  if (statusLabel != null) ...[
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -555,7 +555,7 @@ class WrappedNavOverlay extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        'NEW',
+                        statusLabel!.toUpperCase(),
                         style: TextStyle(
                           color: onHero ? palette.heroBg : palette.onAccentA,
                           fontSize: 9.5,
@@ -571,7 +571,7 @@ class WrappedNavOverlay extends StatelessWidget {
         else
           _pillBox(
             bg: surfaceBg,
-            border: highlighted ? activeAccent : borderCol,
+            border: statusLabel != null ? activeAccent : borderCol,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -584,7 +584,7 @@ class WrappedNavOverlay extends StatelessWidget {
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
-                if (highlighted) ...[
+                if (statusLabel != null) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -596,7 +596,7 @@ class WrappedNavOverlay extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      'NEW',
+                      statusLabel!.toUpperCase(),
                       style: TextStyle(
                         color: onHero ? palette.heroBg : palette.onAccentA,
                         fontSize: 9.5,

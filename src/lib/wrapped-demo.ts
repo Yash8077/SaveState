@@ -89,13 +89,19 @@ export function parseWrappedFixture(raw: unknown): WrappedData {
   const glitchPattern = (rawGlitch === 1 || rawGlitch === 2 ? rawGlitch : 0) as 0 | 1 | 2;
   const orderRaw = Array.isArray(themeObj.accentOrder) ? themeObj.accentOrder : [0, 1, 2];
 
-  const rawStatus = obj.status === "provisional" || obj.status === "locked" ? obj.status : null;
+  const rawStatus =
+    obj.status === "so_far" || obj.status === "provisional" || obj.status === "locked"
+      ? obj.status
+      : null;
 
   return {
     schema: asInt(obj.schema, 1),
     year: asInt(obj.year, 2026),
     ...(typeof obj.themeId === "string" && obj.themeId.trim()
       ? { themeId: obj.themeId.trim() }
+      : {}),
+    ...(typeof obj.title === "string" && obj.title.trim()
+      ? { title: obj.title.trim() }
       : {}),
     ...(rawStatus ? { status: rawStatus } : {}),
     ...(typeof obj.availableAt === "string" && obj.availableAt.trim()
@@ -232,36 +238,28 @@ export const WRAPPED_FIXTURES = {
 export type WrappedClientYearSummary = {
   year: number;
   themeId: string;
-  status: "provisional" | "locked";
+  status: "so_far" | "provisional" | "locked";
+  title: string;
   topGameTitle: string;
   coverUrl: string | null;
   hours: number;
-  highlighted: boolean;
+  showOnStats: boolean;
 };
 
 export type WrappedEnvelope = {
-  status: "ready" | "not_ready" | "empty";
+  status: "not_ready" | "so_far" | "provisional" | "locked" | "empty";
   year: number;
+  title: string | null;
   themeId: string;
   snapshotStatus: "provisional" | "locked" | null;
   availableAt: string;
   timeZone: string;
-  highlighted: boolean;
-  highlightYear: number | null;
-  latestReadyYear: number | null;
-  nextYear: number;
-  nextAvailableAt: string;
+  showOnStats: boolean;
+  statsYear: number | null;
+  nextAvailableLabel: string;
   availableYears: WrappedClientYearSummary[];
   data: WrappedData | null;
 };
-
-export function clientTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
-  } catch {
-    return "Asia/Kolkata";
-  }
-}
 
 export async function fetchWrappedEnvelope(
   year?: number | null,
@@ -269,8 +267,8 @@ export async function fetchWrappedEnvelope(
 ): Promise<WrappedEnvelope> {
   const qs = new URLSearchParams();
   if (year && Number.isInteger(year)) qs.set("year", String(year));
-  qs.set("tz", clientTimeZone());
-  const res = await fetch(`/api/wrapped?${qs.toString()}`, {
+  const query = qs.toString();
+  const res = await fetch(`/api/wrapped${query ? `?${query}` : ""}`, {
     signal,
     headers: { Accept: "application/json" },
   });
@@ -278,21 +276,19 @@ export async function fetchWrappedEnvelope(
     throw new Error(`Wrap-Up request failed (HTTP ${res.status})`);
   }
   const json = (await res.json()) as Record<string, unknown>;
-  // Backwards compatibility if an older server returns a bare WrappedData payload.
   if (!("status" in json) || ("totals" in json && !("data" in json))) {
     const parsed = parseWrappedFixture(json);
     return {
-      status: "ready",
+      status: "locked",
       year: parsed.year,
+      title: parsed.title ?? `Your ${parsed.year} Wrapped`,
       themeId: parsed.themeId ?? `wrap-${parsed.year}`,
-      snapshotStatus: parsed.status ?? null,
-      availableAt: parsed.availableAt ?? `${parsed.year + 1}-01-01`,
-      timeZone: clientTimeZone(),
-      highlighted: false,
-      highlightYear: null,
-      latestReadyYear: parsed.year,
-      nextYear: parsed.year + 1,
-      nextAvailableAt: `${parsed.year + 2}-01-01`,
+      snapshotStatus: "locked",
+      availableAt: parsed.availableAt ?? `${parsed.year}-12-15`,
+      timeZone: "Asia/Kolkata",
+      showOnStats: false,
+      statsYear: null,
+      nextAvailableLabel: "Arrives 15 December",
       availableYears: [],
       data: parsed,
     };
@@ -300,36 +296,45 @@ export async function fetchWrappedEnvelope(
   const yearsRaw = Array.isArray(json.availableYears) ? json.availableYears : [];
   const availableYears: WrappedClientYearSummary[] = yearsRaw.map((item) => {
     const r = (item as Record<string, unknown>) ?? {};
+    const y = asInt(r.year);
+    const st =
+      r.status === "so_far" || r.status === "provisional" || r.status === "locked"
+        ? r.status
+        : "locked";
     return {
-      year: asInt(r.year),
-      themeId: asStr(r.themeId, `wrap-${asInt(r.year)}`),
-      status: r.status === "provisional" ? "provisional" : "locked",
+      year: y,
+      themeId: asStr(r.themeId, `wrap-${y}`),
+      status: st,
+      title: asStr(r.title, st === "so_far" ? `${y} so far` : `Your ${y} Wrapped`),
       topGameTitle: asStr(r.topGameTitle),
       coverUrl: typeof r.coverUrl === "string" && r.coverUrl ? r.coverUrl : null,
       hours: asInt(r.hours),
-      highlighted: Boolean(r.highlighted),
+      showOnStats: Boolean(r.showOnStats),
     };
   });
   const status =
-    json.status === "ready" || json.status === "not_ready" || json.status === "empty"
+    json.status === "not_ready" ||
+    json.status === "so_far" ||
+    json.status === "provisional" ||
+    json.status === "locked" ||
+    json.status === "empty"
       ? json.status
       : "empty";
   const yr = asInt(json.year, new Date().getFullYear());
   return {
     status,
     year: yr,
+    title: typeof json.title === "string" && json.title.trim() ? json.title.trim() : null,
     themeId: asStr(json.themeId, `wrap-${yr}`),
     snapshotStatus:
       json.snapshotStatus === "provisional" || json.snapshotStatus === "locked"
         ? json.snapshotStatus
         : null,
-    availableAt: asStr(json.availableAt, `${yr + 1}-01-01`),
-    timeZone: asStr(json.timeZone, clientTimeZone()),
-    highlighted: Boolean(json.highlighted),
-    highlightYear: asNullableInt(json.highlightYear),
-    latestReadyYear: asNullableInt(json.latestReadyYear),
-    nextYear: asInt(json.nextYear, yr),
-    nextAvailableAt: asStr(json.nextAvailableAt, `${yr + 1}-01-01`),
+    availableAt: asStr(json.availableAt, `${yr}-12-15`),
+    timeZone: asStr(json.timeZone, "Asia/Kolkata"),
+    showOnStats: Boolean(json.showOnStats),
+    statsYear: asNullableInt(json.statsYear),
+    nextAvailableLabel: asStr(json.nextAvailableLabel, "Arrives 15 December"),
     availableYears,
     data: json.data ? parseWrappedFixture(json.data) : null,
   };

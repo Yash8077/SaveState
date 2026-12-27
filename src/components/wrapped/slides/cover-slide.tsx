@@ -36,7 +36,7 @@ export function CoverSlide({
               className="text-3xl font-black uppercase tracking-[0.04em] sm:text-5xl min-[900px]:text-[68px] min-[900px]:leading-[1.02]"
               style={{ color: "var(--w-hero-text)" }}
             >
-              {data.year} WRAP-UP
+              {(data.title ?? `${data.year} WRAP-UP`).toUpperCase()}
             </h1>
           </div>
         </WrappedReveal>
