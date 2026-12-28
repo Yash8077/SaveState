@@ -29,15 +29,21 @@ class TopDetailsSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
     final desktop = size.width >= 900;
+    final availH =
+        (size.height - mq.padding.top - mq.padding.bottom - 84.0)
+            .clamp(380.0, 960.0);
     final accent = accentColor ?? palette.accentA;
-    final trackW = math.max(320.0, size.width - (desktop ? 120.0 : 32.0));
-    final fraction =
-        desktop ? (290.0 / trackW).clamp(0.28, 0.38) : 0.82;
+    final trackW = math.max(320.0, size.width - (desktop ? 140.0 : 32.0));
+    final desktopHeight = (availH - 188.0).clamp(320.0, 460.0);
+    final fraction = desktop
+        ? ((desktopHeight * 0.68) / trackW).clamp(0.24, 0.36)
+        : 0.82;
     final mobileCardW = math.max(240.0, size.width * fraction - 12.0);
     final height = desktop
-        ? 480.0
+        ? desktopHeight
         : (mobileCardW * 1.38).clamp(380.0, size.height * 0.54);
 
     return Column(

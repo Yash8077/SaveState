@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,7 +27,11 @@ class LookingBackSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final mq = MediaQuery.of(context);
+    final desktop = mq.size.width >= 900;
+    final availH =
+        (mq.size.height - mq.padding.top - mq.padding.bottom - 84.0)
+            .clamp(380.0, 960.0);
     final accent = accentColor ?? palette.heroAccentA;
     final newCount = data.totals.newGamesTried;
     final mosaic = lookingBackMosaic(data, 15);
@@ -67,7 +73,7 @@ class LookingBackSlide extends StatelessWidget {
                 resetToken: resetToken,
                 style: TextStyle(
                   color: accent,
-                  fontSize: desktop ? 116 : 84,
+                  fontSize: desktop ? (mq.size.width < 1100 ? 96 : 116) : 84,
                   fontWeight: FontWeight.w900,
                   height: 0.96,
                 ),
@@ -130,7 +136,11 @@ class LookingBackSlide extends StatelessWidget {
       index: 0,
       fadeOnly: true,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: desktop ? 600 : 420),
+        constraints: BoxConstraints(
+          maxWidth: desktop
+              ? math.min(600.0, (availH - 40.0) * 1.24).clamp(360.0, 600.0)
+              : 420,
+        ),
         child: LayoutBuilder(
           builder: (_, box) {
             final tileW = (box.maxWidth - gap * (cols - 1)) / cols;

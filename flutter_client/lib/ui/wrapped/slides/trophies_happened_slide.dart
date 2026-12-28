@@ -26,11 +26,12 @@ class TrophiesHappenedSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final trophies = data.trophies;
     if (trophies == null || !data.hasTrophies) return const SizedBox.shrink();
-    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final screenW = MediaQuery.sizeOf(context).width;
+    final desktop = screenW >= 900;
     final accent = accentColor ?? palette.heroAccentC;
 
     // Stepped overlapping fan matching the PlayStation reference (shared flat bottom baseline).
-    final k = desktop ? 1.48 : 1.0;
+    final k = desktop ? (screenW < 1100 ? 1.24 : 1.44) : 1.0;
     Widget steppedTrophy(String tier, double height, double left) => Positioned(
           left: left * k,
           bottom: 0,

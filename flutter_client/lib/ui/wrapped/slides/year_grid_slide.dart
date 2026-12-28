@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../models/wrapped_demo.dart';
@@ -27,7 +29,11 @@ class YearGridSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desktop = MediaQuery.sizeOf(context).width >= 900;
+    final mq = MediaQuery.of(context);
+    final desktop = mq.size.width >= 900;
+    final availH =
+        (mq.size.height - mq.padding.top - mq.padding.bottom - 84.0)
+            .clamp(380.0, 960.0);
     final accent = accentColor ?? palette.accentB;
     final maxHours = data.months.fold<int>(
       1,
@@ -37,9 +43,12 @@ class YearGridSlide extends StatelessWidget {
     final cols = desktop
         ? (data.months.length <= 6 ? 3 : 4)
         : (data.months.length <= 6 ? 2 : 3);
+    final rows = math.max(1, (data.months.length / cols).ceil());
     final gap = desktop ? 14.0 : 8.0;
+    final desktopMaxTileH =
+        ((availH - 150.0 - gap * (rows - 1)) / rows).clamp(132.0, 232.0);
     return ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: desktop ? 980 : 540),
+            constraints: BoxConstraints(maxWidth: desktop ? 960 : 540),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -54,7 +63,9 @@ class YearGridSlide extends StatelessWidget {
                 LayoutBuilder(
                   builder: (_, box) {
                     final tileW = (box.maxWidth - gap * (cols - 1)) / cols;
-                    final tileH = desktop ? 136.0 : tileW / 1.12;
+                    final tileH = desktop
+                        ? (tileW * 0.72).clamp(132.0, desktopMaxTileH)
+                        : tileW / 1.12;
                     return Wrap(
                       alignment: WrapAlignment.center,
                       spacing: gap,
@@ -114,17 +125,18 @@ class YearGridSlide extends StatelessWidget {
                                                 gradient: LinearGradient(
                                                   begin: Alignment.topCenter,
                                                   end: Alignment.bottomCenter,
-                                                  stops: const [0.0, 0.42, 1.0],
+                                                  stops: const [0.0, 0.34, 0.62, 1.0],
                                                   colors: [
-                                                    Colors.black.withValues(alpha: 0.14),
+                                                    Colors.black.withValues(alpha: 0.46),
                                                     Colors.transparent,
-                                                    Colors.black.withValues(alpha: 0.78),
+                                                    Colors.black.withValues(alpha: 0.12),
+                                                    Colors.black.withValues(alpha: 0.82),
                                                   ],
                                                 ),
                                               ),
                                             ),
                                             Padding(
-                                              padding: const EdgeInsets.all(10),
+                                              padding: EdgeInsets.all(desktop ? 12 : 10),
                                               child: Column(
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.start,
@@ -144,6 +156,12 @@ class YearGridSlide extends StatelessWidget {
                                                           fontSize: desktop ? 13 : 11,
                                                           fontWeight: FontWeight.w900,
                                                           letterSpacing: 1.0,
+                                                          shadows: const [
+                                                            Shadow(
+                                                              color: Colors.black54,
+                                                              blurRadius: 6,
+                                                            ),
+                                                          ],
                                                         ),
                                                       ),
                                                       if (isPeak)
@@ -151,9 +169,15 @@ class YearGridSlide extends StatelessWidget {
                                                           'PEAK',
                                                           style: TextStyle(
                                                             color: accent,
-                                                            fontSize: 9,
+                                                            fontSize: 9.5,
                                                             fontWeight: FontWeight.w900,
                                                             letterSpacing: 0.8,
+                                                            shadows: const [
+                                                              Shadow(
+                                                                color: Colors.black54,
+                                                                blurRadius: 6,
+                                                              ),
+                                                            ],
                                                           ),
                                                         ),
                                                     ],

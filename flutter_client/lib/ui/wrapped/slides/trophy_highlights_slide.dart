@@ -32,13 +32,21 @@ class TrophyHighlightsSlide extends StatelessWidget {
     if (t == null || !t.hasHighlights) {
       return const SizedBox.shrink();
     }
-    final size = MediaQuery.sizeOf(context);
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
     final desktop = size.width >= 900;
+    final availH =
+        (size.height - mq.padding.top - mq.padding.bottom - 84.0)
+            .clamp(380.0, 960.0);
     final accent = accentColor ?? palette.accentC;
-    final fraction = desktop ? 0.30 : 0.82;
+    final trackW = math.max(320.0, size.width - (desktop ? 140.0 : 32.0));
+    final desktopHeight = (availH - 190.0).clamp(320.0, 430.0);
+    final fraction = desktop
+        ? ((desktopHeight * 0.68) / trackW).clamp(0.25, 0.36)
+        : 0.82;
     final mobileCardW = math.max(240.0, size.width * fraction - 12.0);
     final height = desktop
-        ? 440.0
+        ? desktopHeight
         : (mobileCardW * 1.32).clamp(370.0, size.height * 0.53);
 
     return Column(

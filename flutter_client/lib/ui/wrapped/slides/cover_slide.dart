@@ -73,16 +73,20 @@ class _CoverSlideState extends State<CoverSlide>
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: widget.palette.heroBorder),
             ),
-            alignment: Alignment.center,
-            child: Text(
-              _preferTouchHint
-                  ? 'Swipe up to start'
-                  : 'Scroll or press the down key',
-              style: TextStyle(
-                color: accent,
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  _preferTouchHint
+                      ? 'Swipe up to start'
+                      : 'Scroll or press the down key',
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
           )
         : null;
@@ -112,7 +116,7 @@ class _CoverSlideState extends State<CoverSlide>
           textAlign: desktop ? TextAlign.left : TextAlign.center,
           style: TextStyle(
             color: widget.palette.heroText,
-            fontSize: desktop ? 52 : 36,
+            fontSize: desktop ? (screenW < 1100 ? 44 : 52) : 36,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.2,
             height: 1.05,

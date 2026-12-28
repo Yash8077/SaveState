@@ -241,26 +241,28 @@ class WrappedSlideFrame extends StatelessWidget {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
+                // Match WrappedScreen's isWide so tablet portrait & landscape both reserve rail clearance.
                 final isWide =
-                    constraints.maxWidth >= 660 &&
-                    constraints.maxWidth > constraints.maxHeight;
+                    constraints.maxWidth >= 720 ||
+                    (constraints.maxWidth >= 660 &&
+                        constraints.maxWidth > constraints.maxHeight);
                 final desktop = constraints.maxWidth >= 900;
                 // Reserve header/progress-rail height outside the scroll view so
                 // tall slides (3, 4, 8, 13) can never collide with floating nav pills.
                 return Padding(
-                  padding: EdgeInsets.only(top: isWide ? 56 : 54),
+                  padding: EdgeInsets.only(top: isWide ? 60 : 54),
                   child: ClipRect(
                     child: Center(
                       child: SingleChildScrollView(
                         physics: const ClampingScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(
-                          desktop ? 48 : (isWide ? 40 : 16),
-                          6,
-                          desktop ? 72 : (isWide ? 72 : 16),
-                          12,
+                          desktop ? 56 : (isWide ? 44 : 16),
+                          8,
+                          desktop ? 84 : (isWide ? 78 : 16),
+                          16,
                         ),
                         child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: desktop ? 1320 : 920),
+                          constraints: BoxConstraints(maxWidth: desktop ? 1160 : 900),
                           child: child,
                         ),
                       ),

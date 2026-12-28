@@ -52,7 +52,9 @@ class _YearHappenedSlideState extends State<YearHappenedSlide>
     final desktop = size.width >= 900;
     final accent = widget.accentColor ?? widget.palette.heroAccentB;
     final disabled = wrappedAnimationsDisabled(context);
-    final ps5Height = desktop ? size.height * 0.55 : size.height * 0.40;
+    final ps5Height = desktop
+        ? math.min(size.height * 0.52, 420.0)
+        : size.height * 0.40;
     final avgPerDay = widget.data.totals.avgHoursPerActiveDay != null
         ? widget.data.totals.avgHoursPerActiveDay!.toStringAsFixed(1)
         : widget.data.rhythm.daysPlayed > 0
@@ -126,7 +128,7 @@ class _YearHappenedSlideState extends State<YearHappenedSlide>
                 resetToken: widget.resetToken,
                 style: TextStyle(
                   color: accent,
-                  fontSize: desktop ? 144 : 104,
+                  fontSize: desktop ? (size.width < 1100 ? 112 : 136) : 104,
                   fontWeight: FontWeight.w900,
                   height: 0.94,
                 ),

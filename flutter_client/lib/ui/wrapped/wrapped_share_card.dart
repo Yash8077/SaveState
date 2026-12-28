@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -138,7 +137,9 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
     final previewBox = ConstrainedBox(
       constraints: desktop
           ? BoxConstraints(
-              maxHeight: math.max(540.0, size.height * 0.64),
+              maxHeight:
+                  (size.height - mq.padding.top - mq.padding.bottom - 160.0)
+                      .clamp(360.0, 560.0),
               maxWidth: isStory ? 390.0 : 540.0,
             )
           : BoxConstraints(

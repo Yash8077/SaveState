@@ -28,15 +28,27 @@ class MostPlayedSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final games = data.topGames;
     if (games.isEmpty) return const SizedBox.shrink();
-    final screenW = MediaQuery.sizeOf(context).width;
+    final mq = MediaQuery.of(context);
+    final screenW = mq.size.width;
     final desktop = screenW >= 900;
+    final availH =
+        (mq.size.height - mq.padding.top - mq.padding.bottom - 84.0)
+            .clamp(380.0, 960.0);
+    final compactDesktop = desktop && availH < 660;
     final accent = accentColor ?? palette.accentA;
     final lead = games.first;
     final rest = games.skip(1).toList();
     final leadPct = lead.pctOfTotal > 0
         ? lead.pctOfTotal
         : computeSharePct(lead.hours, data.totals.hours);
-    final heroWidth = desktop ? 380.0 : math.min(screenW - 32, 420.0);
+    // Size desktop hero dynamically to viewport height so landscape tablets never trap vertical swipe.
+    final desktopHeroImgH = (availH - (compactDesktop ? 196.0 : 216.0))
+        .clamp(220.0, 390.0);
+    final heroWidth = desktop
+        ? (desktopHeroImgH * 0.92).clamp(270.0, 360.0)
+        : math.min(screenW - 32, 420.0);
+    final heroAspect =
+        desktop ? (heroWidth / desktopHeroImgH) : (16 / 8.8);
 
     final heroCard = SizedBox(
       width: heroWidth,
@@ -59,8 +71,8 @@ class MostPlayedSlide extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
               AspectRatio(
-                // Shorter cinematic hero on phone keeps Slide 3 inside one viewport (no scroll lock).
-                aspectRatio: desktop ? 3 / 4 : 16 / 8.8,
+                // Viewport-aware hero on tablet/desktop & compact hero on phone prevent scroll traps.
+                aspectRatio: heroAspect,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -98,9 +110,9 @@ class MostPlayedSlide extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   desktop ? 16 : 14,
-                  desktop ? 16 : 10,
+                  compactDesktop ? 12 : (desktop ? 16 : 10),
                   desktop ? 16 : 14,
-                  desktop ? 16 : 10,
+                  compactDesktop ? 12 : (desktop ? 16 : 10),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,11 +123,11 @@ class MostPlayedSlide extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: palette.text,
-                        fontSize: desktop ? 24 : 16,
+                        fontSize: compactDesktop ? 20 : (desktop ? 22 : 16),
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    SizedBox(height: desktop ? 6 : 2),
+                    SizedBox(height: desktop ? 4 : 2),
                     Row(
                       children: [
                         CountUpText(
@@ -125,7 +137,7 @@ class MostPlayedSlide extends StatelessWidget {
                           suffix: ' hours',
                           style: TextStyle(
                             color: accent,
-                            fontSize: desktop ? 22 : 15,
+                            fontSize: compactDesktop ? 19 : (desktop ? 21 : 15),
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -161,7 +173,7 @@ class MostPlayedSlide extends StatelessWidget {
               active: active,
               resetToken: resetToken,
               index: i + 2,
-              child: _runnerUpRow(rest[i], desktop, accent),
+              child: _runnerUpRow(rest[i], desktop, compactDesktop, accent),
             ),
           ),
       ],
@@ -196,14 +208,19 @@ class MostPlayedSlide extends StatelessWidget {
     );
   }
 
-  Widget _runnerUpRow(WrappedTopGame g, bool desktop, Color accent) {
+  Widget _runnerUpRow(
+    WrappedTopGame g,
+    bool desktop,
+    bool compactDesktop,
+    Color accent,
+  ) {
     final pct = g.pctOfTotal > 0
         ? g.pctOfTotal
         : computeSharePct(g.hours, data.totals.hours);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: desktop ? 14 : 10,
-        vertical: desktop ? 14 : 7,
+        vertical: compactDesktop ? 10 : (desktop ? 14 : 7),
       ),
       decoration: BoxDecoration(
         color: palette.panel,

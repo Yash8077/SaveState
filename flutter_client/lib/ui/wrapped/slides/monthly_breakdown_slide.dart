@@ -30,16 +30,22 @@ class MonthlyBreakdownSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
     final desktop = size.width >= 900;
+    final availH =
+        (size.height - mq.padding.top - mq.padding.bottom - 84.0)
+            .clamp(380.0, 960.0);
     final accent = accentColor ?? palette.accentB;
     final showTrophies = data.hasTrophies;
-    final trackW = math.max(320.0, size.width - (desktop ? 120.0 : 32.0));
-    final fraction =
-        desktop ? (312.0 / trackW).clamp(0.28, 0.42) : 0.82;
+    final trackW = math.max(320.0, size.width - (desktop ? 140.0 : 32.0));
+    final desktopHeight = (availH - 188.0).clamp(340.0, 470.0);
+    final fraction = desktop
+        ? ((desktopHeight * 0.66) / trackW).clamp(0.26, 0.40)
+        : 0.82;
     final mobileCardW = math.max(240.0, size.width * fraction - 12.0);
     final height = desktop
-        ? 500.0
+        ? desktopHeight
         : (mobileCardW * 1.36).clamp(390.0, size.height * 0.55);
 
     return Column(

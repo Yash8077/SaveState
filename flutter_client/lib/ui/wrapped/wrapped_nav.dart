@@ -194,27 +194,30 @@ class WrappedNavOverlay extends StatelessWidget {
 
     return Stack(
       children: [
-        SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(isWide ? 14 : 10, 6, isWide ? 14 : 10, 0),
-            child: isWide
-                ? _buildWideHeader(
-                    context: context,
-                    total: total,
-                    activeAccent: activeAccent,
-                    surfaceBg: surfaceBg,
-                    borderCol: borderCol,
-                    textCol: textCol,
-                  )
-                : _buildCompactPhoneHeader(
-                    context: context,
-                    total: total,
-                    activeAccent: activeAccent,
-                    surfaceBg: surfaceBg,
-                    borderCol: borderCol,
-                    textCol: textCol,
-                  ),
+        Align(
+          alignment: Alignment.topCenter,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(isWide ? 16 : 10, 6, isWide ? 16 : 10, 0),
+              child: isWide
+                  ? _buildWideHeader(
+                      context: context,
+                      total: total,
+                      activeAccent: activeAccent,
+                      surfaceBg: surfaceBg,
+                      borderCol: borderCol,
+                      textCol: textCol,
+                    )
+                  : _buildCompactPhoneHeader(
+                      context: context,
+                      total: total,
+                      activeAccent: activeAccent,
+                      surfaceBg: surfaceBg,
+                      borderCol: borderCol,
+                      textCol: textCol,
+                    ),
+            ),
           ),
         ),
         // Tablet (portrait & landscape) + laptop vertical dot rail with prev/next step controls
@@ -453,8 +456,11 @@ class WrappedNavOverlay extends StatelessWidget {
     required Color textCol,
   }) {
     final showYearPicker = onSelectYear != null && availableYears.length > 1;
-    return Row(
-      children: [
+    return SizedBox(
+      height: WrappedMotionTokens.minTapTarget,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
         _pillButton(
           onTap: onBack,
           bg: surfaceBg,
@@ -517,6 +523,7 @@ class WrappedNavOverlay extends StatelessWidget {
                           color: onHero ? palette.heroBg : palette.onAccentA,
                           fontSize: 9.5,
                           fontWeight: FontWeight.w900,
+                          height: 1.1,
                         ),
                       ),
                     ),
@@ -526,45 +533,46 @@ class WrappedNavOverlay extends StatelessWidget {
             ),
           )
         else
-          _pillBox(
-            bg: surfaceBg,
-            border: statusLabel != null ? activeAccent : borderCol,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '$year',
-                  style: TextStyle(
-                    color: textCol,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w900,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+            _pillBox(
+              bg: surfaceBg,
+              border: statusLabel != null ? activeAccent : borderCol,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '$year',
+                    style: TextStyle(
+                      color: textCol,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
-                ),
-                if (statusLabel != null) ...[
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: activeAccent,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      statusLabel!.toUpperCase(),
-                      style: TextStyle(
-                        color: onHero ? palette.heroBg : palette.onAccentA,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w900,
+                  if (statusLabel != null) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: activeAccent,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        statusLabel!.toUpperCase(),
+                        style: TextStyle(
+                          color: onHero ? palette.heroBg : palette.onAccentA,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w900,
+                          height: 1.1,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
         if (kDebugMode) ...[
           const SizedBox(width: 8),
           PopupMenuButton<WrappedFixtureVariant>(
@@ -641,6 +649,7 @@ class WrappedNavOverlay extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -714,9 +723,9 @@ class WrappedNavOverlay extends StatelessWidget {
     required Widget child,
   }) {
     return Container(
+      height: WrappedMotionTokens.minTapTarget,
       constraints: const BoxConstraints(
         minWidth: WrappedMotionTokens.minTapTarget,
-        minHeight: WrappedMotionTokens.minTapTarget,
       ),
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -742,9 +751,9 @@ class WrappedNavOverlay extends StatelessWidget {
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Container(
+          height: WrappedMotionTokens.minTapTarget,
           constraints: const BoxConstraints(
             minWidth: WrappedMotionTokens.minTapTarget,
-            minHeight: WrappedMotionTokens.minTapTarget,
           ),
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 14),
