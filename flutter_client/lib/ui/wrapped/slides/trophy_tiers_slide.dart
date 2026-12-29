@@ -42,16 +42,6 @@ class TrophyTiersSlide extends StatelessWidget {
         decoration: BoxDecoration(
           color: palette.panelHigh,
           borderRadius: BorderRadius.circular(24),
-          gradient: desktop
-              ? RadialGradient(
-                  center: const Alignment(-0.32, 0),
-                  radius: 1.15,
-                  colors: [
-                    WrappedTrophyTierColors.platinum.withValues(alpha: 0.14),
-                    palette.panelHigh,
-                  ],
-                )
-              : null,
           border: Border.all(
             color: WrappedTrophyTierColors.platinum.withValues(alpha: 0.45),
             width: 1.4,
@@ -61,24 +51,11 @@ class TrophyTiersSlide extends StatelessWidget {
             ? Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: WrappedTrophyTierColors.platinum
-                              .withValues(alpha: 0.28),
-                          blurRadius: 28,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                    child: const TrophyTierIcon(
-                      type: 'platinum',
-                      size: 108,
-                      graded: false,
-                      shrinkWrapWidth: true,
-                    ),
+                  const TrophyTierIcon(
+                    type: 'platinum',
+                    size: 108,
+                    graded: false,
+                    shrinkWrapWidth: true,
                   ),
                   const SizedBox(width: 28),
                   Column(

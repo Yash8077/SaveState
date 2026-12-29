@@ -108,12 +108,20 @@ class _WrappedShareCardState extends State<WrappedShareCard> {
     final double canvasW = isStory ? 360.0 : 420.0;
     final double canvasH = isStory ? 640.0 : 420.0;
 
-    // Safe available vertical space inside WrappedSlideFrame with compact 54dp top bar.
+    // Safe available vertical space inside WrappedSlideFrame so portrait never
+    // overflows into SingleChildScrollView and traps vertical swipe-up back to slide 12.
+    final isWide = size.width >= 720 ||
+        (size.width >= 660 && size.width > size.height);
+    final frameTop = isWide ? 60.0 : 54.0;
+    final framePadH = isWide ? 156.0 : 32.0;
     final mobileAvailH =
-        (size.height - mq.padding.top - mq.padding.bottom - 54.0 - 18.0)
-            .clamp(420.0, 920.0);
-    final mobilePreviewMaxH = (mobileAvailH - 226.0).clamp(240.0, 520.0);
-    final mobilePreviewMaxW = size.width - 32.0;
+        (size.height - mq.padding.top - mq.padding.bottom - frameTop - 24.0)
+            .clamp(380.0, 960.0);
+    // Reserve extra room when segRow1 wraps onto two rows on narrow phones.
+    final controlsReserve = size.width < 430 ? 276.0 : 232.0;
+    final mobilePreviewMaxH = (mobileAvailH - controlsReserve)
+        .clamp(210.0, isWide ? 480.0 : 440.0);
+    final mobilePreviewMaxW = (size.width - framePadH).clamp(220.0, 600.0);
 
     final canonicalCard = SizedBox(
       width: canvasW,
