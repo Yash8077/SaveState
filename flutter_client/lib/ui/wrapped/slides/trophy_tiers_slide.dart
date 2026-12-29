@@ -36,49 +36,112 @@ class TrophyTiersSlide extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: EdgeInsets.symmetric(
-          horizontal: 24,
-          vertical: desktop ? 24 : 18,
+          horizontal: desktop ? 32 : 24,
+          vertical: desktop ? 26 : 18,
         ),
         decoration: BoxDecoration(
           color: palette.panelHigh,
           borderRadius: BorderRadius.circular(24),
+          gradient: desktop
+              ? RadialGradient(
+                  center: const Alignment(-0.32, 0),
+                  radius: 1.15,
+                  colors: [
+                    WrappedTrophyTierColors.platinum.withValues(alpha: 0.14),
+                    palette.panelHigh,
+                  ],
+                )
+              : null,
           border: Border.all(
             color: WrappedTrophyTierColors.platinum.withValues(alpha: 0.45),
             width: 1.4,
           ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const TrophyTierIcon(
-              type: 'platinum',
-              size: 88,
-              graded: false,
-              shrinkWrapWidth: true,
-            ),
-            const SizedBox(height: 12),
-            CountUpText(
-              value: t.platinum,
-              active: active,
-              resetToken: resetToken,
-              style: TextStyle(
-                color: WrappedTrophyTierColors.platinum,
-                fontSize: desktop ? 48 : 38,
-                fontWeight: FontWeight.w900,
-                height: 1.0,
+        child: desktop
+            ? Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: WrappedTrophyTierColors.platinum
+                              .withValues(alpha: 0.28),
+                          blurRadius: 28,
+                          spreadRadius: 1,
+                        ),
+                      ],
+                    ),
+                    child: const TrophyTierIcon(
+                      type: 'platinum',
+                      size: 108,
+                      graded: false,
+                      shrinkWrapWidth: true,
+                    ),
+                  ),
+                  const SizedBox(width: 28),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CountUpText(
+                        value: t.platinum,
+                        active: active,
+                        resetToken: resetToken,
+                        style: const TextStyle(
+                          color: WrappedTrophyTierColors.platinum,
+                          fontSize: 64,
+                          fontWeight: FontWeight.w900,
+                          height: 0.96,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'PLATINUM',
+                        style: TextStyle(
+                          color: palette.text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const TrophyTierIcon(
+                    type: 'platinum',
+                    size: 88,
+                    graded: false,
+                    shrinkWrapWidth: true,
+                  ),
+                  const SizedBox(height: 12),
+                  CountUpText(
+                    value: t.platinum,
+                    active: active,
+                    resetToken: resetToken,
+                    style: const TextStyle(
+                      color: WrappedTrophyTierColors.platinum,
+                      fontSize: 38,
+                      fontWeight: FontWeight.w900,
+                      height: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Platinum',
+                    style: TextStyle(
+                      color: palette.text,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Platinum',
-              style: TextStyle(
-                color: palette.text,
-                fontSize: desktop ? 16 : 14,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
-        ),
       ),
     );
 
@@ -88,6 +151,57 @@ class TrophyTiersSlide extends StatelessWidget {
       ('bronze', 'Bronze', t.bronze, WrappedTrophyTierColors.bronze),
     ];
 
+    Widget tierCard((String, String, int, Color) tier) => Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: desktop ? 16 : 10,
+            vertical: desktop ? 22 : 16,
+          ),
+          decoration: BoxDecoration(
+            color: palette.panelHigh,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: desktop
+                  ? tier.$4.withValues(alpha: 0.30)
+                  : palette.border,
+              width: desktop ? 1.2 : 1.0,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TrophyTierIcon(
+                type: tier.$1,
+                size: desktop ? 74 : 64,
+                graded: false,
+                shrinkWrapWidth: true,
+              ),
+              SizedBox(height: desktop ? 12 : 10),
+              CountUpText(
+                value: tier.$3,
+                active: active,
+                resetToken: resetToken,
+                style: TextStyle(
+                  color: tier.$4,
+                  fontSize: desktop ? 30 : 20,
+                  fontWeight: FontWeight.w900,
+                  height: 1.0,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                desktop ? tier.$2.toUpperCase() : tier.$2,
+                style: TextStyle(
+                  color: palette.textMuted,
+                  fontSize: desktop ? 12.5 : 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: desktop ? 1.1 : 0,
+                ),
+              ),
+            ],
+          ),
+        );
+
     final threeUp = WrappedReveal(
       active: active,
       resetToken: resetToken,
@@ -96,62 +210,23 @@ class TrophyTiersSlide extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           for (var i = 0; i < tiers.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Flexible(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: desktop ? 180 : 140),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.panelHigh,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: palette.border),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TrophyTierIcon(
-                        type: tiers[i].$1,
-                        size: 64,
-                        graded: false,
-                        shrinkWrapWidth: true,
-                      ),
-                      const SizedBox(height: 10),
-                      CountUpText(
-                        value: tiers[i].$3,
-                        active: active,
-                        resetToken: resetToken,
-                        style: TextStyle(
-                          color: tiers[i].$4,
-                          fontSize: desktop ? 24 : 20,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        tiers[i].$2,
-                        style: TextStyle(
-                          color: palette.textMuted,
-                          fontSize: desktop ? 13.5 : 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
+            if (i > 0) SizedBox(width: desktop ? 14 : 10),
+            if (desktop)
+              Expanded(child: tierCard(tiers[i]))
+            else
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 140),
+                  child: tierCard(tiers[i]),
                 ),
               ),
-            ),
           ],
         ],
       ),
     );
 
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: desktop ? 640 : 540),
+      constraints: BoxConstraints(maxWidth: desktop ? 720 : 540),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -36,7 +36,7 @@ class TopDetailsSlide extends StatelessWidget {
         (size.height - mq.padding.top - mq.padding.bottom - 84.0)
             .clamp(380.0, 960.0);
     final accent = accentColor ?? palette.accentA;
-    final trackW = math.max(320.0, size.width - (desktop ? 140.0 : 32.0));
+    final trackW = math.max(320.0, size.width - (desktop ? 168.0 : 32.0));
     final desktopHeight = (availH - 188.0).clamp(320.0, 460.0);
     final fraction = desktop
         ? ((desktopHeight * 0.68) / trackW).clamp(0.24, 0.36)

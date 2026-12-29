@@ -256,7 +256,8 @@ class WrappedSlideFrame extends StatelessWidget {
                       child: SingleChildScrollView(
                         physics: const ClampingScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(
-                          desktop ? 56 : (isWide ? 44 : 16),
+                          // Symmetric margins keep headings & cards optically centered while clearing the right rail.
+                          desktop ? 84 : (isWide ? 78 : 16),
                           8,
                           desktop ? 84 : (isWide ? 78 : 16),
                           16,
