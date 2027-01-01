@@ -4,9 +4,21 @@ import 'package:provider/provider.dart';
 import '../models/types.dart';
 import '../services/api_client.dart';
 
-void openGame(BuildContext context, CatalogGame game) {
+/// Optional route payload carrying both a preview game and a unique Hero tag
+/// so duplicate appearances across rails never collide during transitions.
+class GameRouteArgs {
+  final CatalogGame? preview;
+  final String? heroTag;
+
+  const GameRouteArgs({this.preview, this.heroTag});
+}
+
+void openGame(BuildContext context, CatalogGame game, {String? heroTag}) {
   context.read<ApiClient>().prefetchGameDetails(game.id);
-  context.push('/game/${game.id}', extra: game);
+  context.push(
+    '/game/${game.id}',
+    extra: GameRouteArgs(preview: game, heroTag: heroTag),
+  );
 }
 
 void openGameId(
@@ -15,6 +27,7 @@ void openGameId(
   String? title,
   String? coverUrl,
   String? headerUrl,
+  String? heroTag,
 }) {
   final preview = title == null
       ? null
@@ -25,5 +38,8 @@ void openGameId(
           headerUrl: headerUrl,
         );
   context.read<ApiClient>().prefetchGameDetails(id);
-  context.push('/game/$id', extra: preview);
+  context.push(
+    '/game/$id',
+    extra: GameRouteArgs(preview: preview, heroTag: heroTag),
+  );
 }

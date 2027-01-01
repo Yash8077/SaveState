@@ -53,6 +53,7 @@ class ThemeController extends ChangeNotifier {
   static const _modeKey = 'theme_mode';
   static const _modeV2Key = 'theme_mode_v2';
   static const _dynamicKey = 'dynamic_color';
+  static const _perGameColorKey = 'per_game_dynamic_color';
   static const _accentKey = 'accent_index';
   static const _oledKey = 'oled';
   static const _wrappedColorKey = 'wrapped_color_mode';
@@ -76,6 +77,7 @@ class ThemeController extends ChangeNotifier {
 
   AppThemeMode mode = AppThemeMode.dark;
   bool useDynamicColor = true;
+  bool perGameDynamicColor = true;
   bool oled = false;
   int accentIndex = 0;
   WrappedColorMode wrappedColorMode = WrappedColorMode.year;
@@ -102,6 +104,7 @@ class ThemeController extends ChangeNotifier {
       await prefs.setBool(_oledKey, oled);
     }
     useDynamicColor = prefs.getBool(_dynamicKey) ?? true;
+    perGameDynamicColor = prefs.getBool(_perGameColorKey) ?? true;
     accentIndex = (prefs.getInt(_accentKey) ?? 0).clamp(0, accents.length - 1);
     final rawWrapped = prefs.getString(_wrappedColorKey);
     wrappedColorMode = switch (rawWrapped) {
@@ -134,6 +137,13 @@ class ThemeController extends ChangeNotifier {
     useDynamicColor = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_dynamicKey, value);
+    notifyListeners();
+  }
+
+  Future<void> setPerGameDynamicColor(bool value) async {
+    perGameDynamicColor = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_perGameColorKey, value);
     notifyListeners();
   }
 

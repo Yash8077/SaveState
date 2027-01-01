@@ -514,6 +514,27 @@ class _AppearancePage extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 10),
+          Material(
+            color: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(16),
+            child: SwitchListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              secondary: Icon(Icons.auto_awesome_rounded, color: cs.primary),
+              title: const Text(
+                'Per-game dynamic color',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Tint game cards and re-theme Game Details from each game\'s cover art.',
+                style: TextStyle(fontSize: 12),
+              ),
+              value: theme.perGameDynamicColor,
+              onChanged: theme.setPerGameDynamicColor,
+            ),
+          ),
           const SizedBox(height: 22),
           Text(
             'Accent',

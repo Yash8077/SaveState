@@ -13,6 +13,7 @@ import '../../models/wrapped_loader.dart';
 import '../../services/api_client.dart';
 import '../auth_ready_load.dart';
 import '../widgets/account_sheet.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/floating_scroll_header.dart';
 import '../widgets/m3_progress.dart';
 import '../widgets/pill_nav.dart';
@@ -534,9 +535,9 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
         const SizedBox(height: 12),
         Row(
           children: [
-            _metric('Games', '$games', scheme),
-            _metric('Sessions', '$sessions', scheme),
-            _metric('Days', '$days', scheme),
+            _metric('Games', games, scheme),
+            _metric('Sessions', sessions, scheme),
+            _metric('Days', days, scheme),
           ],
         ),
       ],
@@ -606,7 +607,7 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
 
   Widget _metric(
     String label,
-    String value,
+    int value,
     ColorScheme scheme,
   ) {
     return Expanded(
@@ -631,8 +632,8 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
               ),
             ),
             const SizedBox(height: 3),
-            Text(
-              value,
+            ExpressiveCountUp(
+              value: value,
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,

@@ -10,6 +10,8 @@ import '../../models/types.dart';
 import '../../services/api_client.dart';
 import '../../state/auth_controller.dart';
 import '../open_game.dart';
+import '../widgets/artwork_tint.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/game_card.dart';
 import '../widgets/list_editor_sheet.dart';
 import '../widgets/m3_progress.dart';
@@ -19,8 +21,14 @@ import '../widgets/trophy_tier.dart';
 class GameDetailsScreen extends StatefulWidget {
   final String id;
   final CatalogGame? preview;
+  final String? heroTag;
 
-  const GameDetailsScreen({super.key, required this.id, this.preview});
+  const GameDetailsScreen({
+    super.key,
+    required this.id,
+    this.preview,
+    this.heroTag,
+  });
 
   @override
   State<GameDetailsScreen> createState() => _GameDetailsScreenState();
@@ -341,8 +349,6 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-
     if (_isLoading) {
       return _withBack(
         Scaffold(
@@ -400,208 +406,255 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
         : inLibrary
             ? _entry!.status.label.toUpperCase()
             : 'ADD TO LIBRARY';
+    final baseTheme = Theme.of(context);
+    final disabled = expressiveAnimationsDisabled(context);
 
     return _withBack(
-      Scaffold(
-        body: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: 280,
-              leading: IconButton.filledTonal(
-                onPressed: _leave,
-                icon: const Icon(Icons.arrow_back),
-              ),
-              actions: [
-                IconButton.filledTonal(
-                  onPressed: _saving ? null : _toggleFavorite,
-                  icon: Icon(
-                    _entry?.favorite == true
-                        ? Icons.favorite
-                        : Icons.favorite_border,
+      ArtworkTintBuilder(
+        imageUrl: posterUrl ?? banner,
+        builder: (context, artworkScheme) {
+          final activeTheme = artworkScheme == null
+              ? baseTheme
+              : baseTheme.copyWith(
+                  colorScheme: artworkScheme,
+                  scaffoldBackgroundColor: Color.lerp(
+                    baseTheme.colorScheme.surface,
+                    artworkScheme.surfaceContainer,
+                    artworkScheme.brightness == Brightness.dark ? 0.55 : 0.72,
                   ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              flexibleSpace: FlexibleSpaceBar(
-                background: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (banner != null)
-                      CachedNetworkImage(
-                        imageUrl: banner,
-                        fit: BoxFit.cover,
-                      )
-                    else
-                      ColoredBox(color: cs.surfaceContainerHighest),
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black54,
-                            Colors.transparent,
-                            Colors.black87,
-                          ],
-                          stops: [0, 0.4, 1],
+                );
+          return AnimatedTheme(
+            data: activeTheme,
+            duration: disabled
+                ? Duration.zero
+                : const Duration(milliseconds: 360),
+            curve: Curves.easeOutCubic,
+            child: Builder(
+              builder: (context) {
+                final cs = Theme.of(context).colorScheme;
+                final posterContent = ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: 92,
+                    height: 128,
+                    child: posterUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: posterUrl,
+                            fit: isLandscapeArt(posterUrl)
+                                ? BoxFit.contain
+                                : BoxFit.cover,
+                            placeholder: (_, __) =>
+                                const ExpressiveImagePlaceholder(iconSize: 28),
+                            errorWidget: (_, url, __) {
+                              final fallback =
+                                  game.headerUrl ?? game.capsuleUrl;
+                              if (fallback != null && fallback != url) {
+                                return CachedNetworkImage(
+                                  imageUrl: fallback,
+                                  fit: isLandscapeArt(fallback)
+                                      ? BoxFit.contain
+                                      : BoxFit.cover,
+                                );
+                              }
+                              return ColoredBox(
+                                color: cs.surfaceContainerHigh,
+                                child: const Icon(Icons.videogame_asset),
+                              );
+                            },
+                          )
+                        : ColoredBox(
+                            color: cs.surfaceContainerHigh,
+                            child: const Icon(Icons.videogame_asset),
+                          ),
+                  ),
+                );
+
+                return Scaffold(
+                  body: CustomScrollView(
+                    slivers: [
+                      SliverAppBar(
+                        pinned: true,
+                        expandedHeight: 280,
+                        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                        leading: IconButton.filledTonal(
+                          onPressed: _leave,
+                          icon: const Icon(Icons.arrow_back),
                         ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 16,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: SizedBox(
-                              width: 92,
-                              height: 128,
-                              child: posterUrl != null
-                                  ? CachedNetworkImage(
-                                      imageUrl: posterUrl,
-                                      fit: isLandscapeArt(posterUrl)
-                                          ? BoxFit.contain
-                                          : BoxFit.cover,
-                                      errorWidget: (_, url, __) {
-                                        final fallback =
-                                            game.headerUrl ?? game.capsuleUrl;
-                                        if (fallback != null &&
-                                            fallback != url) {
-                                          return CachedNetworkImage(
-                                            imageUrl: fallback,
-                                            fit: isLandscapeArt(fallback)
-                                                ? BoxFit.contain
-                                                : BoxFit.cover,
-                                          );
-                                        }
-                                        return ColoredBox(
-                                          color: cs.surfaceContainerHigh,
-                                          child: const Icon(
-                                            Icons.videogame_asset,
-                                          ),
-                                        );
-                                      },
-                                    )
-                                  : ColoredBox(
-                                      color: cs.surfaceContainerHigh,
-                                      child: const Icon(
-                                        Icons.videogame_asset,
-                                      ),
-                                    ),
+                        actions: [
+                          IconButton.filledTonal(
+                            onPressed: _saving ? null : _toggleFavorite,
+                            icon: AnimatedSwitcher(
+                              duration: disabled
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 220),
+                              transitionBuilder: (child, anim) =>
+                                  ScaleTransition(scale: anim, child: child),
+                              child: Icon(
+                                _entry?.favorite == true
+                                    ? Icons.favorite
+                                    : Icons.favorite_border,
+                                key: ValueKey(_entry?.favorite == true),
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  game.title,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.15,
+                          const SizedBox(width: 8),
+                        ],
+                        flexibleSpace: FlexibleSpaceBar(
+                          background: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (banner != null)
+                                CachedNetworkImage(
+                                  imageUrl: banner,
+                                  fit: BoxFit.cover,
+                                  placeholder: (_, __) =>
+                                      const ExpressiveImagePlaceholder(
+                                    iconSize: 42,
+                                  ),
+                                )
+                              else
+                                ColoredBox(color: cs.surfaceContainerHighest),
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.black54,
+                                      Colors.transparent,
+                                      Theme.of(context)
+                                          .scaffoldBackgroundColor
+                                          .withValues(alpha: 0.94),
+                                    ],
+                                    stops: const [0, 0.38, 1],
                                   ),
                                 ),
-                                const SizedBox(height: 6),
-                                Wrap(
-                                  spacing: 8,
-                                  runSpacing: 4,
+                              ),
+                              Positioned(
+                                left: 16,
+                                right: 16,
+                                bottom: 16,
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    if (_entry != null)
-                                      _chip(_entry!.status.label, cs.primary),
-                                    if (game.releaseDate != null)
-                                      _chip(game.releaseDate!, Colors.white70),
-                                    if (game.metacritic != null)
-                                      _chip(
-                                        '★ ${RatingBadge.labelFor(game.metacritic!)}',
-                                        cs.primary,
+                                    if (widget.heroTag != null)
+                                      Hero(
+                                        tag: widget.heroTag!,
+                                        child: posterContent,
+                                      )
+                                    else
+                                      posterContent,
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            game.title,
+                                            maxLines: 3,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 22,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.15,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Wrap(
+                                            spacing: 8,
+                                            runSpacing: 4,
+                                            children: [
+                                              if (_entry != null)
+                                                _chip(
+                                                  _entry!.status.label,
+                                                  cs.primary,
+                                                ),
+                                              if (game.releaseDate != null)
+                                                _chip(
+                                                  game.releaseDate!,
+                                                  Colors.white70,
+                                                ),
+                                              if (game.metacritic != null)
+                                                _chip(
+                                                  '★ ${RatingBadge.labelFor(game.metacritic!)}',
+                                                  cs.primary,
+                                                ),
+                                              if (_entry?.score != null)
+                                                _chip(
+                                                  'You ${_entry!.score}',
+                                                  Colors.white70,
+                                                ),
+                                              if (_trophyProgress?['found'] ==
+                                                  true)
+                                                InkWell(
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                    999,
+                                                  ),
+                                                  onTap: () => context.push(
+                                                    '/trophies/${widget.id}',
+                                                  ),
+                                                  child: _trophyProgressChip(
+                                                    _trophyProgress!,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ],
                                       ),
-                                    if (_entry?.score != null)
-                                      _chip(
-                                        'You ${_entry!.score}',
-                                        Colors.white70,
-                                      ),
-                                    if (_trophyProgress?['found'] == true)
-                                      InkWell(
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                        onTap: () => context.push(
-                                          '/trophies/${widget.id}',
-                                        ),
-                                        child: _trophyProgressChip(
-                                          _trophyProgress!,
-                                        ),
-                                      ),
+                                    ),
                                   ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (_refreshing)
-              const SliverToBoxAdapter(
-                child: M3LinearProgress(minHeight: 2),
-              ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: _quickAction(
-                            context,
-                            icon: inLibrary
-                                ? Icons.check_circle_rounded
-                                : Icons.add_rounded,
-                            label: addLabel,
-                            primary: true,
-                            radius: const BorderRadius.horizontal(
-                              left: Radius.circular(16),
-                              right: Radius.circular(5),
-                            ),
-                            onTap: _saving ? null : () => _openEditor(),
-                          ),
+                      if (_refreshing)
+                        const SliverToBoxAdapter(
+                          child: M3LinearProgress(minHeight: 2),
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          flex: 2,
-                          child: _quickAction(
-                            context,
-                            icon: _entry?.favorite == true
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            label: _entry?.favorite == true
-                                ? 'FAVORITED'
-                                : 'FAVORITE',
-                            primary: _entry?.favorite == true,
-                            radius: const BorderRadius.horizontal(
-                              left: Radius.circular(5),
-                              right: Radius.circular(16),
-                            ),
-                            onTap: _saving ? null : _toggleFavorite,
-                          ),
-                        ),
-                      ],
-                    ),
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: ExpressiveMorphButton(
+                                      icon: inLibrary
+                                          ? Icons.check_circle_rounded
+                                          : Icons.add_rounded,
+                                      label: addLabel,
+                                      primary: true,
+                                      busy: _saving,
+                                      onTap: _saving
+                                          ? null
+                                          : () => _openEditor(),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    flex: 2,
+                                    child: ExpressiveMorphButton(
+                                      icon: _entry?.favorite == true
+                                          ? Icons.favorite
+                                          : Icons.favorite_border,
+                                      label: _entry?.favorite == true
+                                          ? 'FAVORITED'
+                                          : 'FAVORITE',
+                                      primary: _entry?.favorite == true,
+                                      onTap: _saving ? null : _toggleFavorite,
+                                    ),
+                                  ),
+                                ],
+                              ),
                     if (game.genres.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       Wrap(
@@ -791,6 +844,11 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
         ),
+      );
+              },
+            ),
+          );
+        },
       ),
     );
   }
@@ -842,62 +900,6 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
       context,
       shots: shots,
       index: index,
-    );
-  }
-
-  Widget _quickAction(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required BorderRadius radius,
-    required VoidCallback? onTap,
-    bool primary = false,
-  }) {
-    final cs = Theme.of(context).colorScheme;
-    final bg = primary
-        ? cs.primary.withOpacity(0.14)
-        : cs.surfaceContainerHighest;
-    final fg = primary ? cs.primary : cs.onSurface;
-
-    return Material(
-      color: bg,
-      borderRadius: radius,
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Container(
-          height: 50,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(
-              color: primary
-                  ? cs.primary.withOpacity(0.28)
-                  : cs.outlineVariant,
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: fg),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: fg,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12.5,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 

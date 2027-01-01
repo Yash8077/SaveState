@@ -12,6 +12,7 @@ import 'ui/screens/game_details_screen.dart';
 import 'ui/screens/settings_screen.dart';
 import 'ui/screens/profile_screen.dart';
 import 'ui/screens/wrapped_screen.dart';
+import 'ui/open_game.dart';
 import 'ui/widgets/app_shell.dart';
 import 'models/types.dart';
 
@@ -73,10 +74,22 @@ final router = GoRouter(
     GoRoute(
       path: '/game/:id',
       parentNavigatorKey: _rootKey,
-      builder: (context, state) => GameDetailsScreen(
-        id: state.pathParameters['id']!,
-        preview: state.extra is CatalogGame ? state.extra as CatalogGame : null,
-      ),
+      builder: (context, state) {
+        final extra = state.extra;
+        CatalogGame? preview;
+        String? heroTag;
+        if (extra is GameRouteArgs) {
+          preview = extra.preview;
+          heroTag = extra.heroTag;
+        } else if (extra is CatalogGame) {
+          preview = extra;
+        }
+        return GameDetailsScreen(
+          id: state.pathParameters['id']!,
+          preview: preview,
+          heroTag: heroTag,
+        );
+      },
     ),
   ],
 );
