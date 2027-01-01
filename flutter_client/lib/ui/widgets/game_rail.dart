@@ -35,7 +35,7 @@ class GameRailWidget extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 222,
+            height: 216,
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               scrollDirection: Axis.horizontal,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'floating_scroll_header.dart';
 import 'm3_progress.dart';
 
 bool expressiveAnimationsDisabled(BuildContext context) =>
@@ -231,12 +232,20 @@ RectTween coverHeroRectTween(Rect? begin, Rect? end) =>
     MaterialRectCenterArcTween(begin: begin, end: end);
 
 /// Builds a Hero flight shuttle that keeps the already-decoded source artwork
-/// crisp and smoothly interpolates its corner radius between [cardRadius] and
-/// [detailsRadius] on both push and pop.
+/// crisp, smoothly interpolates its corner radius between [cardRadius] and
+/// [detailsRadius] on both push and pop, and clips beneath any enclosing
+/// [FloatingScrollHeader] sticky title bar so scrolled-under cards never paint
+/// over the header during the flight.
 HeroFlightShuttleBuilder coverHeroFlightShuttle({
   required BorderRadius cardRadius,
   required BorderRadius detailsRadius,
 }) {
+  Rect? globalRectOf(BuildContext ctx) {
+    final ro = ctx.findRenderObject();
+    if (ro is! RenderBox || !ro.attached || !ro.hasSize) return null;
+    return ro.localToGlobal(Offset.zero) & ro.size;
+  }
+
   return (
     BuildContext flightContext,
     Animation<double> animation,
@@ -246,22 +255,91 @@ HeroFlightShuttleBuilder coverHeroFlightShuttle({
   ) {
     final sourceHero = fromHeroContext.widget as Hero;
     final shuttleChild = sourceHero.child;
+    final cardContext = flightDirection == HeroFlightDirection.push
+        ? fromHeroContext
+        : toHeroContext;
+    final detailsContext = flightDirection == HeroFlightDirection.push
+        ? toHeroContext
+        : fromHeroContext;
+
+    final bodyRect = FloatingHeaderBounds.bodyRectOf(cardContext);
+    final cardRect = globalRectOf(cardContext);
+    final detailsRect = globalRectOf(detailsContext);
+    final tuckedUnderHeader = bodyRect != null &&
+        cardRect != null &&
+        cardRect.top < bodyRect.top;
+    final hiddenUnderHeader = bodyRect != null &&
+        cardRect != null &&
+        cardRect.bottom <= bodyRect.top + 4;
+    final rectTween = (tuckedUnderHeader && detailsRect != null)
+        ? coverHeroRectTween(cardRect, detailsRect)
+        : null;
+
     return AnimatedBuilder(
       animation: animation,
       child: shuttleChild,
       builder: (_, child) {
-        final t = Curves.easeOutCubic.transform(animation.value);
+        final rawT = animation.value;
+        final t = Curves.easeOutCubic.transform(rawT);
         final radius = BorderRadius.lerp(cardRadius, detailsRadius, t)!;
+        Widget current = ClipRRect(
+          borderRadius: radius,
+          child: child,
+        );
+
+        if (hiddenUnderHeader) {
+          current = Opacity(
+            opacity: rawT.clamp(0.0, 1.0),
+            child: current,
+          );
+        } else if (tuckedUnderHeader &&
+            bodyRect != null &&
+            detailsRect != null &&
+            rectTween != null) {
+          final flightRect = rectTween.lerp(rawT);
+          if (flightRect != null) {
+            // Keep the shuttle strictly under bodyRect.top near the card; if
+            // the destination poster sits higher than a tall header (e.g.
+            // Discover + SearchBar), release the clip only as it nears details.
+            const releaseStart = 0.65;
+            final detailsTop = detailsRect.top;
+            final headerBottom = bodyRect.top;
+            final clipWorldTop = (detailsTop < headerBottom && rawT > releaseStart)
+                ? headerBottom +
+                    (detailsTop - headerBottom) *
+                        ((rawT - releaseStart) / (1.0 - releaseStart))
+                : headerBottom;
+            final localTop =
+                (clipWorldTop - flightRect.top).clamp(0.0, flightRect.height);
+            if (localTop > 0.0) {
+              current = ClipRect(
+                clipper: _HeroTopClipper(localTop),
+                child: current,
+              );
+            }
+          }
+        }
+
         return Material(
           type: MaterialType.transparency,
-          child: ClipRRect(
-            borderRadius: radius,
-            child: child,
-          ),
+          child: current,
         );
       },
     );
   };
+}
+
+class _HeroTopClipper extends CustomClipper<Rect> {
+  final double top;
+
+  const _HeroTopClipper(this.top);
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTRB(0, top, size.width, size.height);
+
+  @override
+  bool shouldReclip(covariant _HeroTopClipper oldClipper) =>
+      oldClipper.top != top;
 }
 
 /// Smooth rolling counter for numeric stats (hours, sessions, days, scores).

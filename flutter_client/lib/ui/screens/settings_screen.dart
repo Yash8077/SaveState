@@ -528,7 +528,7 @@ class _AppearancePage extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: const Text(
-                'Tint game cards and re-theme Game Details from each game\'s cover art.',
+                'Re-theme Game Details from each game\'s cover art.',
                 style: TextStyle(fontSize: 12),
               ),
               value: theme.perGameDynamicColor,

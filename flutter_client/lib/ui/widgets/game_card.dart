@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../models/artwork_resolver.dart';
 import '../../models/types.dart';
 import '../open_game.dart';
-import 'artwork_tint.dart';
 import 'expressive_motion.dart';
 
 class GameCardWidget extends StatefulWidget {
@@ -52,149 +51,96 @@ class _GameCardWidgetState extends State<GameCardWidget> {
 
     final radius = BorderRadius.circular(16);
 
-    return ArtworkTintBuilder(
-      imageUrl: coverUrl,
-      builder: (context, tint) {
-        final hasTint = tint != null;
-        final footerBg = hasTint
-            ? Color.lerp(cs.surfaceContainerHigh, tint.primaryContainer, 0.72)!
-            : Colors.transparent;
-        final borderCol = hasTint
-            ? tint.primary.withValues(alpha: 0.34)
-            : Colors.transparent;
-        final titleColor = hasTint
-            ? (cs.brightness == Brightness.dark
-                ? Color.lerp(tint.onPrimaryContainer, Colors.white, 0.35)!
-                : tint.onPrimaryContainer)
-            : cs.onSurface;
+    final coverImage = coverUrl != null && coverUrl.isNotEmpty
+        ? CachedNetworkImage(
+            imageUrl: coverUrl,
+            fit: fitFor(coverUrl),
+            memCacheWidth: 360,
+            fadeInDuration: disabled
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
+            placeholder: (_, __) => const ExpressiveImagePlaceholder(),
+            errorWidget: (context, url, error) {
+              final fallbacks = artwork.coverCandidates
+                  .where((u) => u != url)
+                  .toList(growable: false);
+              final next = fallbacks.isEmpty ? null : fallbacks.first;
+              if (next != null) {
+                return CachedNetworkImage(
+                  imageUrl: next,
+                  fit: fitFor(next),
+                  errorWidget: (context, failed, __) {
+                    final remaining = fallbacks
+                        .where((u) => u != failed)
+                        .toList(growable: false);
+                    if (remaining.isNotEmpty) {
+                      return CachedNetworkImage(
+                        imageUrl: remaining.first,
+                        fit: fitFor(remaining.first),
+                        errorWidget: (context, _, ___) =>
+                            missingArt(cs.surfaceContainerHighest),
+                      );
+                    }
+                    return missingArt(cs.surfaceContainerHighest);
+                  },
+                );
+              }
+              return missingArt(cs.surfaceContainerHighest);
+            },
+          )
+        : missingArt(cs.surfaceContainerHighest);
 
-        final coverRadius = hasTint
-            ? const BorderRadius.vertical(top: Radius.circular(15))
-            : radius;
-
-        final coverImage = coverUrl != null && coverUrl.isNotEmpty
-            ? CachedNetworkImage(
-                imageUrl: coverUrl,
-                fit: fitFor(coverUrl),
-                memCacheWidth: 360,
-                fadeInDuration: disabled
-                    ? Duration.zero
-                    : const Duration(milliseconds: 220),
-                placeholder: (_, __) => const ExpressiveImagePlaceholder(),
-                errorWidget: (context, url, error) {
-                  final fallbacks = artwork.coverCandidates
-                      .where((u) => u != url)
-                      .toList(growable: false);
-                  final next = fallbacks.isEmpty ? null : fallbacks.first;
-                  if (next != null) {
-                    return CachedNetworkImage(
-                      imageUrl: next,
-                      fit: fitFor(next),
-                      errorWidget: (context, failed, __) {
-                        final remaining = fallbacks
-                            .where((u) => u != failed)
-                            .toList(growable: false);
-                        if (remaining.isNotEmpty) {
-                          return CachedNetworkImage(
-                            imageUrl: remaining.first,
-                            fit: fitFor(remaining.first),
-                            errorWidget: (context, _, ___) =>
-                                missingArt(cs.surfaceContainerHighest),
-                          );
-                        }
-                        return missingArt(cs.surfaceContainerHighest);
-                      },
-                    );
-                  }
-                  return missingArt(cs.surfaceContainerHighest);
-                },
-              )
-            : missingArt(cs.surfaceContainerHighest);
-
-        final heroCover = AspectRatio(
-          aspectRatio: 3 / 4,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ClipRRect(
-                borderRadius: coverRadius,
-                child: Hero(
-                  tag: _heroTag,
-                  createRectTween: coverHeroRectTween,
-                  flightShuttleBuilder: coverHeroFlightShuttle(
-                    cardRadius: coverRadius,
-                    detailsRadius: BorderRadius.circular(14),
-                  ),
-                  child: coverImage,
-                ),
+    final heroCover = AspectRatio(
+      aspectRatio: 3 / 4,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Hero(
+              tag: _heroTag,
+              createRectTween: coverHeroRectTween,
+              flightShuttleBuilder: coverHeroFlightShuttle(
+                cardRadius: radius,
+                detailsRadius: BorderRadius.circular(14),
               ),
-              if (game.metacritic != null)
-                RatingBadge(
-                  score: game.metacritic!,
-                  accent: tint?.primary,
-                  onAccent: tint?.onPrimary,
-                ),
-            ],
-          ),
-        );
+              child: coverImage,
+            ),
+            if (game.metacritic != null)
+              RatingBadge(score: game.metacritic!),
+          ],
+        ),
+      ),
+    );
 
-        return SizedBox(
-          width: 130,
-          child: ExpressivePressable(
-            pressedScale: 0.955,
-            haptic: true,
-            onTap: () => openGame(context, game, heroTag: _heroTag),
-            child: AnimatedContainer(
-              duration: disabled
-                  ? Duration.zero
-                  : const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic,
-              decoration: BoxDecoration(
-                color: hasTint ? footerBg : Colors.transparent,
-                borderRadius: radius,
-                boxShadow: hasTint
-                    ? [
-                        BoxShadow(
-                          color: tint.primary.withValues(alpha: 0.16),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
-                        ),
-                      ]
-                    : null,
-              ),
-              foregroundDecoration: hasTint
-                  ? BoxDecoration(
-                      borderRadius: radius,
-                      border: Border.all(color: borderCol, width: 1.0),
-                    )
-                  : null,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  heroCover,
-                  Padding(
-                    padding: hasTint
-                        ? const EdgeInsets.fromLTRB(9, 7, 9, 8)
-                        : const EdgeInsets.fromLTRB(0, 8, 0, 0),
-                    child: Text(
-                      game.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontSize: hasTint ? 12.2 : 13,
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                        color: titleColor,
-                      ),
-                    ),
-                  ),
-                ],
+    return SizedBox(
+      width: 130,
+      child: ExpressivePressable(
+        pressedScale: 0.955,
+        haptic: true,
+        onTap: () => openGame(context, game, heroTag: _heroTag),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            heroCover,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 0),
+              child: Text(
+                game.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                  color: cs.onSurface,
+                ),
               ),
             ),
-          ),
-        );
-      },
+          ],
+        ),
+      ),
     );
   }
 }
