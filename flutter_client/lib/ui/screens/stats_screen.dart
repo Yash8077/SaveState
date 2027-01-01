@@ -12,6 +12,7 @@ import '../../models/types.dart';
 import '../../models/wrapped_loader.dart';
 import '../../services/api_client.dart';
 import '../auth_ready_load.dart';
+import '../open_game.dart';
 import '../widgets/account_sheet.dart';
 import '../widgets/expressive_motion.dart';
 import '../widgets/floating_scroll_header.dart';
@@ -225,10 +226,20 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
   String? _catalogId(Map<String, dynamic> row) =>
       row['catalogId']?.toString() ?? row['catalog_id']?.toString();
 
-  void _openGame(Map<String, dynamic> row) {
+  void _openGame(Map<String, dynamic> row, {String? heroTag}) {
     final id = _catalogId(row);
     if (id != null && id.isNotEmpty) {
-      context.push('/game/$id');
+      openGameId(
+        context,
+        id,
+        title: row['titleName']?.toString(),
+        coverUrl: _cover(row) ??
+            row['coverUrl']?.toString() ??
+            row['cover_url']?.toString(),
+        headerUrl:
+            row['headerUrl']?.toString() ?? row['header_url']?.toString(),
+        heroTag: heroTag,
+      );
       return;
     }
 
@@ -687,13 +698,25 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
               itemBuilder: (context, index) {
                 final game = games[index];
                 final cover = _cover(game);
+                final id = _catalogId(game);
+                final heroTag = (id != null && id.isNotEmpty)
+                    ? 'st-mp-${identityHashCode(this)}-$index-$id'
+                    : null;
                 final seconds = (game['seconds'] as num?)?.toInt() ?? 0;
+                final coverChild = cover != null
+                    ? CachedNetworkImage(
+                        imageUrl: cover,
+                        fit: BoxFit.cover,
+                      )
+                    : ColoredBox(
+                        color: scheme.surfaceContainerHighest,
+                      );
                 return SizedBox(
                   width: 138,
                   child: Material(
                     type: MaterialType.transparency,
                     child: InkWell(
-                      onTap: () => _openGame(game),
+                      onTap: () => _openGame(game, heroTag: heroTag),
                       borderRadius: BorderRadius.circular(18),
                       child: Ink(
                       decoration: BoxDecoration(
@@ -705,15 +728,18 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            if (cover != null)
-                              CachedNetworkImage(
-                                imageUrl: cover,
-                                fit: BoxFit.cover,
+                            if (heroTag != null)
+                              Hero(
+                                tag: heroTag,
+                                createRectTween: coverHeroRectTween,
+                                flightShuttleBuilder: coverHeroFlightShuttle(
+                                  cardRadius: BorderRadius.circular(18),
+                                  detailsRadius: BorderRadius.circular(14),
+                                ),
+                                child: coverChild,
                               )
                             else
-                              ColoredBox(
-                                color: scheme.surfaceContainerHighest,
-                              ),
+                              coverChild,
                             DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
@@ -1252,23 +1278,30 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
               ),
             ),
             const SizedBox(height: 9),
-            ...rows.map(
-              (row) => Padding(
-                padding: EdgeInsets.only(bottom: mobile ? 9 : 7),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    onTap: () => _openGame(row),
-                    borderRadius: BorderRadius.circular(15),
-                    child: Ink(
-                    padding: EdgeInsets.all(mobile ? 9 : 7),
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainer,
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    child: Row(
-                      children: [
-                        _thumb(row, scheme),
+            for (var i = 0; i < rows.length; i++)
+              Builder(
+                builder: (context) {
+                  final row = rows[i];
+                  final id = _catalogId(row);
+                  final heroTag = (id != null && id.isNotEmpty)
+                      ? 'st-day-${identityHashCode(this)}-$_selectedDate-$i-$id'
+                      : null;
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: mobile ? 9 : 7),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        onTap: () => _openGame(row, heroTag: heroTag),
+                        borderRadius: BorderRadius.circular(15),
+                        child: Ink(
+                          padding: EdgeInsets.all(mobile ? 9 : 7),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainer,
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Row(
+                            children: [
+                              _thumb(row, scheme, heroTag: heroTag),
                         const SizedBox(width: 11),
                         Expanded(
                           child: Column(
@@ -1305,48 +1338,65 @@ class _StatsScreenState extends State<StatsScreen> with AuthReadyLoad {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(width: 5),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: scheme.onSurfaceVariant,
+                              const SizedBox(width: 5),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-                ),
+                  );
+                },
               ),
-            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _thumb(Map<String, dynamic> row, ColorScheme scheme) {
+  Widget _thumb(
+    Map<String, dynamic> row,
+    ColorScheme scheme, {
+    String? heroTag,
+  }) {
     final cover = _cover(row);
     final mobile = MediaQuery.sizeOf(context).width < 600;
     final size = mobile ? 52.0 : 44.0;
+    final radius = BorderRadius.circular(mobile ? 13 : 11);
+    final image = cover != null
+        ? CachedNetworkImage(
+            imageUrl: cover,
+            fit: BoxFit.cover,
+          )
+        : ColoredBox(
+            color: scheme.primaryContainer,
+            child: Icon(
+              Icons.sports_esports_rounded,
+              color: scheme.onPrimaryContainer,
+              size: 20,
+            ),
+          );
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(mobile ? 13 : 11),
+      borderRadius: radius,
       child: SizedBox(
         width: size,
         height: size,
-        child: cover != null
-            ? CachedNetworkImage(
-                imageUrl: cover,
-                fit: BoxFit.cover,
-              )
-            : ColoredBox(
-                color: scheme.primaryContainer,
-                child: Icon(
-                  Icons.sports_esports_rounded,
-                  color: scheme.onPrimaryContainer,
-                  size: 20,
+        child: heroTag != null
+            ? Hero(
+                tag: heroTag,
+                createRectTween: coverHeroRectTween,
+                flightShuttleBuilder: coverHeroFlightShuttle(
+                  cardRadius: radius,
+                  detailsRadius: BorderRadius.circular(14),
                 ),
-              ),
+                child: image,
+              )
+            : image,
       ),
     );
   }

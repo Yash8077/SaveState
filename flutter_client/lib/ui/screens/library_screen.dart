@@ -10,6 +10,7 @@ import '../../services/api_client.dart';
 import '../auth_ready_load.dart';
 import '../open_game.dart';
 import '../widgets/account_sheet.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/floating_scroll_header.dart';
 import '../widgets/game_card.dart';
 import '../widgets/m3_progress.dart';
@@ -697,6 +698,46 @@ class _LibraryScreenState extends State<LibraryScreen> with AuthReadyLoad {
             final formattedCoverUrl = entry.coverUrl != null
                 ? (normalizeArtUrl(entry.coverUrl) ?? '')
                 : (normalizeArtUrl(entry.headerUrl) ?? '');
+            final heroTag =
+                'lib-${identityHashCode(this)}-$index-${entry.catalogId}';
+            final coverWidget = formattedCoverUrl.isNotEmpty
+                ? CachedNetworkImage(
+                    imageUrl: formattedCoverUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (context, url) => Container(
+                      color: colorScheme.surfaceContainerHighest,
+                      child: Center(
+                        child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: M3Loading(
+                            size: 24,
+                            color: colorScheme.primary.withOpacity(0.6),
+                          ),
+                        ),
+                      ),
+                    ),
+                    errorWidget: (context, url, error) => Container(
+                      color: colorScheme.surfaceContainerHighest,
+                      child: Center(
+                        child: Icon(
+                          Icons.videogame_asset_outlined,
+                          size: 36,
+                          color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                        ),
+                      ),
+                    ),
+                  )
+                : Container(
+                    color: colorScheme.surfaceContainerHighest,
+                    child: Center(
+                      child: Icon(
+                        Icons.videogame_asset_outlined,
+                        size: 36,
+                        color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                      ),
+                    ),
+                  );
 
             return Card(
               margin: EdgeInsets.zero,
@@ -717,6 +758,7 @@ class _LibraryScreenState extends State<LibraryScreen> with AuthReadyLoad {
                   title: entry.title,
                   coverUrl: entry.coverUrl,
                   headerUrl: entry.headerUrl,
+                  heroTag: heroTag,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -725,50 +767,17 @@ class _LibraryScreenState extends State<LibraryScreen> with AuthReadyLoad {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          formattedCoverUrl.isNotEmpty
-                              ? CachedNetworkImage(
-                                  imageUrl: formattedCoverUrl,
-                                  fit: BoxFit.cover,
-                                  placeholder: (context, url) => Container(
-                                    color:
-                                        colorScheme.surfaceContainerHighest,
-                                    child: Center(
-                                      child: SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: M3Loading(
-                                          size: 24,
-                                          color: colorScheme.primary
-                                              .withOpacity(0.6),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  errorWidget: (context, url, error) =>
-                                      Container(
-                                    color:
-                                        colorScheme.surfaceContainerHighest,
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.videogame_asset_outlined,
-                                        size: 36,
-                                        color: colorScheme.onSurfaceVariant
-                                            .withOpacity(0.4),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              : Container(
-                                  color: colorScheme.surfaceContainerHighest,
-                                  child: Center(
-                                    child: Icon(
-                                      Icons.videogame_asset_outlined,
-                                      size: 36,
-                                      color: colorScheme.onSurfaceVariant
-                                          .withOpacity(0.4),
-                                    ),
-                                  ),
-                                ),
+                          Hero(
+                            tag: heroTag,
+                            createRectTween: coverHeroRectTween,
+                            flightShuttleBuilder: coverHeroFlightShuttle(
+                              cardRadius: const BorderRadius.vertical(
+                                top: Radius.circular(16),
+                              ),
+                              detailsRadius: BorderRadius.circular(14),
+                            ),
+                            child: coverWidget,
+                          ),
                           // Top gradient for badge contrast
                           Positioned(
                             top: 0,

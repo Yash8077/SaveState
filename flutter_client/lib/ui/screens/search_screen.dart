@@ -7,6 +7,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/types.dart';
 import '../../services/api_client.dart';
 import '../open_game.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/game_card.dart';
 import '../widgets/m3_progress.dart';
 
@@ -204,20 +205,55 @@ class _SearchScreenState extends State<SearchScreen> {
           itemCount: _results.length,
           itemBuilder: (context, index) {
             final game = _results[index];
-            return _buildGameCard(game, colorScheme);
+            return _buildGameCard(game, index, colorScheme);
           },
         );
       },
     );
   }
 
-  Widget _buildGameCard(CatalogGame game, ColorScheme colorScheme) {
+  Widget _buildGameCard(
+    CatalogGame game,
+    int index,
+    ColorScheme colorScheme,
+  ) {
     final coverUrl = game.artUrl;
+    final heroTag = 'srch-${identityHashCode(this)}-$index-${game.id}';
+    final coverWidget = Container(
+      color: colorScheme.surfaceContainerHighest,
+      child: coverUrl != null
+          ? CachedNetworkImage(
+              imageUrl: coverUrl,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => Container(
+                color: colorScheme.surfaceContainerHighest,
+                child: const Center(
+                  child: SizedBox(
+                    width: 20.0,
+                    height: 20.0,
+                    child: M3Loading(size: 20),
+                  ),
+                ),
+              ),
+              errorWidget: (context, url, error) => Center(
+                child: Icon(
+                  Icons.broken_image_rounded,
+                  color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                ),
+              ),
+            )
+          : Center(
+              child: Icon(
+                Icons.broken_image_rounded,
+                color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+              ),
+            ),
+    );
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => openGame(context, game),
+        onTap: () => openGame(context, game, heroTag: heroTag),
         borderRadius: BorderRadius.circular(14.0),
         child: Container(
           decoration: BoxDecoration(
@@ -243,37 +279,16 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Container(
-                      color: colorScheme.surfaceContainerHighest,
-                      child: coverUrl != null
-                          ? CachedNetworkImage(
-                              imageUrl: coverUrl,
-                              fit: BoxFit.cover,
-                              placeholder: (context, url) => Container(
-                                color: colorScheme.surfaceContainerHighest,
-                                child: const Center(
-                                  child: SizedBox(
-                                    width: 20.0,
-                                    height: 20.0,
-                                    child: M3Loading(size: 20),
-                                  ),
-                                ),
-                              ),
-                              errorWidget: (context, url, error) => Center(
-                                child: Icon(
-                                  Icons.broken_image_rounded,
-                                  color: colorScheme.onSurfaceVariant.withOpacity(0.4),
-                                  size: 28.0,
-                                ),
-                              ),
-                            )
-                          : Center(
-                              child: Icon(
-                                Icons.videogame_asset_rounded,
-                                color: colorScheme.onSurfaceVariant.withOpacity(0.3),
-                                size: 32.0,
-                              ),
-                            ),
+                    Hero(
+                      tag: heroTag,
+                      createRectTween: coverHeroRectTween,
+                      flightShuttleBuilder: coverHeroFlightShuttle(
+                        cardRadius: const BorderRadius.vertical(
+                          top: Radius.circular(14.0),
+                        ),
+                        detailsRadius: BorderRadius.circular(14.0),
+                      ),
+                      child: coverWidget,
                     ),
                     if (game.metacritic != null)
                       RatingBadge(score: game.metacritic!),

@@ -9,6 +9,7 @@ import '../../models/types.dart';
 import '../../services/api_client.dart';
 import '../../state/auth_controller.dart';
 import '../open_game.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/game_card.dart';
 import '../widgets/m3_progress.dart';
 import '../widgets/profile_editor.dart';
@@ -616,7 +617,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               for (var i = 0; i < preview.length; i++) ...[
                 if (i > 0) Divider(height: 1, color: cs.outlineVariant.withValues(alpha: 0.4)),
-                _beatenRow(cs, preview[i]),
+                _beatenRow(cs, preview[i], i),
               ],
             ],
           ),
@@ -625,14 +626,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ];
   }
 
-  Widget _beatenRow(ColorScheme cs, GameEntry entry) {
+  Widget _beatenRow(ColorScheme cs, GameEntry entry, int index) {
     final cover = normalizeArtUrl(entry.coverUrl) ??
         normalizeArtUrl(entry.headerUrl);
+    final heroTag = 'prof-${identityHashCode(this)}-$index-${entry.catalogId}';
     final bits = [
       if (entry.score != null) '${entry.score}/10',
       if (entry.hours != null) '${entry.hours}h',
       formatDmy(entry.finishedAt),
     ].where((s) => s.isNotEmpty).join(' · ');
+    final coverChild = cover == null
+        ? ColoredBox(color: cs.surfaceContainerHighest)
+        : CachedNetworkImage(
+            imageUrl: cover,
+            fit: BoxFit.cover,
+            memCacheWidth: 120,
+          );
     return ListTile(
       onTap: () => openGameId(
         context,
@@ -640,19 +649,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         title: entry.title,
         coverUrl: entry.coverUrl,
         headerUrl: entry.headerUrl,
+        heroTag: heroTag,
       ),
-      leading: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: 40,
-          height: 56,
-          child: cover == null
-              ? ColoredBox(color: cs.surfaceContainerHighest)
-              : CachedNetworkImage(
-                  imageUrl: cover,
-                  fit: BoxFit.cover,
-                  memCacheWidth: 120,
-                ),
+      leading: SizedBox(
+        width: 40,
+        height: 56,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Hero(
+            tag: heroTag,
+            createRectTween: coverHeroRectTween,
+            flightShuttleBuilder: coverHeroFlightShuttle(
+              cardRadius: BorderRadius.circular(8),
+              detailsRadius: BorderRadius.circular(14),
+            ),
+            child: coverChild,
+          ),
         ),
       ),
       title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),

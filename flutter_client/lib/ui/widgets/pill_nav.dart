@@ -73,8 +73,8 @@ class PillNav extends StatelessWidget {
                   : const Duration(milliseconds: 260),
               curve: Curves.easeOutCubic,
               padding: EdgeInsets.symmetric(
-                horizontal: vertical ? 8 : (isExpanded ? 8 : 6),
-                vertical: vertical ? 10 : (isExpanded ? 7 : 5),
+                horizontal: vertical ? 8 : (isExpanded ? 8 : 7),
+                vertical: vertical ? 10 : (isExpanded ? 8 : 6),
               ),
               child: vertical
                   ? _buildVerticalRail(cs, disabled)
@@ -87,7 +87,7 @@ class PillNav extends StatelessWidget {
 
     if (vertical) return pill;
     return AnimatedScale(
-      scale: disabled || isExpanded ? 1.0 : 0.86,
+      scale: disabled || isExpanded ? 1.0 : 0.94,
       duration: disabled
           ? Duration.zero
           : Duration(milliseconds: isExpanded ? 380 : 300),
@@ -272,26 +272,26 @@ class _HorizontalPillButton extends StatelessWidget {
               ? Duration.zero
               : const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
-          height: showLabel ? 44 : 40,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
+          height: showLabel ? 48 : 44,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
           padding: EdgeInsets.symmetric(
-            horizontal: selected ? (showLabel ? 13 : 9) : (showLabel ? 10 : 8),
+            horizontal: selected ? (showLabel ? 14 : 12) : 10,
           ),
           decoration: BoxDecoration(
             color: selected ? cs.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(24),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               AnimatedScale(
-                scale: disabled || !selected ? 1.0 : (showLabel ? 1.08 : 1.02),
+                scale: disabled || !selected ? 1.0 : (showLabel ? 1.08 : 1.03),
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutBack,
                 child: Icon(
                   selected ? destination.selectedIcon : destination.icon,
                   color: selected ? cs.onPrimary : cs.onSurfaceVariant,
-                  size: showLabel ? 22 : 21,
+                  size: showLabel ? 24 : 23,
                 ),
               ),
               AnimatedSize(
@@ -314,7 +314,7 @@ class _HorizontalPillButton extends StatelessWidget {
                             overflow: TextOverflow.clip,
                             style: TextStyle(
                               color: cs.onPrimary,
-                              fontSize: 12.5,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.1,
                             ),

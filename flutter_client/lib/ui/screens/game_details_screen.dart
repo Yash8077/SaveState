@@ -35,6 +35,8 @@ class GameDetailsScreen extends StatefulWidget {
 }
 
 class _GameDetailsScreenState extends State<GameDetailsScreen> {
+  static int _nextHeroSeed = 0;
+  late final int _heroSeed = _nextHeroSeed++;
   CatalogDetails? _game;
   GameEntry? _entry;
   bool _isLoading = true;
@@ -689,6 +691,8 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                   rails: game.related,
                   title: 'Prequels, sequels & DLC',
                   ids: _RelationsRail.sequelDlcIds,
+                  heroSeed: _heroSeed,
+                  railTag: 'sd',
                 ),
               )
             else if (_relatedLoading)
@@ -841,6 +845,8 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                   rails: game.related,
                   title: 'Similar games',
                   ids: _RelationsRail.relatedIds,
+                  heroSeed: _heroSeed,
+                  railTag: 'rel',
                 ),
               )
             else if (_relatedLoading)
@@ -1161,11 +1167,15 @@ class _RelationsRail extends StatelessWidget {
   final List<FeaturedRail> rails;
   final String title;
   final Set<String> ids;
+  final int heroSeed;
+  final String railTag;
 
   const _RelationsRail({
     required this.rails,
     required this.title,
     required this.ids,
+    required this.heroSeed,
+    required this.railTag,
   });
 
   static const sequelDlcIds = <String>{
@@ -1246,10 +1256,24 @@ class _RelationsRail extends StatelessWidget {
               separatorBuilder: (_, __) => const SizedBox(width: 10),
               itemBuilder: (context, i) {
                 final item = cards[i];
+                final heroTag =
+                    'rel-$heroSeed-$railTag-$i-${item.game.id}';
+                final artWidget = item.game.artUrl != null
+                    ? CachedNetworkImage(
+                        imageUrl: item.game.artUrl!,
+                        fit: BoxFit.cover,
+                      )
+                    : ColoredBox(
+                        color: cs.surfaceContainerHighest,
+                      );
                 return SizedBox(
                   width: 108,
                   child: InkWell(
-                    onTap: () => openGame(context, item.game),
+                    onTap: () => openGame(
+                      context,
+                      item.game,
+                      heroTag: heroTag,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1261,14 +1285,15 @@ class _RelationsRail extends StatelessWidget {
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(10),
-                                child: item.game.artUrl != null
-                                    ? CachedNetworkImage(
-                                        imageUrl: item.game.artUrl!,
-                                        fit: BoxFit.cover,
-                                      )
-                                    : ColoredBox(
-                                        color: cs.surfaceContainerHighest,
-                                      ),
+                                child: Hero(
+                                  tag: heroTag,
+                                  createRectTween: coverHeroRectTween,
+                                  flightShuttleBuilder: coverHeroFlightShuttle(
+                                    cardRadius: BorderRadius.circular(10),
+                                    detailsRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: artWidget,
+                                ),
                               ),
                               Positioned(
                                 top: 6,
