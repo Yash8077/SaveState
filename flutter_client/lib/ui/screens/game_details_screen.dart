@@ -432,40 +432,50 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
             child: Builder(
               builder: (context) {
                 final cs = Theme.of(context).colorScheme;
-                final posterContent = ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    width: 92,
-                    height: 128,
-                    child: posterUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: posterUrl,
-                            fit: isLandscapeArt(posterUrl)
-                                ? BoxFit.contain
-                                : BoxFit.cover,
-                            placeholder: (_, __) =>
-                                const ExpressiveImagePlaceholder(iconSize: 28),
-                            errorWidget: (_, url, __) {
-                              final fallback =
-                                  game.headerUrl ?? game.capsuleUrl;
-                              if (fallback != null && fallback != url) {
-                                return CachedNetworkImage(
-                                  imageUrl: fallback,
-                                  fit: isLandscapeArt(fallback)
-                                      ? BoxFit.contain
-                                      : BoxFit.cover,
-                                );
-                              }
-                              return ColoredBox(
-                                color: cs.surfaceContainerHigh,
-                                child: const Icon(Icons.videogame_asset),
-                              );
-                            },
-                          )
-                        : ColoredBox(
+                final posterImage = posterUrl != null
+                    ? CachedNetworkImage(
+                        imageUrl: posterUrl,
+                        fit: isLandscapeArt(posterUrl)
+                            ? BoxFit.contain
+                            : BoxFit.cover,
+                        placeholder: (_, __) =>
+                            const ExpressiveImagePlaceholder(iconSize: 28),
+                        errorWidget: (_, url, __) {
+                          final fallback = game.headerUrl ?? game.capsuleUrl;
+                          if (fallback != null && fallback != url) {
+                            return CachedNetworkImage(
+                              imageUrl: fallback,
+                              fit: isLandscapeArt(fallback)
+                                  ? BoxFit.contain
+                                  : BoxFit.cover,
+                            );
+                          }
+                          return ColoredBox(
                             color: cs.surfaceContainerHigh,
                             child: const Icon(Icons.videogame_asset),
-                          ),
+                          );
+                        },
+                      )
+                    : ColoredBox(
+                        color: cs.surfaceContainerHigh,
+                        child: const Icon(Icons.videogame_asset),
+                      );
+                final posterContent = SizedBox(
+                  width: 92,
+                  height: 128,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: widget.heroTag != null
+                        ? Hero(
+                            tag: widget.heroTag!,
+                            createRectTween: coverHeroRectTween,
+                            flightShuttleBuilder: coverHeroFlightShuttle(
+                              cardRadius: BorderRadius.circular(16),
+                              detailsRadius: BorderRadius.circular(14),
+                            ),
+                            child: posterImage,
+                          )
+                        : posterImage,
                   ),
                 );
 
@@ -537,13 +547,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    if (widget.heroTag != null)
-                                      Hero(
-                                        tag: widget.heroTag!,
-                                        child: posterContent,
-                                      )
-                                    else
-                                      posterContent,
+                                    posterContent,
                                     const SizedBox(width: 14),
                                     Expanded(
                                       child: Column(
@@ -633,6 +637,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                           : Icons.add_rounded,
                                       label: addLabel,
                                       primary: true,
+                                      selected: inLibrary,
                                       busy: _saving,
                                       onTap: _saving
                                           ? null
@@ -650,6 +655,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                           ? 'FAVORITED'
                                           : 'FAVORITE',
                                       primary: _entry?.favorite == true,
+                                      selected: _entry?.favorite == true,
                                       onTap: _saving ? null : _toggleFavorite,
                                     ),
                                   ),

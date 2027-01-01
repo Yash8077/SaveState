@@ -9,6 +9,7 @@ import '../../services/api_client.dart';
 import '../../state/home_layout_controller.dart';
 import '../open_game.dart';
 import '../widgets/account_sheet.dart';
+import '../widgets/expressive_motion.dart';
 import '../widgets/floating_scroll_header.dart';
 import '../widgets/game_card.dart';
 import '../widgets/game_rail.dart';
@@ -355,10 +356,20 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           itemBuilder: (context, index) {
             final game = _results[index];
             final coverUrl = game.artUrl;
+            final heroTag = 'ds-${identityHashCode(this)}-$index-${game.id}';
+            final image = coverUrl != null
+                ? CachedNetworkImage(
+                    imageUrl: coverUrl,
+                    fit: BoxFit.cover,
+                  )
+                : ColoredBox(
+                    color: colorScheme.surfaceContainerHighest,
+                    child: const Icon(Icons.videogame_asset_rounded),
+                  );
             return Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: () => openGame(context, game),
+                onTap: () => openGame(context, game, heroTag: heroTag),
                 borderRadius: BorderRadius.circular(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,15 +380,15 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            coverUrl != null
-                                ? CachedNetworkImage(
-                                    imageUrl: coverUrl,
-                                    fit: BoxFit.cover,
-                                  )
-                                : ColoredBox(
-                                    color: colorScheme.surfaceContainerHighest,
-                                    child: const Icon(Icons.videogame_asset_rounded),
-                                  ),
+                            Hero(
+                              tag: heroTag,
+                              createRectTween: coverHeroRectTween,
+                              flightShuttleBuilder: coverHeroFlightShuttle(
+                                cardRadius: BorderRadius.circular(14),
+                                detailsRadius: BorderRadius.circular(14),
+                              ),
+                              child: image,
+                            ),
                             if (game.metacritic != null)
                               RatingBadge(score: game.metacritic!),
                           ],

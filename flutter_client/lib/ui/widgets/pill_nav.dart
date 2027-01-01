@@ -27,6 +27,7 @@ class PillNav extends StatelessWidget {
   final List<PillDestination> destinations;
   final ValueChanged<int> onSelect;
   final Widget? account;
+  final bool expanded;
 
   const PillNav({
     super.key,
@@ -35,6 +36,7 @@ class PillNav extends StatelessWidget {
     required this.destinations,
     required this.onSelect,
     this.account,
+    this.expanded = true,
   });
 
   @override
@@ -42,8 +44,9 @@ class PillNav extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final vertical = axis == Axis.vertical;
     final disabled = expressiveAnimationsDisabled(context);
+    final isExpanded = vertical || expanded;
 
-    return Material(
+    final pill = Material(
       color: Colors.transparent,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(40),
@@ -64,18 +67,32 @@ class PillNav extends StatelessWidget {
                 ),
               ],
             ),
-            child: Padding(
+            child: AnimatedPadding(
+              duration: disabled
+                  ? Duration.zero
+                  : const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
               padding: EdgeInsets.symmetric(
-                horizontal: vertical ? 8 : 8,
-                vertical: vertical ? 10 : 7,
+                horizontal: vertical ? 8 : (isExpanded ? 8 : 6),
+                vertical: vertical ? 10 : (isExpanded ? 7 : 5),
               ),
               child: vertical
                   ? _buildVerticalRail(cs, disabled)
-                  : _buildHorizontalPill(cs, disabled),
+                  : _buildHorizontalPill(cs, disabled, isExpanded),
             ),
           ),
         ),
       ),
+    );
+
+    if (vertical) return pill;
+    return AnimatedScale(
+      scale: disabled || isExpanded ? 1.0 : 0.86,
+      duration: disabled
+          ? Duration.zero
+          : Duration(milliseconds: isExpanded ? 380 : 300),
+      curve: Curves.easeOutBack,
+      child: pill,
     );
   }
 
@@ -146,7 +163,11 @@ class PillNav extends StatelessWidget {
     );
   }
 
-  Widget _buildHorizontalPill(ColorScheme cs, bool disabled) {
+  Widget _buildHorizontalPill(
+    ColorScheme cs,
+    bool disabled,
+    bool showLabel,
+  ) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -170,6 +191,7 @@ class PillNav extends StatelessWidget {
           _HorizontalPillButton(
             destination: destinations[i],
             selected: i == index,
+            showLabel: showLabel,
             disabled: disabled,
             onTap: () => onSelect(i),
           ),
@@ -221,12 +243,14 @@ class _RailIconButton extends StatelessWidget {
 class _HorizontalPillButton extends StatelessWidget {
   final PillDestination destination;
   final bool selected;
+  final bool showLabel;
   final bool disabled;
   final VoidCallback onTap;
 
   const _HorizontalPillButton({
     required this.destination,
     required this.selected,
+    required this.showLabel,
     required this.disabled,
     required this.onTap,
   });
@@ -234,6 +258,7 @@ class _HorizontalPillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final revealLabel = selected && showLabel;
     return Tooltip(
       message: destination.label,
       child: GestureDetector(
@@ -247,9 +272,11 @@ class _HorizontalPillButton extends StatelessWidget {
               ? Duration.zero
               : const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
-          height: 44,
+          height: showLabel ? 44 : 40,
           margin: const EdgeInsets.symmetric(horizontal: 2),
-          padding: EdgeInsets.symmetric(horizontal: selected ? 13 : 10),
+          padding: EdgeInsets.symmetric(
+            horizontal: selected ? (showLabel ? 13 : 9) : (showLabel ? 10 : 8),
+          ),
           decoration: BoxDecoration(
             color: selected ? cs.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(22),
@@ -258,13 +285,13 @@ class _HorizontalPillButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               AnimatedScale(
-                scale: disabled || !selected ? 1.0 : 1.08,
+                scale: disabled || !selected ? 1.0 : (showLabel ? 1.08 : 1.02),
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutBack,
                 child: Icon(
                   selected ? destination.selectedIcon : destination.icon,
                   color: selected ? cs.onPrimary : cs.onSurfaceVariant,
-                  size: 22,
+                  size: showLabel ? 22 : 21,
                 ),
               ),
               AnimatedSize(
@@ -272,23 +299,29 @@ class _HorizontalPillButton extends StatelessWidget {
                     ? Duration.zero
                     : const Duration(milliseconds: 260),
                 curve: Curves.easeOutCubic,
-                child: selected
-                    ? Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Text(
-                          destination.label,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                            color: cs.onPrimary,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.1,
+                child: AnimatedOpacity(
+                  opacity: revealLabel ? 1.0 : 0.0,
+                  duration: disabled
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  child: revealLabel
+                      ? Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text(
+                            destination.label,
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              color: cs.onPrimary,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.1,
+                            ),
                           ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
+                        )
+                      : const SizedBox.shrink(),
+                ),
               ),
             ],
           ),

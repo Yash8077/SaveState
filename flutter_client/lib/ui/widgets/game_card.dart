@@ -68,50 +68,66 @@ class _GameCardWidgetState extends State<GameCardWidget> {
                 : tint.onPrimaryContainer)
             : cs.onSurface;
 
-        final coverBox = AspectRatio(
+        final coverRadius = hasTint
+            ? const BorderRadius.vertical(top: Radius.circular(15))
+            : radius;
+
+        final coverImage = coverUrl != null && coverUrl.isNotEmpty
+            ? CachedNetworkImage(
+                imageUrl: coverUrl,
+                fit: fitFor(coverUrl),
+                memCacheWidth: 360,
+                fadeInDuration: disabled
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                placeholder: (_, __) => const ExpressiveImagePlaceholder(),
+                errorWidget: (context, url, error) {
+                  final fallbacks = artwork.coverCandidates
+                      .where((u) => u != url)
+                      .toList(growable: false);
+                  final next = fallbacks.isEmpty ? null : fallbacks.first;
+                  if (next != null) {
+                    return CachedNetworkImage(
+                      imageUrl: next,
+                      fit: fitFor(next),
+                      errorWidget: (context, failed, __) {
+                        final remaining = fallbacks
+                            .where((u) => u != failed)
+                            .toList(growable: false);
+                        if (remaining.isNotEmpty) {
+                          return CachedNetworkImage(
+                            imageUrl: remaining.first,
+                            fit: fitFor(remaining.first),
+                            errorWidget: (context, _, ___) =>
+                                missingArt(cs.surfaceContainerHighest),
+                          );
+                        }
+                        return missingArt(cs.surfaceContainerHighest);
+                      },
+                    );
+                  }
+                  return missingArt(cs.surfaceContainerHighest);
+                },
+              )
+            : missingArt(cs.surfaceContainerHighest);
+
+        final heroCover = AspectRatio(
           aspectRatio: 3 / 4,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (coverUrl != null && coverUrl.isNotEmpty)
-                CachedNetworkImage(
-                  imageUrl: coverUrl,
-                  fit: fitFor(coverUrl),
-                  memCacheWidth: 360,
-                  fadeInDuration: disabled
-                      ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  placeholder: (_, __) => const ExpressiveImagePlaceholder(),
-                  errorWidget: (context, url, error) {
-                    final fallbacks = artwork.coverCandidates
-                        .where((u) => u != url)
-                        .toList(growable: false);
-                    final next = fallbacks.isEmpty ? null : fallbacks.first;
-                    if (next != null) {
-                      return CachedNetworkImage(
-                        imageUrl: next,
-                        fit: fitFor(next),
-                        errorWidget: (context, failed, __) {
-                          final remaining = fallbacks
-                              .where((u) => u != failed)
-                              .toList(growable: false);
-                          if (remaining.isNotEmpty) {
-                            return CachedNetworkImage(
-                              imageUrl: remaining.first,
-                              fit: fitFor(remaining.first),
-                              errorWidget: (context, _, ___) =>
-                                  missingArt(cs.surfaceContainerHighest),
-                            );
-                          }
-                          return missingArt(cs.surfaceContainerHighest);
-                        },
-                      );
-                    }
-                    return missingArt(cs.surfaceContainerHighest);
-                  },
-                )
-              else
-                missingArt(cs.surfaceContainerHighest),
+              ClipRRect(
+                borderRadius: coverRadius,
+                child: Hero(
+                  tag: _heroTag,
+                  createRectTween: coverHeroRectTween,
+                  flightShuttleBuilder: coverHeroFlightShuttle(
+                    cardRadius: coverRadius,
+                    detailsRadius: BorderRadius.circular(14),
+                  ),
+                  child: coverImage,
+                ),
+              ),
               if (game.metacritic != null)
                 RatingBadge(
                   score: game.metacritic!,
@@ -119,16 +135,6 @@ class _GameCardWidgetState extends State<GameCardWidget> {
                   onAccent: tint?.onPrimary,
                 ),
             ],
-          ),
-        );
-
-        final heroCover = Hero(
-          tag: _heroTag,
-          child: ClipRRect(
-            borderRadius: hasTint
-                ? const BorderRadius.vertical(top: Radius.circular(15))
-                : radius,
-            child: coverBox,
           ),
         );
 

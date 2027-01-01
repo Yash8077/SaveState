@@ -56,7 +56,17 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  bool _navExpanded = true;
+  double _scrollAccum = 0;
+
+  void _setNavExpanded(bool next) {
+    if (_navExpanded == next || !mounted) return;
+    setState(() => _navExpanded = next);
+  }
+
   void _onItemTapped(int index, BuildContext context) {
+    _scrollAccum = 0;
+    _setNavExpanded(true);
     switch (index) {
       case 0:
         context.go('/');
@@ -69,6 +79,42 @@ class _AppShellState extends State<AppShell> {
       case 4:
         context.go('/trophies');
     }
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification is ScrollStartNotification) {
+      _scrollAccum = 0;
+      return false;
+    }
+    if (notification is! ScrollUpdateNotification) return false;
+    if (notification.metrics.maxScrollExtent <= 0) return false;
+
+    final pixels = notification.metrics.pixels;
+    final max = notification.metrics.maxScrollExtent;
+    final delta = notification.scrollDelta ?? 0;
+
+    if (pixels <= 16) {
+      _scrollAccum = 0;
+      _setNavExpanded(true);
+      return false;
+    }
+    // Ignore rubber-band bounce past the bottom edge.
+    if (pixels >= max) return false;
+
+    if ((delta > 0 && _scrollAccum < 0) || (delta < 0 && _scrollAccum > 0)) {
+      _scrollAccum = 0;
+    }
+    _scrollAccum += delta;
+
+    if (_scrollAccum > 20 && pixels > 24 && _navExpanded) {
+      _scrollAccum = 0;
+      _setNavExpanded(false);
+    } else if (_scrollAccum < -16 && !_navExpanded) {
+      _scrollAccum = 0;
+      _setNavExpanded(true);
+    }
+    return false;
   }
 
   @override
@@ -92,6 +138,7 @@ class _AppShellState extends State<AppShell> {
       axis: wide ? Axis.vertical : Axis.horizontal,
       index: index,
       destinations: _destinations,
+      expanded: wide ? true : _navExpanded,
       onSelect: (i) => _onItemTapped(i, context),
     );
 
@@ -99,6 +146,8 @@ class _AppShellState extends State<AppShell> {
       canPop: index == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        _scrollAccum = 0;
+        _setNavExpanded(true);
         context.go('/');
       },
       child: Scaffold(
@@ -108,29 +157,32 @@ class _AppShellState extends State<AppShell> {
             // Pages fill the screen so covers draw behind the floating pill.
             // Do not inset the stack — that left a solid bar under the nav.
             Positioned.fill(
-              child: Padding(
-                padding: EdgeInsets.only(left: wide ? 84 : 0),
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: const Offset(0, 0.035),
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScrollNotification,
+                child: Padding(
+                  padding: EdgeInsets.only(left: wide ? 84 : 0),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    transitionBuilder: (child, animation) {
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, 0.035),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: KeyedSubtree(
+                      key: ValueKey(
+                        GoRouterState.of(context).uri.path,
                       ),
-                    );
-                  },
-                  child: KeyedSubtree(
-                    key: ValueKey(
-                      GoRouterState.of(context).uri.path,
+                      child: widget.child,
                     ),
-                    child: widget.child,
                   ),
                 ),
               ),

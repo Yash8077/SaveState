@@ -58,17 +58,26 @@ class _ExpressivePressableState extends State<ExpressivePressable> {
   }
 }
 
-/// Material 3 Expressive button that morphs pill -> squircle on press and
-/// swaps its icon for [M3Loading] while [busy] is true.
+/// Material 3 Expressive action/toggle button.
+///
+/// Follows M3 Expressive shape language:
+/// - **Unselected / inactive** (`selected == false`): outlined **pill**
+///   (transparent fill, hairline outline, full pill radius).
+/// - **Enabled / selected** (`selected == true`): filled **rounded square**
+///   (`selectedRadius = 14`, morphing tighter on press).
+/// - Swaps its icon for [M3Loading] while [busy] is true.
 class ExpressiveMorphButton extends StatefulWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
   final bool primary;
+  final bool selected;
   final bool busy;
   final double height;
   final double restRadius;
   final double pressedRadius;
+  final double selectedRadius;
+  final double selectedPressedRadius;
 
   const ExpressiveMorphButton({
     super.key,
@@ -76,10 +85,13 @@ class ExpressiveMorphButton extends StatefulWidget {
     required this.label,
     required this.onTap,
     this.primary = false,
+    this.selected = false,
     this.busy = false,
     this.height = 50,
     this.restRadius = 25,
     this.pressedRadius = 12,
+    this.selectedRadius = 14,
+    this.selectedPressedRadius = 10,
   });
 
   @override
@@ -99,16 +111,40 @@ class _ExpressiveMorphButtonState extends State<ExpressiveMorphButton> {
     final cs = Theme.of(context).colorScheme;
     final disabled = expressiveAnimationsDisabled(context);
     final active = widget.onTap != null && !widget.busy;
-    final radius = BorderRadius.circular(
-      !disabled && (_pressed || widget.busy)
-          ? widget.pressedRadius
-          : widget.restRadius,
-    );
-    final bg = widget.primary ? cs.primary : cs.secondaryContainer;
-    final fg = widget.primary ? cs.onPrimary : cs.onSecondaryContainer;
-    final borderColor = widget.primary
-        ? cs.primary.withValues(alpha: 0.45)
-        : cs.outlineVariant.withValues(alpha: 0.55);
+    final interactiveOrBusy = active || widget.busy;
+    final isSelected = widget.selected;
+    final isMorphed = !disabled && (_pressed || widget.busy);
+
+    final targetRadius = isSelected
+        ? (isMorphed ? widget.selectedPressedRadius : widget.selectedRadius)
+        : (isMorphed ? widget.pressedRadius : widget.restRadius);
+    final radius = BorderRadius.circular(targetRadius);
+
+    // Selected/enabled = filled rounded square; unselected/disabled = outline pill.
+    final Color bg;
+    final Color fg;
+    final Color borderColor;
+    final double borderWidth;
+
+    if (isSelected) {
+      final filledBg = widget.primary ? cs.primary : cs.secondaryContainer;
+      final filledFg = widget.primary ? cs.onPrimary : cs.onSecondaryContainer;
+      bg = interactiveOrBusy ? filledBg : filledBg.withValues(alpha: 0.45);
+      fg = interactiveOrBusy ? filledFg : filledFg.withValues(alpha: 0.6);
+      borderColor = widget.primary
+          ? cs.primary.withValues(alpha: 0.45)
+          : cs.outlineVariant.withValues(alpha: 0.55);
+      borderWidth = 1.0;
+    } else {
+      final baseAccent = widget.primary ? cs.primary : cs.onSurface;
+      final baseOutline = widget.primary ? cs.primary : cs.outline;
+      bg = Colors.transparent;
+      fg = interactiveOrBusy ? baseAccent : baseAccent.withValues(alpha: 0.42);
+      borderColor = interactiveOrBusy
+          ? baseOutline.withValues(alpha: widget.primary ? 0.85 : 0.72)
+          : baseOutline.withValues(alpha: 0.34);
+      borderWidth = 1.4;
+    }
 
     return GestureDetector(
       onTapDown: active
@@ -127,14 +163,14 @@ class _ExpressiveMorphButtonState extends State<ExpressiveMorphButton> {
         child: AnimatedContainer(
           duration: disabled
               ? Duration.zero
-              : const Duration(milliseconds: 220),
+              : const Duration(milliseconds: 240),
           curve: Curves.easeOutCubic,
           height: widget.height,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: active || widget.busy ? bg : bg.withValues(alpha: 0.55),
+            color: bg,
             borderRadius: radius,
-            border: Border.all(color: borderColor),
+            border: Border.all(color: borderColor, width: borderWidth),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
@@ -188,6 +224,44 @@ class _ExpressiveMorphButtonState extends State<ExpressiveMorphButton> {
       ),
     );
   }
+}
+
+/// Shared curved rect tween for seamless cover-art Hero zooms.
+RectTween coverHeroRectTween(Rect? begin, Rect? end) =>
+    MaterialRectCenterArcTween(begin: begin, end: end);
+
+/// Builds a Hero flight shuttle that keeps the already-decoded source artwork
+/// crisp and smoothly interpolates its corner radius between [cardRadius] and
+/// [detailsRadius] on both push and pop.
+HeroFlightShuttleBuilder coverHeroFlightShuttle({
+  required BorderRadius cardRadius,
+  required BorderRadius detailsRadius,
+}) {
+  return (
+    BuildContext flightContext,
+    Animation<double> animation,
+    HeroFlightDirection flightDirection,
+    BuildContext fromHeroContext,
+    BuildContext toHeroContext,
+  ) {
+    final sourceHero = fromHeroContext.widget as Hero;
+    final shuttleChild = sourceHero.child;
+    return AnimatedBuilder(
+      animation: animation,
+      child: shuttleChild,
+      builder: (_, child) {
+        final t = Curves.easeOutCubic.transform(animation.value);
+        final radius = BorderRadius.lerp(cardRadius, detailsRadius, t)!;
+        return Material(
+          type: MaterialType.transparency,
+          child: ClipRRect(
+            borderRadius: radius,
+            child: child,
+          ),
+        );
+      },
+    );
+  };
 }
 
 /// Smooth rolling counter for numeric stats (hours, sessions, days, scores).

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/artwork_resolver.dart';
 import '../../models/types.dart';
 import '../open_game.dart';
+import 'expressive_motion.dart';
 import 'game_card.dart';
 
 class HeroCarousel extends StatefulWidget {
@@ -99,7 +100,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
     final cs = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(wide ? 8 : 12, 8, wide ? 8 : 12, 4),
+      padding: EdgeInsets.fromLTRB(wide ? 8 : 12, 6, wide ? 8 : 12, 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final cardW = constraints.maxWidth * controller.viewportFraction;
@@ -107,7 +108,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
           return Column(
             children: [
               SizedBox(
-                height: posterH + 44,
+                height: posterH + 40,
                 child: PageView.builder(
                   controller: controller,
                   padEnds: true,
@@ -121,6 +122,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
                   itemBuilder: (context, i) {
                     final game = widget.games[i % _n];
                     final selected = i % _n == _index;
+                    final heroTag = 'hc-${identityHashCode(this)}-$i-${game.id}';
                     return AnimatedScale(
                       scale: selected ? 1 : 0.9,
                       duration: const Duration(milliseconds: 280),
@@ -138,11 +140,16 @@ class _HeroCarouselState extends State<HeroCarousel> {
                                 borderRadius: BorderRadius.circular(14),
                                 child: _Art(
                                   game: game,
-                                  onTap: () => openGame(context, game),
+                                  heroTag: heroTag,
+                                  onTap: () => openGame(
+                                    context,
+                                    game,
+                                    heroTag: heroTag,
+                                  ),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 6),
                             Text(
                               game.title,
                               maxLines: 1,
@@ -159,7 +166,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
                 ),
               ),
               if (widget.games.length > 1) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 _Dots(
                   count: widget.games.length,
                   index: _index,
@@ -176,8 +183,13 @@ class _HeroCarouselState extends State<HeroCarousel> {
 
 class _Art extends StatelessWidget {
   final CatalogGame game;
+  final String heroTag;
   final VoidCallback onTap;
-  const _Art({required this.game, required this.onTap});
+  const _Art({
+    required this.game,
+    required this.heroTag,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +201,25 @@ class _Art extends StatelessWidget {
       catalogId: game.id,
     );
     final art = artwork.coverUrl;
+    final image = art != null
+        ? CachedNetworkImage(
+            imageUrl: art,
+            fit: isLandscapeArt(art) ? BoxFit.contain : BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            errorWidget: (_, url, __) {
+              final fallback = artwork.coverCandidates.firstWhere(
+                (candidate) => candidate != url,
+                orElse: () => '',
+              );
+              if (fallback.isEmpty) return const SizedBox.shrink();
+              return CachedNetworkImage(
+                imageUrl: fallback,
+                fit: isLandscapeArt(fallback) ? BoxFit.contain : BoxFit.cover,
+              );
+            },
+          )
+        : const ExpressiveImagePlaceholder();
     return Material(
       color: cs.surfaceContainerHighest,
       child: InkWell(
@@ -196,26 +227,15 @@ class _Art extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (art != null)
-              CachedNetworkImage(
-                imageUrl: art,
-                fit: isLandscapeArt(art) ? BoxFit.contain : BoxFit.cover,
-                width: double.infinity,
-                height: double.infinity,
-                errorWidget: (_, url, __) {
-                  final fallback = artwork.coverCandidates.firstWhere(
-                    (candidate) => candidate != url,
-                    orElse: () => '',
-                  );
-                  if (fallback.isEmpty) return const SizedBox.shrink();
-                  return CachedNetworkImage(
-                    imageUrl: fallback,
-                    fit: isLandscapeArt(fallback)
-                        ? BoxFit.contain
-                        : BoxFit.cover,
-                  );
-                },
+            Hero(
+              tag: heroTag,
+              createRectTween: coverHeroRectTween,
+              flightShuttleBuilder: coverHeroFlightShuttle(
+                cardRadius: BorderRadius.circular(14),
+                detailsRadius: BorderRadius.circular(14),
               ),
+              child: image,
+            ),
             if (game.metacritic != null) RatingBadge(score: game.metacritic!),
           ],
         ),

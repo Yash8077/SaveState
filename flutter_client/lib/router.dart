@@ -74,7 +74,7 @@ final router = GoRouter(
     GoRoute(
       path: '/game/:id',
       parentNavigatorKey: _rootKey,
-      builder: (context, state) {
+      pageBuilder: (context, state) {
         final extra = state.extra;
         CatalogGame? preview;
         String? heroTag;
@@ -84,10 +84,26 @@ final router = GoRouter(
         } else if (extra is CatalogGame) {
           preview = extra;
         }
-        return GameDetailsScreen(
-          id: state.pathParameters['id']!,
-          preview: preview,
-          heroTag: heroTag,
+        return CustomTransitionPage<void>(
+          key: state.pageKey,
+          transitionDuration: const Duration(milliseconds: 340),
+          reverseTransitionDuration: const Duration(milliseconds: 280),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+              return child;
+            }
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+              reverseCurve: Curves.easeInCubic,
+            );
+            return FadeTransition(opacity: curved, child: child);
+          },
+          child: GameDetailsScreen(
+            id: state.pathParameters['id']!,
+            preview: preview,
+            heroTag: heroTag,
+          ),
         );
       },
     ),
